@@ -12,7 +12,9 @@
   // 잠시 멈춤은 게임 화면 위에 반투명하게 겹칩니다.
   const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id && !(id === "pause" && s === "game"); }); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
+  // 예전 저장(취미 하나)은 취미 목록으로 옮깁니다.
+  const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && !s.hobbies) s.hobbies = s.hobby ? [s.hobby] : []; return s; } catch (_) { return null; } };
+  const hobbyText = () => state.hobbies.slice().sort((a, b) => b.lv - a.lv).map((h) => `${h.name} Lv.${h.lv}`).join(" · ");
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, onClick, cls) => { const b = el("button", text, cls); b.onclick = onClick; return b; };
 
@@ -154,7 +156,7 @@
     if (grand) rows.push(["손주", `${grand}명`]);
     if (a >= 14) rows.push(["친구", `킁킁이 · 왕코 · 토끼 · 초콜릿 · ${near(a > 35 ? -15 : 0)}`]);
     (state.pets || []).forEach((p) => rows.push(p.gone ? ["반려동물", `${p.name} (${p.kind})`, STRIKE] : ["반려동물", `${p.name} (${p.kind}) · ${a - p.since}살`]));
-    if (state.hobby) rows.push(["취미", `${state.hobby.name} Lv.${state.hobby.lv}`]);
+    if ((state.hobbies || []).length) rows.push(["취미", hobbyText()]);
     const owned = (state.owned || []).map((k) => L.GOODS[k].label);
     rows.push(["가진 것", owned.join(" · ") || "아직 없음"]);
     rows.push(["질환", (state.ills || []).join(" · ") || "없음"]);
@@ -271,7 +273,7 @@
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
-    const job = E.title(state) || (l.lastTitle ? `${l.lastTitle} · 은퇴` : l.student || a < 20 ? "학생" : a >= 65 ? "은퇴" : "일을 찾는 중");
+    const job = E.title(state) || (l.lastTitle ? `${l.lastTitle} · 은퇴` : a < 8 ? "미취학 아동" : l.student || a < 20 ? "학생" : a >= 65 ? "은퇴" : "일을 찾는 중");
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : l.partner ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
@@ -330,7 +332,7 @@
       ["마지막 길 배웅한 사람", farewell],
       ["가장 행복했던 해", best ? `${best.age}살 (행복 ${best.happiness})` : "-"],
       ["살았던 곳", places.join(" → ")],
-      ["취미", state.hobby ? `${state.hobby.name} Lv.${state.hobby.lv}` : "따로 없음"],
+      ["취미", (state.hobbies || []).length ? hobbyText() : "따로 없음"],
       ["남긴 재산", L.wealth(L.netWorth(state))],
     ];
   }

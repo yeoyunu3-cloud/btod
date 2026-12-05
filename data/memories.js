@@ -34,6 +34,7 @@
   const e = (id, age, text, choices, extra) => ({ id, age, text, choices, ...extra });
   const r = (id, min, max, text, choices, extra) => ({ id, min, max, text, choices, ...extra });
   const mine = { real: true };
+  const no = (n) => (s) => !(s.hobbies || []).some((h) => h.name === n);
   // 고교 유형 고르기 도우미. g는 바로 입학, a는 시험이 있어 떨어질 수 있는 학교입니다.
   const PICKS = ["pickGeneral", "pickSpecial", "pickElite", "pickVoc", "pickAlt"];
   const pick = (flag) => ({ whatIf: true, requires: [flag] });
@@ -980,7 +981,7 @@
       ...JOBS.senior.ranks.slice(1).map((t, k) => c(`${t} 자리에 도전한다`, { health: -2, knowledge: 1 }, t === "장관" ? "국무회의 자리에 내 이름표가 놓였다. 장관이 되었다." : `${t} 자리에 올랐다.`,
         { ladder: true, need: { knowledge: t === "장관" ? 100 : t === "차관" ? 92 : 60 + k * 6 }, when: (s) => L(s).job === "senior" && rank(s) === k, life: hire("senior", { rank: k + 1 }), fails: PASSED })),
       c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
-    ], { weight: 20, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
+    ], { weight: 15, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
       c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 45 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
       c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 52 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
@@ -988,7 +989,7 @@
       c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
       c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
-    ], { weight: 8, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
+    ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
       c("고향 하동으로 내려간다", { happiness: 6, health: 4, bond: 4 }, "평사리 들판을 걷는 전직 대통령을 동네 사람들이 반겼다.", { life: { job: null, pay: 0, retired: true } }),
       c("회고록을 쓴다", { knowledge: 4, money: 2000 }, "첫 장을 하동 녹차밭 이야기로 시작했다.", { life: { job: null, pay: 0, retired: true } }),
@@ -1173,20 +1174,39 @@
       c("줄이기만 한다", { health: 1 }, "하루 반 갑이 되었다."),
       c("그냥 핀다", { health: -2 }, "기침이 잦아졌다."),
     ], { requires: ["smoker"], repeat: 5 }),
-    r("hobby", 25, 75, "새로운 취미를 가져 볼까?", [
-      c("마라톤을 시작한다", { health: 8, happiness: 4 }, "처음으로 풀코스를 완주했다.", { need: { health: 55 }, yearly: { health: 0.2 }, hobby: "마라톤" }),
-      c("섬진강에서 낚시를 한다", { happiness: 6 }, "물고기보다 시간을 낚았다.", { place: "river", hobby: "낚시" }),
-      c("게임을 만든다", { knowledge: 5, happiness: 5 }, "작은 게임을 친구들에게 보여 줬다.", { hobby: "게임 만들기" }),
-      c("그림을 배운다", { happiness: 5, knowledge: 2 }, "하동 풍경을 화폭에 담았다.", { hobby: "그림" }),
-      c("기타를 배운다", { happiness: 5 }, "코드 세 개로 노래 한 곡을 쳤다.", { hobby: "기타" }),
-      c("등산을 다닌다", { health: 5, happiness: 3 }, "지리산 천왕봉에서 해돋이를 봤다.", { hobby: "등산" }),
-    ], { repeat: 10 }),
-    r("kidhobby", 8, 16, "좋아하는 것을 하나 찾았다.", [
-      c("축구", { health: 4, bond: 3 }, "골대 앞에서 공을 기다렸다.", { hobby: "축구" }),
-      c("그림 그리기", { happiness: 4 }, "공책 귀퉁이마다 그림이 생겼다.", { hobby: "그림" }),
-      c("게임 만들기", { knowledge: 4 }, "엔트리 블록이 화면을 채웠다.", { hobby: "게임 만들기", sets: ["coder"] }),
-      c("책 읽기", { knowledge: 4 }, "도서관 대출 카드가 꽉 찼다.", { hobby: "책 읽기" }),
-    ], { when: (s) => !s.hobby }),
+    // 취미는 여러 개를 가질 수 있다. 이미 하는 취미는 목록에서 빠지고, 하던 걸 더 깊게 파는 선택지가 있다.
+    r("hobby", 20, 85, "새로운 취미를 가져 볼까?", [
+      c("마라톤", { health: 8, happiness: 4 }, "처음으로 풀코스를 완주했다.", { hobby: "마라톤", when: no("마라톤"), need: { health: 55 }, yearly: { health: 0.2 } }),
+      c("낚시", { happiness: 6 }, "물고기보다 시간을 낚았다.", { hobby: "낚시", when: no("낚시"), place: "river" }),
+      c("게임 만들기", { knowledge: 5, happiness: 5 }, "작은 게임을 친구들에게 보여 줬다.", { hobby: "게임 만들기", when: no("게임 만들기") }),
+      c("그림", { happiness: 5, knowledge: 2 }, "하동 풍경을 화폭에 담았다.", { hobby: "그림", when: no("그림") }),
+      c("기타", { happiness: 5 }, "코드 세 개로 노래 한 곡을 쳤다.", { hobby: "기타", when: no("기타") }),
+      c("등산", { health: 5, happiness: 3 }, "지리산 천왕봉에서 해돋이를 봤다.", { hobby: "등산", when: no("등산") }),
+      c("사진", { happiness: 4 }, "평사리 들판의 노을을 찍었다.", { hobby: "사진", when: no("사진") }),
+      c("요가", { health: 4, happiness: 3 }, "굳은 허리가 조금씩 풀렸다.", { hobby: "요가", when: no("요가") }),
+      c("베이킹", { happiness: 4, bond: 2 }, "구운 빵을 이웃과 나눴다.", { hobby: "베이킹", when: no("베이킹") }),
+      c("텃밭 가꾸기", { health: 3, happiness: 4 }, "직접 키운 상추로 쌈을 쌌다.", { hobby: "텃밭 가꾸기", when: no("텃밭 가꾸기") }),
+      c("외국어 공부", { knowledge: 5 }, "여행지에서 길을 물을 수 있게 됐다.", { hobby: "외국어 공부", when: no("외국어 공부") }),
+      c("서예", { happiness: 3, knowledge: 2 }, "먹 가는 소리에 마음이 가라앉았다.", { hobby: "서예", when: no("서예") }),
+      c("하던 취미를 더 깊게 판다", { happiness: 3 }, "동호회에서 실력자 소리를 들었다.", { hobbyUp: 4, when: (s) => (s.hobbies || []).length > 0 }),
+      c("지금은 여유가 없다", {}, "달력에 동그라미만 그려 두었다."),
+    ], { repeat: 4 }),
+    r("kidhobby", 6, 16, "하고 싶은 게 생겼다. 엄마에게 말해 볼까?", [
+      c("축구", { health: 4, bond: 3 }, "골대 앞에서 공을 기다렸다.", { hobby: "축구", when: no("축구") }),
+      c("그림 그리기", { happiness: 4 }, "공책 귀퉁이마다 그림이 생겼다.", { hobby: "그림 그리기", when: no("그림 그리기") }),
+      c("게임 만들기", { knowledge: 4 }, "엔트리 블록이 화면을 채웠다.", { hobby: "게임 만들기", when: no("게임 만들기"), sets: ["coder"] }),
+      c("책 읽기", { knowledge: 4 }, "도서관 대출 카드가 꽉 찼다.", { hobby: "책 읽기", when: no("책 읽기") }),
+      c("피아노", { happiness: 3, knowledge: 2 }, "학원 가는 길에 손가락으로 계단을 쳤다.", { hobby: "피아노", when: no("피아노"), sets: ["music"] }),
+      c("태권도", { health: 5 }, "노란 띠를 매고 집에 뛰어왔다.", { hobby: "태권도", when: no("태권도"), sets: ["athlete"] }),
+      c("수영", { health: 5 }, "섬진강 대신 수영장에서 물을 먹었다.", { hobby: "수영", when: no("수영") }),
+      c("바둑", { knowledge: 4 }, "할아버지에게 처음으로 이겼다.", { hobby: "바둑", when: no("바둑") }),
+      c("레고 조립", { knowledge: 3, happiness: 3 }, "설명서 없이 성을 쌓았다.", { hobby: "레고 조립", when: no("레고 조립"), sets: ["fixer"] }),
+      c("곤충 관찰", { knowledge: 3, health: 2 }, "녹차밭에서 사슴벌레를 찾았다.", { hobby: "곤충 관찰", when: no("곤충 관찰") }),
+      c("노래", { happiness: 4, bond: 2 }, "학예회 무대에서 마이크를 잡았다.", { hobby: "노래", when: no("노래"), sets: ["music"] }),
+      c("요리", { happiness: 3, bond: 2 }, "엄마 옆에서 계란말이를 처음 말았다.", { hobby: "요리", when: no("요리") }),
+      c("하던 걸 더 열심히 한다", { happiness: 3 }, "학교 대회에서 상장을 받아 왔다.", { hobbyUp: 4, when: (s) => (s.hobbies || []).length > 0 }),
+      c("그냥 친구들이랑 논다", { bond: 3 }, "해 질 때까지 골목에서 뛰어놀았다."),
+    ], { repeat: 2, weight: 1.5 }),
 
     // ── 돈과 투자 (무작위) ─────────────────────────────────
     r("market", 22, 85, "뉴스에서 주식 시장이 들썩인다는 소식이 나온다.", [
@@ -1346,7 +1366,7 @@
     m(55, 95, "손주가 놀러 와서 집이 시끌벅적했다.", { happiness: 3, bond: 2 }, (s) => (L(s).grandkids || 0) > 0),
     m(60, 95, "이름이 잘 떠오르지 않는 일이 잦아졌다.", { knowledge: -2 }),
     m(60, 95, "섬진강 둑길을 천천히 걸었다.", { health: 1, happiness: 2 }),
-    m(30, 90, "취미 모임에서 실력이 늘었다는 말을 들었다.", { happiness: 2 }, (s) => Boolean(s.hobby)),
+    m(30, 90, "취미 모임에서 실력이 늘었다는 말을 들었다.", { happiness: 2 }, (s) => Boolean((s.hobbies || []).length)),
   ];
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];

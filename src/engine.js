@@ -49,6 +49,12 @@
       { at: 10, text: "취미로 돈을 번다.", cost: -300, note: "해마다 300만 원 부수입" },
     ],
   };
+  // 가장 오래 해 온(실력이 높은) 취미 하나를 키웁니다.
+  function upTop(hobbies, n) {
+    if (!hobbies.length) return hobbies;
+    const top = hobbies.reduce((a, b) => (b.lv > a.lv ? b : a));
+    return hobbies.map((h) => (h === top ? { ...h, lv: Math.min(99, h.lv + n) } : h));
+  }
   const nextPerk = (s) => (PERKS[s.focus] || []).find((p) => p.at > (s.lastFocus === s.focus ? s.streak || 0 : 0)) || null;
 
   // 지원(입시·취업)의 합격 확률. 실력이 기준을 넘을수록 높지만 운과 나이, 인맥도 섞입니다.
@@ -120,7 +126,7 @@
       name: String(name || "").trim().slice(0, 12) || "나", age: 0,
       stats: { health: 80, happiness: 70, knowledge: 10, bond: 70 },
       money: 0, life: {}, yearly: {}, seen: {}, pending: null,
-      assets: {}, house: 0, loan: 0, owned: [], spent: {}, pets: [], ills: [], hobby: null,
+      assets: {}, house: 0, loan: 0, owned: [], spent: {}, pets: [], ills: [], hobbies: [],
       people: { kids: [] }, moments: [], hist: [], focusYears: {},
       flags: [], done: [], log: [], focus: "play", paused: [], notes: [],
     };
@@ -194,11 +200,14 @@
     // 같은 이름이 이미 있으면 "2세"를 붙입니다.
     const petName = c.pet && (s.pets || []).some((p) => p.name === c.pet.name) ? `${c.pet.name} 2세` : c.pet && c.pet.name;
     const pets = c.pet ? (s.pets || []).concat({ ...c.pet, name: petName, since: s.age }) : s.pets || [];
-    const hobby = c.hobby ? { name: c.hobby, lv: s.hobby && s.hobby.name === c.hobby ? s.hobby.lv + 2 : 1 } : s.hobby || null;
+    // 취미는 여러 개를 가질 수 있습니다. 이미 하던 취미를 다시 고르면 실력이 오릅니다.
+    let hobbies = s.hobbies || [];
+    if (c.hobby) hobbies = hobbies.some((h) => h.name === c.hobby) ? hobbies.map((h) => (h.name === c.hobby ? { ...h, lv: Math.min(99, h.lv + 2) } : h)) : hobbies.concat({ name: c.hobby, lv: 1 });
+    if (c.hobbyUp) hobbies = upTop(hobbies, c.hobbyUp);
     let ills = s.ills || [];
     if (c.ill && !ills.includes(c.ill)) ills = ills.concat(c.ill);
     if (c.cure) ills = ills.slice(1);
-    let next = { ...s, stats, life, yearly, flags, people, pets, hobby, ills, money: Math.round(s.money + (fx.money || 0)) };
+    let next = { ...s, stats, life, yearly, flags, people, pets, hobbies, ills, money: Math.round(s.money + (fx.money || 0)) };
     if (c.buy && !Life.buyBlock(next, c.buy)) next = Life.buy(next, c.buy);
     // 집을 팔면 집값에서 남은 대출을 뺀 돈이 들어옵니다.
     if (c.sell && next.house) next = { ...next, money: next.money + next.house - (next.loan || 0), house: 0, loan: 0, owned: (next.owned || []).filter((k) => k !== "house"), life: { ...next.life, owner: false } };
@@ -236,7 +245,7 @@
       ...s, life, yearly,
       stats: Life.bump(s.stats, perk.effects),
       flags: s.flags.concat((perk.sets || []).filter((x) => !s.flags.includes(x))),
-      hobby: perk.hobby && s.hobby ? { ...s.hobby, lv: Math.min(99, s.hobby.lv + perk.hobby) } : s.hobby,
+      hobbies: perk.hobby ? upTop(s.hobbies || [], perk.hobby) : s.hobbies,
       moments: (s.moments || []).concat({ age: s.age, text: perk.text, good: true, perk: true }),
     };
   }
@@ -276,9 +285,9 @@
     const pets = (s.pets || []).map((p) => (!p.gone && age - p.since >= 14 ? { ...p, gone: age } : p));
     const farewells = pets.filter((p, i) => p.gone === age && !(s.pets[i] || {}).gone).map((p) => ({ age, text: `${p.name}(${p.kind})가 무지개다리를 건넜다.`, good: false }));
     // 취미에 초점을 두면 해마다 2씩, 아니면 두 해에 1씩 늘고 99에서 멈춥니다.
-    const hobby = s.hobby ? { ...s.hobby, lv: Math.min(99, s.hobby.lv + (s.focus === "hobby" ? 2 : age % 2)) } : null;
+    const hobbies = (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + (s.focus === "hobby" ? 2 : age % 2)) }));
     let next = {
-      ...s, age, stats, pending: null, hist, focusYears, pets, hobby,
+      ...s, age, stats, pending: null, hist, focusYears, pets, hobbies,
       money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
       moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
     };
@@ -290,7 +299,11 @@
       // 정해진 추억이 있는 해에도 무작위 사건이 하나 더 올 수 있습니다.
       const pool = events.filter((e) => e.age === undefined && !e.chained && eligible(next, e));
       const fixed = events.some((e) => e.age === age && eligible(next, e));
-      const chance = (age < 6 ? 0.3 : age < 13 ? 0.5 : 0.65) * (fixed ? 0.5 : 1);
+      // 20대는 삶이 가장 바쁜 때라 사건이 더 자주 옵니다. 조용한 해가 이어질수록 다음 사건이 올 확률이 오릅니다.
+      const lastAt = next.log.length ? next.log[next.log.length - 1].age : 0;
+      const quiet = Math.max(0, age - lastAt - 2) * 0.15;
+      const base = age < 6 ? 0.3 : age < 13 ? 0.5 : age >= 20 && age < 35 ? 0.78 : 0.65;
+      const chance = Math.min(0.95, (base + quiet) * (fixed ? 0.5 : 1));
       if (pool.length && rng() < chance) {
         const w = (e) => (typeof e.weight === "function" ? e.weight(next) : e.weight || 1);
         let r = rng() * pool.reduce((t, e) => t + w(e), 0);
@@ -336,7 +349,8 @@
     else if (l.divorced) out.push("결혼했다가 헤어졌습니다.");
     if (l.kids) out.push(`아이 ${l.kids}명을 키웠습니다.`);
     if (l.grandkids) out.push(`손주 ${l.grandkids}명을 보았습니다.`);
-    if (s.hobby && s.hobby.lv >= 10) out.push(`${s.hobby.name}에 오래 마음을 쏟았습니다.`);
+    const long = (s.hobbies || []).filter((h) => h.lv >= 10).map((h) => h.name);
+    if (long.length) out.push(`${long.join(", ")}에 오래 마음을 쏟았습니다.`);
     if (has(s, "caregiver")) out.push("나이 드신 부모님을 곁에서 돌봤습니다.");
     if (has(s, "scholarship")) out.push("고향에 장학금을 만들었습니다.");
     if (has(s, "maker")) out.push("추억을 게임으로 만들었습니다.");

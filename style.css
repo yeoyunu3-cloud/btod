@@ -248,3 +248,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 #pause[hidden] { display:none; }
 #pause #note { background:rgba(255,255,255,.12); color:#fff; border-color:#fff; }
 #pause > * { width:100%; max-width:520px; }
+/* 모바일: 돈 쓰기·투자 카드를 화면 맨 위로 */
+@media (max-width:760px) {
+  #game aside { display:contents; }
+  #game .money { order:-1; }
+}

@@ -398,10 +398,10 @@ test("partners, spouses and children get names and grow up", () => {
   expect(s.people.kids).toHaveLength(1);
   expect(L.kidNow(s.people.kids[0], 40).text).toMatch(/10세 · 초등학생/);
   expect(L.kidNow(s.people.kids[0], 75).text).toMatch(/기혼/);
-  expect(s.hobby).toEqual({ name: "낚시", lv: 1 });
+  expect(s.hobbies).toEqual([{ name: "낚시", lv: 1 }]);
   for (let i = 0; i < 14; i++) s = E.advance(s);
   expect(s.pets[0].gone).toBe(44);
-  expect(s.hobby.lv).toBe(8);
+  expect(s.hobbies[0].lv).toBe(8);
   expect(E.story({ ...s, dead: true }, "하동").join(" ")).toMatch(new RegExp(`배우자 ${partner}[과와] 16년`));
   expect(L.closeness(80)).toBe("가까운 사이");
 });
@@ -553,4 +553,21 @@ test("university has six fields and about 95 majors, and new majors open related
   const s = { ...E.createState(), age: 25, flags: ["served"], life: { major: "회계학" }, stats: { health: 90, happiness: 80, knowledge: 95, bond: 70 } };
   const biz = M.events.find((e) => e.id === "f_biz");
   expect(E.available(s, biz.choices.find((c) => c.text === "회계사"))).toBe(true);
+});
+
+test("you can keep several hobbies, pick them up as a child, and deepen the one you have done longest", () => {
+  const kid = M.events.find((e) => e.id === "kidhobby");
+  expect(kid.min).toBeLessThanOrEqual(8);
+  let s = { ...E.createState(), age: 8 };
+  const pick = (name) => kid.choices.findIndex((c) => c.text === name);
+  s = E.choose(s, kid, pick("축구"));
+  s = E.choose({ ...s, age: 10 }, kid, pick("피아노"));
+  expect(s.hobbies.map((h) => h.name)).toEqual(["축구", "피아노"]);
+  // 이미 하는 취미는 목록에서 빠집니다.
+  expect(E.available(s, kid.choices[pick("축구")])).toBe(false);
+  s = E.advance(E.advance(s));
+  const before = s.hobbies.map((h) => h.lv);
+  s = E.choose(s, kid, kid.choices.findIndex((c) => c.hobbyUp));
+  expect(Math.max(...s.hobbies.map((h) => h.lv))).toBe(Math.max(...before) + 4);
+  expect(E.story({ ...s, hobbies: [{ name: "축구", lv: 12 }, { name: "피아노", lv: 11 }], dead: true }, "하동").join(" ")).toContain("축구, 피아노에 오래 마음을 쏟았습니다.");
 });

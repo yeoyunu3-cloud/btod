@@ -25,7 +25,7 @@
     const ills = (s.ills || []).length;
     return {
       health: 86 - Math.max(0, a - 30) * 0.6 - ills * 6 - (l.job && a < 60 ? 3 : 0),
-      happiness: 60 + (married ? 8 : 0) + (kids ? 4 : 0) + (pet ? 3 : 0) + (s.hobby ? 3 : 0) + (l.owner ? 3 : 0) - (netWorth(s) < 0 ? 10 : 0) - (jobless ? 8 : 0) - ills * 3,
+      happiness: 60 + (married ? 8 : 0) + (kids ? 4 : 0) + (pet ? 3 : 0) + Math.min(5, (s.hobbies || []).length * 2) + (l.owner ? 3 : 0) - (netWorth(s) < 0 ? 10 : 0) - (jobless ? 8 : 0) - ills * 3,
       knowledge: a < 20 ? 12 + a * 2.6 : 40 + (l.major ? 10 : 0) + (l.grad ? 10 : 0) + (l.job ? 5 : 0) - Math.max(0, a - 65) * 0.8,
       bond: 55 + (married ? 10 : 0) + (kids ? 5 : 0) + (s.flags.includes("kept") ? 5 : 0) + (pet ? 2 : 0) - (l.home === "해외" ? 5 : 0),
     };
@@ -59,7 +59,7 @@
     treat: { label: "가족·친구와 외식·선물", cost: 50, fx: { bond: 4, happiness: 2 }, from: 10 },
     books: { label: "책·강의", cost: 40, fx: { knowledge: 4 }, from: 8 },
     gym: { label: "운동 등록", cost: 60, fx: { health: 4 }, from: 12 },
-    lesson: { label: "취미 장비·레슨", cost: 80, fx: { happiness: 2 }, hobby: 3, from: 8, when: (s) => Boolean(s.hobby) },
+    lesson: { label: "취미 장비·레슨", cost: 80, fx: { happiness: 2 }, hobby: 3, from: 8, when: (s) => Boolean((s.hobbies || []).length) },
     trip: { label: "여행 다녀오기", cost: 300, fx: { happiness: 6, health: 1 }, from: 15 },
     allowance: { label: "부모님 용돈", cost: 100, fx: { bond: 5 }, from: 20, when: parentsAlive },
     donate: { label: "기부하기", cost: 100, fx: { happiness: 3, bond: 2 }, from: 20 },
@@ -117,7 +117,7 @@
     const x = SPEND[key];
     return {
       ...s, money: s.money - x.cost, stats: bump(s.stats, x.fx), spent: { ...(s.spent || {}), [key]: s.age },
-      hobby: x.hobby && s.hobby ? { ...s.hobby, lv: s.hobby.lv + x.hobby } : s.hobby,
+      hobbies: x.hobby ? (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + x.hobby) })) : s.hobbies,
       moments: (s.moments || []).concat({ age: s.age, text: `${x.label}에 ${wealth(x.cost)}을 썼다.`, good: true }),
     };
   }
