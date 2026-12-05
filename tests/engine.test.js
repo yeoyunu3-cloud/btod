@@ -287,6 +287,24 @@ test("jobs come from seven fields and the field pick opens its list the same yea
   expect(E.advance(s, () => 0.01, [tech]).pending).toBeNull();
 });
 
+test("every job field has a second page with more jobs, and you can go back", () => {
+  const s = { ...E.createState(), age: 25, flags: ["served"], stats: { health: 90, happiness: 80, knowledge: 95, bond: 70 } };
+  let more = 0;
+  ["biz", "tech", "care", "public", "art", "service", "make"].forEach((f) => {
+    const first = M.events.find((e) => e.id === `f_${f}`);
+    const i = first.choices.findIndex((c) => c.text === "다른 직업 더 보기");
+    const next = E.nextEvent(E.choose({ ...s, pending: first.id }, first, i), M.events);
+    expect(next.id).toBe(`f_${f}2`);
+    more += next.choices.filter((c) => c.life && c.life.job).length;
+    const back = next.choices.findIndex((c) => c.text === "앞 목록으로");
+    expect(E.nextEvent(E.choose({ ...s, pending: next.id }, next, back), M.events).id).toBe(first.id);
+  });
+  expect(more).toBeGreaterThanOrEqual(90);
+  const biz2 = M.events.find((e) => e.id === "f_biz2");
+  const hired = E.choose({ ...s, pending: "f_biz2" }, biz2, biz2.choices.findIndex((c) => c.text === "관세사"));
+  expect(E.title(hired)).toBe("관세사");
+});
+
 const L = require("../src/life");
 
 test("stats keep moving every year instead of freezing at the top", () => {
@@ -431,4 +449,17 @@ test("a chained pick (job field) opens again after it was visited once", () => {
   s = E.choose(s, tech, tech.choices.findIndex((c) => c.text === "다시 생각한다"));
   s = E.choose({ ...s, age: 31 }, jh, 1);
   expect(E.nextEvent(s, M.events).id).toBe("f_tech");
+});
+
+test("going 'down to Hadong' only appears when the hero lives away from Hadong", () => {
+  const memoir = M.events.find((e) => e.id === "memoir");
+  const texts = (s) => memoir.choices.filter((c) => E.shown(s, c)).map((c) => c.text);
+  const local = { ...E.createState("나"), age: 17, flags: ["academic"] };
+  const busan = { ...E.createState("나"), age: 17, flags: ["sw"] };
+  expect(texts(local)).not.toContain("주말에 하동에 내려간다");
+  expect(texts(local)).toContain("학교 끝나고 중학교에 들러 본다");
+  expect(texts(busan)).toContain("주말에 하동에 내려간다");
+  const home = M.events.find((e) => e.id === "homecall");
+  expect(home.when({ ...local, age: 30, life: { home: "하동" } })).toBe(false);
+  expect(home.when({ ...local, age: 30, life: { home: "서울" } })).toBe(true);
 });

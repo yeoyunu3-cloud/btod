@@ -251,6 +251,11 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .fx.odds.low { border-color:#c0392b; color:#c0392b; } .fx.odds.high { border-color:var(--health); color:var(--health); }
 .main .years { max-height:200px; }
 .rarity { margin:8px 0 0; font-size:12px; font-weight:800; color:var(--knowledge); }
+/* 잠시 멈춤: 게임 위에 60% 남색 막을 덮어 뒤가 비치게 */
+#pause { position:fixed; inset:0; z-index:7; min-height:0; margin:0; max-width:none; width:auto; padding:24px; background:rgba(29,39,82,.6); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); text-shadow:0 1px 8px rgba(0,0,0,.35); }
+#pause[hidden] { display:none; }
+#pause #note { background:rgba(255,255,255,.12); color:#fff; border-color:#fff; }
+#pause > * { width:100%; max-width:520px; }
 </style>
 </head>
 <body>
@@ -413,6 +418,9 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   // 삶의 상태를 묻는 짧은 말
   const L = (s) => s.life || {};
+  // 지금 하동에 사는지. 중학교까지와 하동의 고등학교는 하동, 부산 기숙사와 하동 밖에 정착한 어른은 밖.
+  const inHadong = (s) => s.age < 17 || (s.age < 20 ? !s.flags.includes("sw") : L(s).home === "하동");
+  const away = (s) => !inHadong(s);
   const working = (s) => Boolean(L(s).job);
   const free = (s) => !L(s).job && !L(s).student && !L(s).retired;
   const single = (s) => !L(s).partner && !L(s).spouse;
@@ -506,6 +514,103 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     farmer: J(["녹차 농부", "녹차 농장 주인"], 2200),
     fisher: J(["섬진강 어부", "재첩 가게 사장"], 2200),
     craft: J(["기술자", "선임 기술자", "기술 반장", "공장장"], 3100),
+    // 더 늘어난 직업 (분야 순서)
+    quant: J(["퀀트","시니어 퀀트","퀀트 팀장"], 6000),
+    analyst: J(["애널리스트","선임 애널리스트","리서치 센터장"], 4800),
+    adjuster: J(["손해사정사","선임 손해사정사","손해사정 법인 대표"], 3800),
+    customs: J(["관세사","관세 법인 대표"], 4400),
+    labor: J(["노무사","노무 법인 대표"], 4300),
+    appraiser: J(["감정평가사","감정평가 법인 대표"], 5000),
+    vc: J(["심사역","수석 심사역","투자 파트너"], 5000),
+    cfp: J(["재무설계사","수석 재무설계사"], 3300),
+    purchase: J(["구매 담당","구매 팀장","구매 본부장"], 3600),
+    strategy: J(["기획 담당","전략 팀장","전략 이사"], 4000),
+    md: J(["MD","선임 MD","상품 본부장"], 3600),
+    hr: J(["사원","대리","총무 팀장"], 3100),
+    secretary: J(["비서","수석 비서","비서실장"], 3000),
+    cloud: J(["클라우드 엔지니어","클라우드 아키텍트","인프라 총괄"], 4500),
+    devops: J(["DevOps 엔지니어","시니어 DevOps","플랫폼 팀장"], 4000),
+    embedded: J(["임베디드 개발자","선임 연구원","책임 연구원"], 3800),
+    blockchain: J(["블록체인 개발자","시니어 개발자","프로토콜 리드"], 4200),
+    autonomous: J(["자율주행 엔지니어","선임 엔지니어","자율주행 팀장"], 4800),
+    aerospace: J(["연구원","선임 연구원","책임 연구원","발사체 총괄"], 4300),
+    chip: J(["설계 엔지니어","선임 엔지니어","수석 엔지니어"], 5000),
+    physchem: J(["연구원","선임 연구원","책임 연구원"], 3900),
+    urban: J(["도시계획가","선임 계획가","도시계획 본부장"], 3700),
+    materials: J(["연구원","선임 연구원","책임 연구원"], 4100),
+    bioinfo: J(["연구원","선임 연구원","책임 연구원"], 4000),
+    bio: J(["연구원","선임 연구원","책임 연구원"], 3700),
+    radiology: J(["방사선사","선임 방사선사","방사선실장"], 3500),
+    dentalTech: J(["치과기공사","기공소 실장","기공소 원장"], 3000),
+    hygienist: J(["치과위생사","실장"], 3000),
+    dietitian: J(["영양사","영양 팀장"], 3000),
+    speech: J(["언어재활사","센터장"], 3100),
+    youth: J(["청소년지도사","수련관 팀장","수련관장"], 2800),
+    caregiver: J(["요양보호사","센터장"], 2500),
+    familyCare: J(["건강가정사","센터장"], 2800),
+    nurseAide: J(["간호조무사","수간호조무사"], 2600),
+    healthEdu: J(["보건교육사","보건 팀장"], 3000),
+    bioEng: J(["의공학사","선임 의공학사","의공학 팀장"], 3700),
+    emt: J(["응급구조사","구급 팀장"], 3200),
+    special: J(["특수교사","부장 교사","교감","교장"], 3200),
+    schoolLib: J(["사서교사","부장 교사"], 3200),
+    jobCounsel: J(["직업상담사","센터 팀장"], 2900),
+    eduPlan: J(["교육기획가","교육 팀장","교육 본부장"], 3500),
+    scrivener: J(["법무사","법무사 사무소 대표"], 4000),
+    court: J(["법원 서기","주무관","사무관","법원 사무국장"], 3000),
+    corrections: J(["교도관","교위","교감","교도소장"], 3000),
+    investigator: J(["수사관","수사 계장","수사 과장"], 3300),
+    coastGuard: J(["순경","경장","경위","해양경찰서장"], 3100),
+    guard: J(["경호원","경호 팀장","경호 실장"], 3000),
+    safety: J(["안전지도사","안전 컨설팅 대표"], 3800),
+    disaster: J(["방재 연구원","선임 연구원","방재 팀장"], 3600),
+    aide: J(["비서관","보좌관","수석 보좌관"], 3800),
+    intl: J(["프로그램 담당관","선임 담당관","국장"], 5000),
+    diplomat: J(["외무 사무관","서기관","참사관","대사"], 4000),
+    uxd: J(["UI/UX 디자이너","시니어 디자이너","디자인 리드"], 3400),
+    product: J(["제품 디자이너","선임 디자이너","디자인 실장"], 3300),
+    motion: J(["모션 디자이너","시니어 모션 디자이너","아트 디렉터"], 3000),
+    composer: J(["작곡가 지망생","작곡가","히트곡 프로듀서"], 1800),
+    voice: J(["신인 성우","성우","간판 성우"], 2200),
+    sound: J(["음향 스태프","음향감독","수석 음향감독"], 2800),
+    camera: J(["촬영 스태프","촬영감독","영화 촬영감독"], 2600),
+    editor: J(["편집자","선임 편집자","편집장"], 2900),
+    copy: J(["카피라이터","시니어 카피라이터","크리에이티브 디렉터"], 3100),
+    photo: J(["사진작가 지망생","사진작가","이름난 사진작가"], 2000),
+    dancer: J(["연습생","무용수","수석 무용수"], 1800),
+    referee: J(["심판","1급 심판","국제 심판"], 2600),
+    esports: J(["코치","감독","해설가"], 2800),
+    painter: J(["무명 화가","화가","이름난 화가"], 1500),
+    sommelier: J(["소믈리에","헤드 소믈리에"], 3000),
+    qgrader: J(["큐그레이더","수석 큐그레이더","커피 수입사 대표"], 3000),
+    guide: J(["가이드","인솔 팀장","여행사 대표"], 2500),
+    logistician: J(["물류관리사","물류 센터장"], 3300),
+    trade: J(["무역 사무원","무역 대리","무역 팀장"], 3200),
+    perf: J(["퍼포먼스 마케터","그로스 팀장"], 3500),
+    brand: J(["브랜드 매니저","브랜드 팀장","브랜드 이사"], 3700),
+    ae: J(["AE","선임 AE","광고 본부장"], 3600),
+    wedding: J(["웨딩플래너","수석 플래너","웨딩 업체 대표"], 2700),
+    makeup: J(["메이크업 아티스트","수석 아티스트","숍 원장"], 2400),
+    nail: J(["네일아티스트","숍 원장"], 2200),
+    florist: J(["플로리스트","꽃집 사장"], 2300),
+    hair: J(["미용사","디자이너","미용실 원장"], 2400),
+    sales: J(["영업 사원","영업 대리","영업 팀장","영업 이사"], 3300),
+    welder: J(["용접공","용접 반장","용접 명장"], 3500),
+    electrician: J(["전기 기사","전기 반장","전기 공사 대표"], 3600),
+    tiler: J(["보조","기술자","인테리어 사장"], 3200),
+    heavy: J(["굴착기 기사","중장비 반장","중장비 업체 대표"], 3800),
+    machinist: J(["기능공","기능장","금형 명장"], 3300),
+    qc: J(["품질관리원","품질 팀장"], 3200),
+    forest: J(["산림 기술자","선임 기술자","산림 사업소장"], 3200),
+    landscape: J(["조경원","조경 반장","조경 업체 대표"], 2800),
+    gardener: J(["원예사","농원 대표"], 2500),
+    aqua: J(["양식 기술자","양식장 장","양식 업체 대표"], 3000),
+    warehouse: J(["작업자","조장","센터 관리자"], 2600),
+    building: J(["관리원","관리 소장"], 2500),
+    carpenter: J(["목수 보조","목수","대목장"], 3200),
+    plumber: J(["배관공","배관 반장","설비 업체 대표"], 3300),
+    cleaner: J(["환경 미화원","반장"], 3300),
+    courier: J(["택배 기사","택배 대리점장"], 3400),
   };
   Object.keys(JOBS).forEach((k) => { JOBS[k].job = k; });
   const hire = (key, extra) => ({ ...JOBS[key], student: false, retired: false, ...extra });
@@ -603,7 +708,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     e("memoir", 17, "중학교 친구들이 보고 싶다. 다니던 학교에도 가 보고 싶다.", [
       c("추억을 게임으로 만든다", { knowledge: 6, happiness: 6 }, "중학생 때를 그리워하는 마음이 이 게임이 되었다.", { real: true, sets: ["maker"] }),
       c("바쁜 일상에 묻어 둔다", { happiness: -4 }, "그리움은 가끔 불쑥 찾아왔다."),
-      c("주말에 하동에 내려간다", { bond: 6, happiness: 5 }, "운동장 철봉은 그대로였다."),
+      c("주말에 하동에 내려간다", { bond: 6, happiness: 5 }, "운동장 철봉은 그대로였다.", { when: away }),
+      c("학교 끝나고 중학교에 들러 본다", { bond: 6, happiness: 5 }, "운동장 철봉은 그대로였다.", { when: inHadong }),
     ], mine),
 
     // ── 정해진 갈림길 ──────────────────────────────────────
@@ -791,6 +897,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("보험계리사", { knowledge: 4 }, "확률표가 책상을 덮었다.", { need: { knowledge: 70 }, life: hire("actuary") }),
       c("인사·마케팅 담당자", { bond: 3 }, "내가 만든 광고가 지하철에 걸렸다.", { need: { knowledge: 45 }, life: hire("marketer") }),
       c("대기업 공채", { happiness: 3 }, "사원증 목걸이가 무거웠다.", { need: { knowledge: 60 }, life: hire("office") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_biz2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_tech", 0, 120, "연구·공학·IT. 어디에 지원할까?", [
@@ -804,6 +911,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("화학 엔지니어", {}, "공장의 공정 하나를 내가 맡았다.", { when: major("화학공학"), life: hire("chem") }),
       c("토목 엔지니어", { health: -1 }, "내가 맡은 다리가 개통했다.", { when: major("건축학", "기계공학"), life: hire("civilEng") }),
       c("게임 개발자", { happiness: 6 }, "좋아하던 게임의 회사에 들어갔다.", { need: { knowledge: 45 }, life: hire("game") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_tech2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_care", 0, 120, "보건·의료·복지. 어디에서 일할까?", [
@@ -816,6 +924,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("임상병리사", { knowledge: 2 }, "현미경 너머로 작은 세상을 봤다.", { need: { knowledge: 50 }, life: hire("lab") }),
       c("사회복지사", { bond: 5 }, "도움이 필요한 집 문을 두드렸다.", { life: hire("social") }),
       c("상담사", { bond: 4 }, "말없이 들어 주는 법을 배웠다.", { need: { knowledge: 50 }, life: hire("counselor") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_care2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_public", 0, 120, "교육·법률·공공. 어떤 길로 갈까?", [
@@ -831,6 +940,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("소방관", { health: 3, bond: 3 }, "첫 출동에서 손이 떨렸다.", { need: { health: 75 }, life: hire("firefighter") }),
       c("직업 군인", { health: 3 }, "부대에 남기로 했다.", { requires: ["served"], need: { health: 65 }, life: hire("soldier") }),
       c("공기업", { happiness: 4 }, "안정이라는 말이 실감 났다.", { need: { knowledge: 55 }, life: hire("public") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_public2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_art", 0, 120, "문화·예술·미디어. 무엇을 할까?", [
@@ -838,12 +948,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("기자", { knowledge: 3, health: -2 }, "내 이름이 박힌 기사가 실렸다.", { need: { knowledge: 55 }, life: hire("reporter") }),
       c("PD", { happiness: 3, health: -3 }, "엔딩 크레딧에 내 이름이 올라갔다.", { when: major("미디어·언론"), life: hire("pd") }),
       c("아나운서", { happiness: 4 }, "첫 생방송에서 침을 꼴깍 삼켰다.", { when: major("미디어·언론"), need: { happiness: 60 }, life: hire("announcer") }),
-      c("디자이너 (시각·제품·UI/UX)", { happiness: 5 }, "내가 그린 화면이 앱에 들어갔다.", { when: major("시각디자인", "게임 디자인"), life: hire("designer") }),
+      c("그래픽·패션·인테리어 디자이너", { happiness: 5 }, "내가 그린 화면이 앱에 들어갔다.", { when: major("시각디자인", "게임 디자인"), life: hire("designer") }),
       c("음악가", { happiness: 6 }, "작은 공연장이 꽉 찼다.", { when: (s) => major("음악")(s) || s.flags.includes("music"), life: hire("musician") }),
       c("배우", { happiness: 5 }, "대사 한 줄을 백 번 연습했다.", { need: { happiness: 65 }, life: hire("actor") }),
       c("크리에이터", { happiness: 5 }, "첫 영상의 조회수는 37이었다.", { life: hire("creator") }),
       c("큐레이터", { knowledge: 3 }, "내가 꾸민 전시에 사람들이 줄을 섰다.", { need: { knowledge: 60 }, life: hire("curator") }),
       c("웹툰 작가", { happiness: 4, health: -2 }, "첫 화에 댓글이 달렸다.", { life: hire("webtoon") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_art2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_service", 0, 120, "서비스·관광·스포츠. 무엇을 할까?", [
@@ -856,6 +967,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("스포츠 선수", { health: 5, happiness: 4 }, "관중의 함성이 귀를 울렸다.", { when: (s) => major("체육")(s) || s.flags.includes("athlete"), need: { health: 85 }, life: hire("athlete") }),
       c("트레이너·코치", { health: 4 }, "회원들의 운동 일지를 썼다.", { need: { health: 70 }, life: hire("coach") }),
       c("프로게이머", { happiness: 7, health: -3 }, "대회 무대의 조명이 눈부셨다.", { requires: ["gamer"], need: { happiness: 50 }, life: hire("progamer") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_service2" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_make", 0, 120, "생산·교통·농림어업. 무엇을 할까?", [
@@ -869,6 +981,132 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("하동 녹차 농부", { health: 4, bond: 4 }, "새벽 차밭에 안개가 깔렸다.", { life: hire("farmer", { home: "하동", cost: 100 }) }),
       c("섬진강 어부", { health: 3, happiness: 3 }, "재첩 바구니가 묵직했다.", { life: hire("fisher", { home: "하동", cost: 100 }) }),
       c("공장 기술자", { health: -1 }, "작업복이 금세 익숙해졌다.", { life: hire("craft") }),
+      c("다른 직업 더 보기", {}, "", { then: "f_make2" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_biz2", 0, 120, "경영·사무·금융·보험. 다른 길도 있다. 어디에 지원할까?", [
+      c("금융공학자(퀀트)", { knowledge: 4, health: -2 }, "수식 한 줄에 수억이 움직였다.", { need: { knowledge: 75 }, life: hire("quant") }),
+      c("애널리스트", { knowledge: 3, health: -2 }, "새벽 여섯 시에 보고서를 올렸다.", { need: { knowledge: 68 }, life: hire("analyst") }),
+      c("손해사정사", { knowledge: 3 }, "사고 현장 사진을 하루에 수십 장 봤다.", { need: { knowledge: 58 }, life: hire("adjuster") }),
+      c("관세사", { knowledge: 4 }, "부산항 컨테이너 서류가 매일 쌓였다.", { need: { knowledge: 68 }, life: hire("customs") }),
+      c("노무사", { knowledge: 4, bond: 2 }, "억울한 해고 이야기를 끝까지 들었다.", { need: { knowledge: 68 }, life: hire("labor") }),
+      c("감정평가사", { knowledge: 4 }, "땅 한 필지에 하루를 다 썼다.", { need: { knowledge: 72 }, life: hire("appraiser") }),
+      c("투자심사역", { knowledge: 3, happiness: 2 }, "백 개의 사업계획서 중 하나에 투자했다.", { need: { knowledge: 68 }, life: hire("vc") }),
+      c("재무설계사(CFP)", { bond: 3 }, "남의 노후를 계산하다 내 통장도 열어 봤다.", { need: { knowledge: 52 }, life: hire("cfp") }),
+      c("구매·자재 관리자", { knowledge: 2 }, "볼트 하나 단가를 놓고 한 시간을 깎았다.", { need: { knowledge: 48 }, life: hire("purchase") }),
+      c("기획·전략 담당자", { knowledge: 3, health: -1 }, "장표 마흔 장이 한 문장으로 줄었다.", { need: { knowledge: 60 }, life: hire("strategy") }),
+      c("상품기획자(MD)", { happiness: 3 }, "내가 고른 물건이 매대 맨 앞에 놓였다.", { need: { knowledge: 50 }, life: hire("md") }),
+      c("인사·총무 사무원", { bond: 2 }, "회사의 모든 생일을 기억하게 됐다.", { need: { knowledge: 40 }, life: hire("hr") }),
+      c("비서", { bond: 3, health: -1 }, "남의 일정을 내 일정보다 잘 알게 됐다.", { need: { knowledge: 42 }, life: hire("secretary") }),
+      c("앞 목록으로", {}, "", { then: "f_biz" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_tech2", 0, 120, "연구·공학·IT. 다른 길도 있다. 어디에 지원할까?", [
+      c("클라우드 아키텍트", { knowledge: 3 }, "서버 천 대를 그림 한 장으로 그렸다.", { need: { knowledge: 60 }, life: hire("cloud") }),
+      c("DevOps 엔지니어", { knowledge: 3, health: -2 }, "새벽 세 시 장애 알림에 눈이 떠졌다.", { need: { knowledge: 55 }, life: hire("devops") }),
+      c("임베디드 시스템 개발자", { knowledge: 3 }, "작은 칩 하나에 불이 들어왔다.", { need: { knowledge: 58 }, life: hire("embedded") }),
+      c("블록체인 개발자", { knowledge: 3, happiness: 2 }, "코인 시세 따라 회사 분위기가 바뀌었다.", { need: { knowledge: 58 }, life: hire("blockchain") }),
+      c("자율주행 엔지니어", { knowledge: 4 }, "운전석이 빈 차가 처음으로 골목을 돌았다.", { need: { knowledge: 68 }, life: hire("autonomous") }),
+      c("항공우주공학 기술자", { knowledge: 4 }, "카운트다운 소리에 숨을 참았다.", { need: { knowledge: 70 }, life: hire("aerospace") }),
+      c("반도체 설계 엔지니어", { knowledge: 4, health: -2 }, "손톱보다 작은 도시를 설계했다.", { need: { knowledge: 70 }, life: hire("chip") }),
+      c("물리·화학 연구원", { knowledge: 5 }, "실험이 백 번째에 처음 맞았다.", { need: { knowledge: 70 }, life: hire("physchem") }),
+      c("도시계획가", { knowledge: 3, bond: 2 }, "지도 위에 없던 공원을 그렸다.", { need: { knowledge: 60 }, life: hire("urban") }),
+      c("신소재 개발자", { knowledge: 4 }, "부러지지 않는 얇은 판을 손에 쥐었다.", { need: { knowledge: 66 }, life: hire("materials") }),
+      c("바이오인포매틱스 연구원", { knowledge: 4 }, "유전자 서열이 화면 가득 흘렀다.", { need: { knowledge: 68 }, life: hire("bioinfo") }),
+      c("생명과학 연구원", { knowledge: 4 }, "현미경 속 세포가 처음 갈라졌다.", { need: { knowledge: 66 }, life: hire("bio") }),
+      c("앞 목록으로", {}, "", { then: "f_tech" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_care2", 0, 120, "보건·의료·복지. 다른 길도 있다. 어디에 지원할까?", [
+      c("방사선사", { knowledge: 2 }, "숨 참으세요, 를 하루에 백 번 말했다.", { need: { knowledge: 52 }, life: hire("radiology") }),
+      c("치과기공사", { knowledge: 2 }, "남의 웃음을 손으로 깎았다.", { need: { knowledge: 45 }, life: hire("dentalTech") }),
+      c("치과위생사", { bond: 2 }, "입 벌리세요, 가 입버릇이 됐다.", { need: { knowledge: 45 }, life: hire("hygienist") }),
+      c("영양사", { health: 3 }, "천 명의 점심 메뉴를 내가 정했다.", { need: { knowledge: 48 }, life: hire("dietitian") }),
+      c("언어재활사", { bond: 4 }, "아이가 처음으로 내 이름을 불렀다.", { need: { knowledge: 52 }, life: hire("speech") }),
+      c("청소년지도사", { bond: 4 }, "말 안 듣던 아이가 캠프 끝에 울었다.", { need: { knowledge: 42 }, life: hire("youth") }),
+      c("요양보호사", { bond: 4, health: -3 }, "할머니가 나를 손녀라 불렀다.", { need: { knowledge: 30 }, life: hire("caregiver") }),
+      c("건강가정사", { bond: 3 }, "다툰 가족이 한 식탁에 다시 앉았다.", { need: { knowledge: 45 }, life: hire("familyCare") }),
+      c("간호조무사", { bond: 2, health: -1 }, "병원 문을 열고 닫는 사람이 됐다.", { need: { knowledge: 35 }, life: hire("nurseAide") }),
+      c("보건교육사", { health: 2 }, "손 씻기 노래를 백 번 불렀다.", { need: { knowledge: 50 }, life: hire("healthEdu") }),
+      c("의공학사", { knowledge: 3 }, "멈춘 인공호흡기를 다시 살렸다.", { need: { knowledge: 60 }, life: hire("bioEng") }),
+      c("응급구조사", { bond: 3, health: -3 }, "사이렌 소리에 잠을 깨는 몸이 됐다.", { need: { knowledge: 45 }, life: hire("emt") }),
+      c("앞 목록으로", {}, "", { then: "f_care" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_public2", 0, 120, "교육·법률·공공. 다른 길도 있다. 어디에 지원할까?", [
+      c("특수교사", { bond: 5 }, "한 걸음씩, 아이보다 내가 더 배웠다.", { need: { knowledge: 58 }, life: hire("special") }),
+      c("사서교사", { knowledge: 3 }, "도서관에 오는 아이가 하나씩 늘었다.", { need: { knowledge: 58 }, life: hire("schoolLib") }),
+      c("직업상담사", { bond: 3 }, "남의 첫 출근을 내 일처럼 기뻐했다.", { need: { knowledge: 45 }, life: hire("jobCounsel") }),
+      c("교육기획가", { knowledge: 3 }, "내가 짠 수업으로 천 명이 배웠다.", { need: { knowledge: 55 }, life: hire("eduPlan") }),
+      c("법무사", { knowledge: 4 }, "등기 서류에 도장을 하루에 쉰 번 찍었다.", { need: { knowledge: 66 }, life: hire("scrivener") }),
+      c("노무사", { knowledge: 4, bond: 2 }, "억울한 해고 이야기를 끝까지 들었다.", { need: { knowledge: 68 }, life: hire("labor") }),
+      c("법원공무원", { knowledge: 3 }, "판결문이 내 손을 거쳐 나갔다.", { need: { knowledge: 60 }, life: hire("court") }),
+      c("교정직 공무원", { health: -2 }, "철문 닫히는 소리에 익숙해졌다.", { need: { knowledge: 48 }, life: hire("corrections") }),
+      c("검찰수사관", { knowledge: 3, health: -2 }, "압수 상자를 밤새 열었다.", { need: { knowledge: 62 }, life: hire("investigator") }),
+      c("해양경찰관", { health: 3 }, "바다 위에서 새해 첫 해를 봤다.", { need: { knowledge: 48 }, life: hire("coastGuard") }),
+      c("경호원", { health: 4 }, "누군가의 그림자로 하루를 보냈다.", { need: { knowledge: 35 }, life: hire("guard") }),
+      c("산업안전지도사", { knowledge: 3 }, "내 말 한마디로 누군가 무사히 퇴근했다.", { need: { knowledge: 58 }, life: hire("safety") }),
+      c("방재안전전문가", { knowledge: 3 }, "섬진강 범람 지도를 다시 그렸다.", { need: { knowledge: 60 }, life: hire("disaster") }),
+      c("입법보좌관", { knowledge: 3, health: -3 }, "국회 불이 꺼지는 걸 본 적이 없다.", { need: { knowledge: 62 }, life: hire("aide") }),
+      c("국제기구 전문가", { knowledge: 4, happiness: 3 }, "다섯 나라 말이 섞인 회의실에 앉았다.", { need: { knowledge: 72 }, life: hire("intl") }),
+      c("외교관", { knowledge: 5 }, "처음 받은 여권 색이 달랐다.", { need: { knowledge: 75 }, life: hire("diplomat") }),
+      c("앞 목록으로", {}, "", { then: "f_public" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_art2", 0, 120, "문화·예술·미디어. 다른 길도 있다. 어디에 지원할까?", [
+      c("UI/UX 디자이너", { happiness: 3 }, "버튼 하나 위치로 회의를 두 시간 했다.", { need: { knowledge: 48 }, life: hire("uxd") }),
+      c("제품·산업 디자이너", { happiness: 3 }, "내가 그린 의자에 모르는 사람이 앉았다.", { need: { knowledge: 50 }, life: hire("product") }),
+      c("모션그래픽 디자이너", { happiness: 3 }, "3초짜리 장면에 사흘을 썼다.", { need: { knowledge: 42 }, life: hire("motion") }),
+      c("작곡가·프로듀서", { happiness: 5 }, "내 곡이 편의점에서 흘러나왔다.", { need: { knowledge: 40 }, life: hire("composer") }),
+      c("성우", { happiness: 4 }, "만화 속 목소리가 내 목소리였다.", { need: { knowledge: 40 }, life: hire("voice") }),
+      c("음향감독", { happiness: 3 }, "아무도 모르는 발소리를 내가 넣었다.", { need: { knowledge: 42 }, life: hire("sound") }),
+      c("촬영감독", { happiness: 4, health: -2 }, "새벽 노을을 기다려 하루를 보냈다.", { need: { knowledge: 42 }, life: hire("camera") }),
+      c("편집자", { knowledge: 3 }, "남의 문장에 밑줄을 그으며 살았다.", { need: { knowledge: 50 }, life: hire("editor") }),
+      c("카피라이터", { happiness: 3 }, "한 줄을 쓰려고 백 줄을 버렸다.", { need: { knowledge: 48 }, life: hire("copy") }),
+      c("사진작가", { happiness: 5 }, "하동 녹차밭 사진이 잡지 표지에 실렸다.", { need: { knowledge: 35 }, life: hire("photo") }),
+      c("무용가", { health: 4, happiness: 3 }, "무대 조명 아래 발끝이 떨렸다.", { need: { knowledge: 30 }, life: hire("dancer") }),
+      c("심판", { health: 3 }, "관중석 야유를 등으로 받았다.", { need: { knowledge: 35 }, life: hire("referee") }),
+      c("e스포츠 코치·해설가", { happiness: 4 }, "결승전 마이크 앞에서 목이 쉬었다.", { need: { knowledge: 40 }, life: hire("esports") }),
+      c("화가", { happiness: 6 }, "첫 개인전에 엄마가 꽃을 들고 왔다.", { need: { knowledge: 35 }, life: hire("painter") }),
+      c("앞 목록으로", {}, "", { then: "f_art" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_service2", 0, 120, "서비스·관광·스포츠. 다른 길도 있다. 어디에 지원할까?", [
+      c("소믈리에", { happiness: 3 }, "향만 맡고 산지를 맞혔다.", { need: { knowledge: 42 }, life: hire("sommelier") }),
+      c("큐그레이더", { happiness: 3 }, "하루에 커피 백 잔을 맛보고 뱉었다.", { need: { knowledge: 45 }, life: hire("qgrader") }),
+      c("여행가이드", { happiness: 4, health: -1 }, "같은 설명을 다섯 나라 말로 했다.", { need: { knowledge: 35 }, life: hire("guide") }),
+      c("물류관리사", { knowledge: 2 }, "택배 십만 개의 길을 하루에 정했다.", { need: { knowledge: 48 }, life: hire("logistician") }),
+      c("무역사무원", { knowledge: 2 }, "시차 때문에 밤에 메일을 보냈다.", { need: { knowledge: 45 }, life: hire("trade") }),
+      c("퍼포먼스 마케터", { knowledge: 2 }, "클릭 한 번의 값을 원 단위로 쟀다.", { need: { knowledge: 50 }, life: hire("perf") }),
+      c("브랜드 매니저", { happiness: 3 }, "로고 색 하나로 석 달을 싸웠다.", { need: { knowledge: 55 }, life: hire("brand") }),
+      c("광고기획자(AE)", { bond: 2, health: -2 }, "경쟁 PT 전날 회사에서 잤다.", { need: { knowledge: 52 }, life: hire("ae") }),
+      c("웨딩플래너", { bond: 3 }, "남의 결혼식에서 매주 울었다.", { need: { knowledge: 35 }, life: hire("wedding") }),
+      c("메이크업 아티스트", { happiness: 3 }, "거울 속 얼굴이 환하게 웃었다.", { need: { knowledge: 30 }, life: hire("makeup") }),
+      c("네일아티스트", { happiness: 2 }, "손톱 위에 작은 벚꽃을 그렸다.", { need: { knowledge: 25 }, life: hire("nail") }),
+      c("플로리스트", { happiness: 4 }, "새벽 꽃시장 냄새로 하루를 시작했다.", { need: { knowledge: 30 }, life: hire("florist") }),
+      c("미용사", { bond: 3 }, "단골의 머리 모양을 다 외웠다.", { need: { knowledge: 25 }, life: hire("hair") }),
+      c("영업사원", { bond: 3, health: -2 }, "명함 한 통이 일주일 만에 비었다.", { need: { knowledge: 35 }, life: hire("sales") }),
+      c("앞 목록으로", {}, "", { then: "f_service" }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_make2", 0, 120, "생산·교통·농림어업. 다른 길도 있다. 어디에 지원할까?", [
+      c("용접원", { health: -2 }, "불꽃 너머로 철판이 하나로 붙었다.", { need: { knowledge: 25 }, life: hire("welder") }),
+      c("전기공사 기술자", { knowledge: 2 }, "내 손으로 마을 가로등이 켜졌다.", { need: { knowledge: 35 }, life: hire("electrician") }),
+      c("도배·타일공", { health: -2 }, "줄눈 하나 틀어진 것도 눈에 보였다.", { need: { knowledge: 20 }, life: hire("tiler") }),
+      c("중장비 운전원", { health: -1 }, "굴착기 팔이 내 팔처럼 움직였다.", { need: { knowledge: 25 }, life: hire("heavy") }),
+      c("금형·공작기계 조작원", { knowledge: 2 }, "0.01밀리를 손끝으로 느꼈다.", { need: { knowledge: 30 }, life: hire("machinist") }),
+      c("품질관리원", { knowledge: 2 }, "불량품 하나를 찾아 라인을 멈췄다.", { need: { knowledge: 38 }, life: hire("qc") }),
+      c("산림공학 기술자", { health: 4 }, "지리산 자락에 나무 만 그루를 심었다.", { need: { knowledge: 45 }, life: hire("forest") }),
+      c("조경원", { health: 3 }, "아파트 앞 소나무를 내가 세웠다.", { need: { knowledge: 22 }, life: hire("landscape") }),
+      c("원예사", { health: 3, happiness: 3 }, "온실 문을 열면 흙냄새가 먼저 왔다.", { need: { knowledge: 22 }, life: hire("gardener") }),
+      c("수산양식 기술자", { health: 2 }, "남해 바다 가두리에서 해가 떴다.", { need: { knowledge: 35 }, life: hire("aqua") }),
+      c("창고정리·포장원", { health: -3 }, "하루 이만 보를 상자 사이에서 걸었다.", { life: hire("warehouse") }),
+      c("건물관리원", { bond: 2 }, "주민들이 고장 나면 나부터 찾았다.", { need: { knowledge: 15 }, life: hire("building") }),
+      c("목수", { happiness: 3, health: -1 }, "대패질 소리에 마음이 고요해졌다.", { need: { knowledge: 20 }, life: hire("carpenter") }),
+      c("배관공", { health: -1 }, "한겨울 언 수도관을 녹였다.", { need: { knowledge: 20 }, life: hire("plumber") }),
+      c("환경 미화원", { health: 2, bond: 2 }, "모두가 자는 새벽 거리를 깨끗이 했다.", { life: hire("cleaner") }),
+      c("택배원", { health: -3 }, "엘리베이터 없는 5층을 하루 스무 번 올랐다.", { life: hire("courier") }),
+      c("앞 목록으로", {}, "", { then: "f_make" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("major", 0, 120, "어느 계열로 갈까?", [
@@ -918,7 +1156,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     r("switch", 28, 55, "지금 일이 맞는지 모르겠다. 다른 일을 해 볼까?", [
       c("개발을 배워 전직한다", { knowledge: 6, money: -500 }, "첫 코드 리뷰에서 칭찬을 받았다.", { need: { knowledge: 60 }, when: (s) => !["dev", "ai", "security"].includes(L(s).job), life: hire("dev") }),
       c("요리사가 된다", { happiness: 5, money: -300 }, "내 이름을 건 메뉴가 생겼다.", { when: (s) => L(s).job !== "chef", life: hire("chef") }),
-      c("하동으로 내려가 녹차 농사를 짓는다", { health: 5, happiness: 5 }, "찻잎 따는 손이 빨라졌다.", { when: (s) => L(s).job !== "farmer", life: hire("farmer", { home: "하동", cost: 100 }) }),
+      c("하동으로 내려가 녹차 농사를 짓는다", { health: 5, happiness: 5 }, "찻잎 따는 손이 빨라졌다.", { when: (s) => away(s) && L(s).job !== "farmer", life: hire("farmer", { home: "하동", cost: 100 }) }),
       c("유튜브를 시작한다", { happiness: 4 }, "구독자가 조금씩 늘었다.", { when: (s) => L(s).job !== "creator", life: hire("creator") }),
       c("지금 일을 계속한다", { knowledge: 2 }, "익숙함도 하나의 재능이었다."),
     ], { repeat: 8, when: working }),
@@ -1049,11 +1287,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("이번 주말에 하동에 간다", { bond: 8, happiness: 4 }, "아빠, 엄마, 누나, 여동생과 밥을 먹었다.", { place: "home" }),
       c("용돈을 보낸다", { bond: 3, money: -100 }, "엄마가 쓸데없다며 웃었다."),
       c("바쁘다며 미룬다", { bond: -6, knowledge: 2 }, "통화는 짧게 끝났다."),
-    ], { repeat: 5 }),
+    ], { repeat: 5, when: away }),
     r("parents", 40, 65, "아빠가 쓰러지셨다는 연락을 받았다.", [
       c("일을 줄이고 곁에서 돌본다", { bond: 10, money: -2000, health: -3 }, "아빠의 손이 작아져 있었다.", { sets: ["caregiver"] }),
       c("병원비를 보탠다", { bond: 3, money: -3000 }, "형제들이 돌아가며 병실을 지켰다.", { need: { money: 3000 } }),
-      c("주말마다 내려간다", { bond: 6, health: -2 }, "하동 가는 고속도로가 익숙해졌다."),
+      c("주말마다 내려간다", { bond: 6, health: -2 }, "하동 가는 고속도로가 익숙해졌다.", { when: away }),
+      c("퇴근길마다 병원에 들른다", { bond: 7, health: -2 }, "간호사들이 내 얼굴을 알아보았다.", { when: inHadong }),
     ], { weight: 2 }),
     r("trip", 25, 70, "가족 여행을 가자는 이야기가 나왔다.", [
       c("해외여행을 예약한다", { bond: 8, happiness: 6, money: -800 }, "공항에서 다 같이 사진을 찍었다.", { need: { money: 800 } }),
@@ -1071,13 +1310,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     r("house", 30, 60, "내 집 마련을 고민한다.", [
       c("대출을 끼고 집을 산다 (집값의 30%가 있어야 함)", {}, "현관문 비밀번호를 내 생일로 바꿨다.", { when: (s) => s.money >= Math.round(H(s) * 0.3), buy: "house" }),
       c("전세로 산다", { happiness: 2, money: -3000 }, "2년마다 이삿짐을 쌌다.", { need: { money: 3000 } }),
-      c("하동으로 내려가 오래된 집을 고친다", { bond: 4 }, "마당에 감나무를 심었다.", { need: { money: 5000 }, life: { home: "하동" }, buy: "house" }),
+      c("하동으로 내려가 오래된 집을 고친다", { bond: 4 }, "마당에 감나무를 심었다.", { need: { money: 5000 }, when: away, life: { home: "하동" }, buy: "house" }),
       c("지금 그대로 산다", {}, "월세 날짜를 달력에 적었다."),
     ], { when: (s) => !L(s).owner && s.money > 0 }),
     r("gohome", 50, 75, "도시 생활이 지친다. 하동이 그립다.", [
       c("하동으로 돌아간다", { happiness: 8, bond: 5 }, "섬진강을 따라 아침 산책을 했다.", { life: { home: "하동", cost: 100, abroad: null } }),
       c("지금 사는 곳에 머문다", { bond: 2 }, "이곳도 어느새 고향이 되었다."),
-    ], { when: (s) => L(s).home && L(s).home !== "하동" }),
+    ], { when: away }),
 
     // ── 건강과 취미 (무작위) ────────────────────────────────
     r("checkup", 35, 85, "건강검진 안내문이 왔다.", [
@@ -1247,9 +1486,9 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     m(10, 19, "밤늦게까지 친구들과 게임을 했다.", { happiness: 2, health: -1, bond: 1 }),
     m(12, 19, "선생님께 칭찬을 들었다.", { happiness: 2, knowledge: 1 }),
     m(13, 19, "부모님과 진로 문제로 다퉜다.", { bond: -3, happiness: -2 }),
-    m(14, 19, "친구들과 하동 읍내 분식집에서 떡볶이를 먹었다.", { bond: 2, happiness: 2 }),
+    m(14, 19, "친구들과 하동 읍내 분식집에서 떡볶이를 먹었다.", { bond: 2, happiness: 2 }, inHadong),
     m(17, 19, "기숙사에서 룸메이트와 새벽까지 이야기를 했다.", { bond: 2 }, (s) => s.flags.includes("sw")),
-    m(20, 90, "오랜만에 하동 집에 내려가 엄마 밥을 먹었다.", { bond: 3, happiness: 2 }, (s) => s.age < 62),
+    m(20, 90, "오랜만에 하동 집에 내려가 엄마 밥을 먹었다.", { bond: 3, happiness: 2 }, (s) => away(s) && s.age < 62),
     m(20, 70, "야근이 이어져 몸살이 났다.", { health: -3, happiness: -2 }, (s) => Boolean(L(s).job)),
     m(20, 70, "일에서 칭찬을 받았다.", { happiness: 3, knowledge: 1 }, (s) => Boolean(L(s).job)),
     m(20, 80, "친구 결혼식에서 옛 친구들을 만났다.", { bond: 3 }),
@@ -1285,7 +1524,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"contest":33.7,"endure":33.7,"study":32.1,"craft":34.3,"memoir":100,"after":100,"military":100,"reunion":89.7,"blind":100,"old":91.4,"toy":21.6,"sibfight":35.5,"swim":39,"academy":18.3,"library":22.3,"cold":26.6,"pet":28.6,"pet2":91.3,"allnight":24.1,"president":22.8,"bully":25.6,"phone":18.5,"workout":36.1,"smoke":31.4,"parttime":27.9,"nightcode":5.7,"crush":29,"burnout":23.7,"club":1.6,"grades":1.7,"exchange":2.1,"graduate":22.9,"phd":4.6,"latearmy":1.7,"retake":7.2,"jobhunt":70.1,"f_biz":18.7,"f_tech":17.9,"f_care":20.4,"f_public":20,"f_art":18,"f_service":20.1,"f_make":18.7,"major":29.5,"m_tech":7.9,"m_med":7.1,"m_soc":8.8,"m_art":9.2,"college":18.7,"progamer":5.1,"switch":50,"viral":4.2,"promote":65.3,"overtime":60.8,"sideproject":42.3,"layoff":28.7,"invest":14.7,"exit":2.7,"fail":18.3,"retire":53.3,"closeshop":13,"meet":82.1,"fight":22.8,"propose":41.5,"ourwedding":16.5,"newlywed":3,"spouseJob":8.5,"anniversary":12.2,"baby":5.6,"kidschool":0.9,"crisis":5.9,"loss":7.6,"grandkid":1.2,"wedding":53.3,"sisjob":53.3,"homecall":65,"parents":90.2,"trip":88.1,"move":69.7,"house":63.3,"gohome":26.1,"checkup":91.8,"ill":68.7,"chronic":71.2,"quit":9.3,"hobby":90.1,"kidhobby":34.1,"market":82.3,"crash":28.1,"windfall":56.1,"passover":54.4,"credit":47.8,"fired":28.8,"bankrupt":18.7,"gapyear":10.3,"secondcall":12.2,"mentor":12.4,"scout":7.1,"station":7.2,"obituary":81.5,"knee":67,"scam":34.8,"classmates":69.6,"grandsit":0.7,"lonely":59.8,"will":53.4,"friendcall":92,"give":77.4,"volunteer":72.8};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"contest":33.7,"endure":33.7,"study":32.1,"craft":34.3,"memoir":100,"after":100,"military":100,"reunion":89.9,"blind":100,"old":91.1,"toy":21.6,"sibfight":35.5,"swim":39,"academy":18.3,"library":22.3,"cold":26.6,"pet":28.6,"pet2":89.9,"allnight":24.1,"president":22.8,"bully":25.6,"phone":18.5,"workout":36.1,"smoke":31.4,"parttime":27.9,"nightcode":5.7,"crush":29,"burnout":23.7,"club":1.6,"grades":1.7,"exchange":2.1,"graduate":22.8,"phd":4.4,"latearmy":1.7,"retake":7.2,"jobhunt":70.2,"f_biz":19.1,"f_tech":18.5,"f_care":20.1,"f_public":19.4,"f_art":17.6,"f_service":19.8,"f_make":18.1,"f_biz2":6.6,"f_tech2":6.7,"f_care2":5.3,"f_public2":4,"f_art2":4,"f_service2":2.8,"f_make2":2.2,"major":29.3,"m_tech":7.9,"m_med":7,"m_soc":8.7,"m_art":9.2,"college":18.7,"progamer":5.1,"switch":51.1,"viral":4.3,"promote":66.6,"overtime":61.3,"sideproject":42.8,"layoff":29.5,"invest":14.5,"exit":2.7,"fail":17.6,"retire":51.3,"closeshop":13.4,"meet":81.6,"fight":22.8,"propose":41.1,"ourwedding":17.4,"newlywed":3.4,"spouseJob":8.9,"anniversary":13,"baby":6.2,"kidschool":0.8,"crisis":6.5,"loss":8,"grandkid":1.4,"wedding":53.4,"sisjob":53.6,"homecall":50.4,"parents":89.2,"trip":87.7,"move":69.9,"house":63.7,"gohome":40.4,"checkup":91.2,"ill":68.1,"chronic":72.2,"quit":9.6,"hobby":89.8,"kidhobby":34.1,"market":82.5,"crash":27.5,"windfall":56.8,"passover":54.5,"credit":49.1,"fired":30.2,"bankrupt":18.7,"gapyear":11.1,"secondcall":12.2,"mentor":13.1,"scout":6.7,"station":7.3,"obituary":81.1,"knee":65.4,"scam":34.1,"classmates":70.6,"grandsit":0.7,"lonely":60.1,"will":52.7,"friendcall":92,"give":77.7,"volunteer":72.9};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2012,7 +2251,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   // 스크립트가 돌면 "버튼이 안 눌리면 play.html을 열라"는 안내는 필요 없습니다.
   if (document.getElementById("broken")) document.getElementById("broken").hidden = true;
-  const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id; }); };
+  // 잠시 멈춤은 게임 화면 위에 반투명하게 겹칩니다.
+  const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id && !(id === "pause" && s === "game"); }); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };

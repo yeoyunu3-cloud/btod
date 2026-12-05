@@ -243,3 +243,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .fx.odds.low { border-color:#c0392b; color:#c0392b; } .fx.odds.high { border-color:var(--health); color:var(--health); }
 .main .years { max-height:200px; }
 .rarity { margin:8px 0 0; font-size:12px; font-weight:800; color:var(--knowledge); }
+/* 잠시 멈춤: 게임 위에 60% 남색 막을 덮어 뒤가 비치게 */
+#pause { position:fixed; inset:0; z-index:7; min-height:0; margin:0; max-width:none; width:auto; padding:24px; background:rgba(29,39,82,.6); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); text-shadow:0 1px 8px rgba(0,0,0,.35); }
+#pause[hidden] { display:none; }
+#pause #note { background:rgba(255,255,255,.12); color:#fff; border-color:#fff; }
+#pause > * { width:100%; max-width:520px; }

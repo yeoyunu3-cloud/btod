@@ -9,7 +9,8 @@
 
   // 스크립트가 돌면 "버튼이 안 눌리면 play.html을 열라"는 안내는 필요 없습니다.
   if (document.getElementById("broken")) document.getElementById("broken").hidden = true;
-  const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id; }); };
+  // 잠시 멈춤은 게임 화면 위에 반투명하게 겹칩니다.
+  const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id && !(id === "pause" && s === "game"); }); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
