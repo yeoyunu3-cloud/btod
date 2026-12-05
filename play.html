@@ -428,8 +428,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const married = (s) => Boolean(L(s).spouse) && !L(s).widowed;
   const founder = (s) => L(s).job === "founder";
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
-  const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard"];
+  const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
+  const PASSED = [
+    "진급자 명단에 내 이름이 없었다. 이번에도 누락.",
+    "심사위원 중에 내 편은 없었다. 다음 해를 기다리기로 했다.",
+    "같은 기수 동기가 먼저 올라갔다.",
+  ];
   const LOSE = [
     "개표 방송 내내 2등이었다. 차이는 천 표도 안 됐다.",
     "공천에서 떨어졌다. 이유는 끝내 듣지 못했다.",
@@ -524,7 +529,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     fisher: J(["섬진강 어부", "재첩 가게 사장"], 2200),
     craft: J(["기술자", "선임 기술자", "기술 반장", "공장장"], 3100),
     // 정치·국가 기관
-    officer: J(["소위", "중위", "대위", "소령", "중령", "대령", "준장", "대장"], 3300),
+    officer: J(["소위", "중위", "대위", "소령", "중령", "대령", "준장", "소장", "중장", "대장", "국방부 장관"], 3300),
     senior: J(["5급 사무관", "서기관", "부이사관", "국장", "차관", "장관"], 3600),
     spy: J(["국정원 요원", "선임 요원", "팀장", "국장"], 4000),
     staffer: J(["대통령실 행정관", "선임 행정관", "비서관", "수석 비서관", "비서실장"], 4500),
@@ -1001,7 +1006,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_state", 0, 120, "정치·국가 기관. 나라 일을 해 볼까?", [
-      c("장교 (학사장교·ROTC)", { health: 3, bond: 2 }, "소위 계급장을 단 날 엄마가 사진을 백 장 찍었다.", { need: { knowledge: 60, health: 70 }, life: hire("officer") }),
+      c("장교 (학사장교·ROTC)", { health: 3, bond: 2 }, "소위 계급장을 단 날 엄마가 사진을 백 장 찍었다.", { need: { knowledge: 45, health: 60 }, life: hire("officer") }),
       c("부사관 (직업 군인)", { health: 3 }, "하사 계급장이 어깨에 무거웠다.", { need: { health: 65 }, life: hire("soldier") }),
       c("5급 행정고시", { knowledge: 5, happiness: -5, health: -3 }, "신림동 고시원에서 세 번의 봄을 보냈다. 세종시로 첫 출근했다.", { need: { knowledge: 85 }, life: hire("senior"), skip: 3 }),
       c("국가정보원", { knowledge: 3 }, "가족에게도 회사 이름을 말할 수 없게 됐다.", { need: { knowledge: 72 }, life: hire("spy") }),
@@ -1194,14 +1199,22 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
     // ── 일 (무작위) ───────────────────────────────────────
     // 정치인은 승진 대신 선거를 치릅니다. 실력과 유대가 표가 되지만, 떨어질 수도 있습니다.
+    // 장교와 고위 공무원은 진급 심사로 한 계단씩 오릅니다. 떨어지면 다음 심사를 기다립니다.
+    r("stars", 24, 66, "진급 심사가 다가왔다.", [
+      ...JOBS.officer.ranks.slice(1).map((t, k) => c(`${t} 진급 심사를 받는다`, { health: -2, knowledge: 1 }, t === "국방부 장관" ? "대통령이 직접 임명장을 건넸다. 국방부 장관이 되었다." : `${t} 계급장을 달았다.`,
+        { ladder: true, need: { knowledge: 34 + k * 4 }, when: (s) => L(s).job === "officer" && rank(s) === k, life: hire("officer", { rank: k + 1 }), fails: PASSED })),
+      ...JOBS.senior.ranks.slice(1).map((t, k) => c(`${t} 자리에 도전한다`, { health: -2, knowledge: 1 }, t === "장관" ? "국무회의 자리에 내 이름표가 놓였다. 장관이 되었다." : `${t} 자리에 올랐다.`,
+        { ladder: true, need: { knowledge: t === "장관" ? 100 : t === "차관" ? 92 : 60 + k * 6 }, when: (s) => L(s).job === "senior" && rank(s) === k, life: hire("senior", { rank: k + 1 }), fails: PASSED })),
+      c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
+    ], { weight: 20, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
-      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 50 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
-      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 58 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
-      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
-      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
-      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 88 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
+      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 45 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
+      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 52 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
+      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
+      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
+      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
-    ], { weight: 2.5, repeat: 8, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
+    ], { weight: 8, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
       c("고향 하동으로 내려간다", { happiness: 6, health: 4, bond: 4 }, "평사리 들판을 걷는 전직 대통령을 동네 사람들이 반겼다.", { life: { job: null, pay: 0, retired: true } }),
       c("회고록을 쓴다", { knowledge: 4, money: 2000 }, "첫 장을 하동 녹차밭 이야기로 시작했다.", { life: { job: null, pay: 0, retired: true } }),
@@ -1218,7 +1231,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("받아들인다", { happiness: 4, health: -2, knowledge: 3 }, "책임이 늘었고 연봉도 올랐다.", { add: { rank: 1, pay: 900 } }),
       c("지금 자리에 남는다", { happiness: 2, bond: 2 }, "저녁이 있는 삶을 골랐다."),
       c("더 좋은 회사로 옮긴다", { happiness: 3 }, "새 명함을 받았다.", { need: { knowledge: 60 }, add: { rank: 1, pay: 1400 } }),
-    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && L(s).job !== "politician" && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
+    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && !["politician", "officer", "senior"].includes(L(s).job) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
     r("overtime", 23, 60, "마감이 코앞이다. 오늘도 야근이다.", [
       c("끝까지 남는다", { knowledge: 3, health: -4, money: 200 }, "자정 넘어 택시를 탔다."),
       c("정시에 퇴근한다", { health: 2, happiness: 2 }, "저녁 하늘이 오랜만이었다."),
@@ -1233,7 +1246,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("버틴다", { happiness: -5, health: -3 }, "남은 사람들끼리 눈치를 봤다."),
       c("위로금을 받고 나온다", { money: 2000, happiness: -3 }, "짐 상자 하나를 들고 나왔다.", { life: { job: null } }),
       c("이 기회에 창업한다", { money: 1000, happiness: 3, health: -2 }, "두려웠지만 설렜다.", { need: { knowledge: 55 }, life: hire("founder") }),
-    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && L(s).job !== "civil" }),
+    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && !STATE.includes(L(s).job) }),
     r("invest", 22, 55, "만든 서비스에 관심 있다는 투자자가 연락해 왔다.", [
       c("투자를 받는다", { happiness: 5, health: -3 }, "직원이 열 명으로 늘었다.", { add: { pay: 3000 } }),
       c("혼자 천천히 키운다", { happiness: 3 }, "작지만 단단한 회사가 되었다.", { add: { pay: 1500 } }),
@@ -1572,7 +1585,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"contest":33.7,"endure":33.7,"study":32.1,"craft":34.3,"memoir":100,"after":100,"military":100,"reunion":89.9,"blind":99.8,"old":91.2,"toy":21.6,"sibfight":35.5,"swim":39,"academy":18.3,"library":22.3,"cold":26.6,"pet":28.6,"pet2":90.4,"allnight":24.1,"president":22.8,"bully":25.6,"phone":18.5,"workout":36.1,"smoke":31.4,"parttime":27.9,"nightcode":5.7,"crush":29,"burnout":23.7,"club":1.6,"grades":1.7,"exchange":2.1,"graduate":22.9,"phd":4.4,"latearmy":1.7,"retake":7.3,"jobhunt":70.2,"f_biz":17.5,"f_tech":16.6,"f_care":18.3,"f_public":18.4,"f_art":16.4,"f_service":17.5,"f_make":17.5,"f_state":16.1,"f_biz2":6.3,"f_tech2":6,"f_care2":4.3,"f_public2":3.8,"f_art2":3.3,"f_service2":2.6,"f_make2":1.4,"major":29.7,"m_tech":8,"m_med":7.1,"m_soc":8.8,"m_art":9.3,"college":19.1,"progamer":5.1,"switch":50.5,"viral":4.2,"election":0.9,"term":0,"scandal":0.5,"indicted":0.3,"promote":65.9,"overtime":62.2,"sideproject":42.6,"layoff":29.4,"invest":14.2,"exit":2.8,"fail":17.5,"retire":52.8,"closeshop":13.3,"meet":81.1,"fight":22.2,"propose":40.9,"ourwedding":16.9,"newlywed":3.3,"spouseJob":9.4,"anniversary":12.4,"baby":6,"kidschool":0.8,"crisis":6.3,"loss":7.9,"grandkid":1.4,"wedding":52.8,"sisjob":53.7,"homecall":51.3,"parents":89.4,"trip":87.7,"move":69.7,"house":62.8,"gohome":40.3,"checkup":91.6,"ill":68.7,"chronic":70.6,"quit":9.7,"hobby":90.6,"kidhobby":34.1,"market":83.1,"crash":27.1,"windfall":57.2,"passover":54.6,"credit":48.8,"fired":28.5,"bankrupt":18.4,"gapyear":11.3,"secondcall":11.8,"mentor":12.9,"scout":6,"station":7.1,"obituary":81.3,"knee":65,"scam":33.7,"classmates":69,"grandsit":0.7,"lonely":60.6,"will":53.4,"friendcall":91.3,"give":77.6,"volunteer":73.7};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"contest":33.7,"endure":33.7,"study":32.1,"craft":34.3,"memoir":100,"after":100,"military":100,"reunion":89.9,"blind":99.9,"old":91.3,"toy":21.6,"sibfight":35.5,"swim":39,"academy":18.3,"library":22.3,"cold":26.6,"pet":28.6,"pet2":90.6,"allnight":24.1,"president":22.8,"bully":25.6,"phone":18.5,"workout":36.1,"smoke":31.4,"parttime":27.9,"nightcode":5.7,"crush":29,"burnout":23.7,"club":1.6,"grades":1.7,"exchange":2.1,"graduate":22.9,"phd":4.4,"latearmy":1.7,"retake":7.3,"jobhunt":69.7,"f_biz":17.3,"f_tech":16.3,"f_care":18,"f_public":18.1,"f_art":16.3,"f_service":17.2,"f_make":17,"f_state":16,"f_biz2":6.3,"f_tech2":5.8,"f_care2":4.1,"f_public2":3.8,"f_art2":3.3,"f_service2":2.5,"f_make2":1.4,"major":29.5,"m_tech":8,"m_med":7.1,"m_soc":8.6,"m_art":9.3,"college":19,"progamer":5.1,"switch":50.8,"viral":4.2,"stars":1.6,"election":1.5,"term":0,"scandal":0.8,"indicted":0.2,"promote":65.4,"overtime":62.1,"sideproject":42.3,"layoff":24.3,"invest":13.8,"exit":2.8,"fail":17,"retire":54.5,"closeshop":14.1,"meet":81.3,"fight":22.1,"propose":41.1,"ourwedding":17,"newlywed":3.2,"spouseJob":9.1,"anniversary":12.8,"baby":5.9,"kidschool":0.9,"crisis":6.1,"loss":8.1,"grandkid":1.3,"wedding":52.6,"sisjob":54,"homecall":50.3,"parents":88.3,"trip":87.2,"move":69.9,"house":63,"gohome":40.5,"checkup":90.7,"ill":68.2,"chronic":71.3,"quit":9.8,"hobby":89.8,"kidhobby":34.1,"market":82.8,"crash":26.4,"windfall":56.4,"passover":55,"credit":49.3,"fired":27.4,"bankrupt":18.1,"gapyear":11.1,"secondcall":11.6,"mentor":13.1,"scout":6.4,"station":6.9,"obituary":80.7,"knee":64.7,"scam":34,"classmates":67.7,"grandsit":0.7,"lonely":60.4,"will":52.3,"friendcall":91.7,"give":76.4,"volunteer":73.6};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -1842,7 +1855,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
-    if (s.age > 35 && !c.vote) p -= 0.1;
+    if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
   const FAILS = [

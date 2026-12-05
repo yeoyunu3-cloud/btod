@@ -64,7 +64,7 @@
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
-    if (s.age > 35 && !c.vote) p -= 0.1;
+    if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
   const FAILS = [

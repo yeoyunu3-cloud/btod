@@ -486,3 +486,21 @@ test("state jobs: officer and politician exist, elections can be won or lost, a 
   expect(dirty.flags).toContain("dirty");
   expect(E.choose(dirty, ind, 0).life.job).toBeNull();
 });
+
+test("officers climb to defense minister and senior officials to minister through promotion reviews", () => {
+  const s = { ...E.createState(), age: 28, flags: ["served"], stats: { health: 90, happiness: 80, knowledge: 100, bond: 90 } };
+  const st = M.events.find((e) => e.id === "stars"), f = M.events.find((e) => e.id === "f_state");
+  const climb = (start, last) => {
+    let x = start, guard = 0;
+    while (E.title(x) !== last && guard++ < 20) x = E.choose(x, st, st.choices.findIndex((c) => c.ladder && E.available(x, c)));
+    return x;
+  };
+  const off = climb(E.choose({ ...s, pending: "f_state" }, f, f.choices.findIndex((c) => c.text.startsWith("장교"))), "국방부 장관");
+  expect(E.title(off)).toBe("국방부 장관");
+  expect(st.choices.filter((c) => c.ladder && E.available(off, c))).toHaveLength(0);
+  const sen = climb(E.choose({ ...s, pending: "f_state" }, f, f.choices.findIndex((c) => c.text === "5급 행정고시")), "장관");
+  expect(E.title(sen)).toBe("장관");
+  // 심사에서 떨어지면 계급은 그대로이고 누락 문장이 나옵니다.
+  const fail = E.choose(E.choose({ ...s, pending: "f_state" }, f, 0), st, st.choices.findIndex((c) => c.ladder && E.available(E.choose({ ...s, pending: "f_state" }, f, 0), c)), () => 0.99);
+  expect(E.title(fail)).toBe("소위");
+});

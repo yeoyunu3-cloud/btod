@@ -50,8 +50,13 @@
   const married = (s) => Boolean(L(s).spouse) && !L(s).widowed;
   const founder = (s) => L(s).job === "founder";
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
-  const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard"];
+  const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
+  const PASSED = [
+    "진급자 명단에 내 이름이 없었다. 이번에도 누락.",
+    "심사위원 중에 내 편은 없었다. 다음 해를 기다리기로 했다.",
+    "같은 기수 동기가 먼저 올라갔다.",
+  ];
   const LOSE = [
     "개표 방송 내내 2등이었다. 차이는 천 표도 안 됐다.",
     "공천에서 떨어졌다. 이유는 끝내 듣지 못했다.",
@@ -146,7 +151,7 @@
     fisher: J(["섬진강 어부", "재첩 가게 사장"], 2200),
     craft: J(["기술자", "선임 기술자", "기술 반장", "공장장"], 3100),
     // 정치·국가 기관
-    officer: J(["소위", "중위", "대위", "소령", "중령", "대령", "준장", "대장"], 3300),
+    officer: J(["소위", "중위", "대위", "소령", "중령", "대령", "준장", "소장", "중장", "대장", "국방부 장관"], 3300),
     senior: J(["5급 사무관", "서기관", "부이사관", "국장", "차관", "장관"], 3600),
     spy: J(["국정원 요원", "선임 요원", "팀장", "국장"], 4000),
     staffer: J(["대통령실 행정관", "선임 행정관", "비서관", "수석 비서관", "비서실장"], 4500),
@@ -623,7 +628,7 @@
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_state", 0, 120, "정치·국가 기관. 나라 일을 해 볼까?", [
-      c("장교 (학사장교·ROTC)", { health: 3, bond: 2 }, "소위 계급장을 단 날 엄마가 사진을 백 장 찍었다.", { need: { knowledge: 60, health: 70 }, life: hire("officer") }),
+      c("장교 (학사장교·ROTC)", { health: 3, bond: 2 }, "소위 계급장을 단 날 엄마가 사진을 백 장 찍었다.", { need: { knowledge: 45, health: 60 }, life: hire("officer") }),
       c("부사관 (직업 군인)", { health: 3 }, "하사 계급장이 어깨에 무거웠다.", { need: { health: 65 }, life: hire("soldier") }),
       c("5급 행정고시", { knowledge: 5, happiness: -5, health: -3 }, "신림동 고시원에서 세 번의 봄을 보냈다. 세종시로 첫 출근했다.", { need: { knowledge: 85 }, life: hire("senior"), skip: 3 }),
       c("국가정보원", { knowledge: 3 }, "가족에게도 회사 이름을 말할 수 없게 됐다.", { need: { knowledge: 72 }, life: hire("spy") }),
@@ -816,14 +821,22 @@
 
     // ── 일 (무작위) ───────────────────────────────────────
     // 정치인은 승진 대신 선거를 치릅니다. 실력과 유대가 표가 되지만, 떨어질 수도 있습니다.
+    // 장교와 고위 공무원은 진급 심사로 한 계단씩 오릅니다. 떨어지면 다음 심사를 기다립니다.
+    r("stars", 24, 66, "진급 심사가 다가왔다.", [
+      ...JOBS.officer.ranks.slice(1).map((t, k) => c(`${t} 진급 심사를 받는다`, { health: -2, knowledge: 1 }, t === "국방부 장관" ? "대통령이 직접 임명장을 건넸다. 국방부 장관이 되었다." : `${t} 계급장을 달았다.`,
+        { ladder: true, need: { knowledge: 34 + k * 4 }, when: (s) => L(s).job === "officer" && rank(s) === k, life: hire("officer", { rank: k + 1 }), fails: PASSED })),
+      ...JOBS.senior.ranks.slice(1).map((t, k) => c(`${t} 자리에 도전한다`, { health: -2, knowledge: 1 }, t === "장관" ? "국무회의 자리에 내 이름표가 놓였다. 장관이 되었다." : `${t} 자리에 올랐다.`,
+        { ladder: true, need: { knowledge: t === "장관" ? 100 : t === "차관" ? 92 : 60 + k * 6 }, when: (s) => L(s).job === "senior" && rank(s) === k, life: hire("senior", { rank: k + 1 }), fails: PASSED })),
+      c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
+    ], { weight: 20, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
-      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 50 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
-      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 58 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
-      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
-      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
-      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 88 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
+      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 45 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
+      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 52 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
+      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
+      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
+      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
-    ], { weight: 2.5, repeat: 8, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
+    ], { weight: 8, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
       c("고향 하동으로 내려간다", { happiness: 6, health: 4, bond: 4 }, "평사리 들판을 걷는 전직 대통령을 동네 사람들이 반겼다.", { life: { job: null, pay: 0, retired: true } }),
       c("회고록을 쓴다", { knowledge: 4, money: 2000 }, "첫 장을 하동 녹차밭 이야기로 시작했다.", { life: { job: null, pay: 0, retired: true } }),
@@ -840,7 +853,7 @@
       c("받아들인다", { happiness: 4, health: -2, knowledge: 3 }, "책임이 늘었고 연봉도 올랐다.", { add: { rank: 1, pay: 900 } }),
       c("지금 자리에 남는다", { happiness: 2, bond: 2 }, "저녁이 있는 삶을 골랐다."),
       c("더 좋은 회사로 옮긴다", { happiness: 3 }, "새 명함을 받았다.", { need: { knowledge: 60 }, add: { rank: 1, pay: 1400 } }),
-    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && L(s).job !== "politician" && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
+    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && !["politician", "officer", "senior"].includes(L(s).job) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
     r("overtime", 23, 60, "마감이 코앞이다. 오늘도 야근이다.", [
       c("끝까지 남는다", { knowledge: 3, health: -4, money: 200 }, "자정 넘어 택시를 탔다."),
       c("정시에 퇴근한다", { health: 2, happiness: 2 }, "저녁 하늘이 오랜만이었다."),
@@ -855,7 +868,7 @@
       c("버틴다", { happiness: -5, health: -3 }, "남은 사람들끼리 눈치를 봤다."),
       c("위로금을 받고 나온다", { money: 2000, happiness: -3 }, "짐 상자 하나를 들고 나왔다.", { life: { job: null } }),
       c("이 기회에 창업한다", { money: 1000, happiness: 3, health: -2 }, "두려웠지만 설렜다.", { need: { knowledge: 55 }, life: hire("founder") }),
-    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && L(s).job !== "civil" }),
+    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && !STATE.includes(L(s).job) }),
     r("invest", 22, 55, "만든 서비스에 관심 있다는 투자자가 연락해 왔다.", [
       c("투자를 받는다", { happiness: 5, health: -3 }, "직원이 열 명으로 늘었다.", { add: { pay: 3000 } }),
       c("혼자 천천히 키운다", { happiness: 3 }, "작지만 단단한 회사가 되었다.", { add: { pay: 1500 } }),
