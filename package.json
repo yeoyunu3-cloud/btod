@@ -1,0 +1,25 @@
+{
+  "name": "my-life-sim",
+  "private": true,
+  "scripts": {
+    "test": "jest --coverage",
+    "build": "node build.js",
+    "stats": "node scripts/stats.js"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "src/engine.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 80,
+        "branches": 80,
+        "functions": 80,
+        "statements": 80
+      }
+    }
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

@@ -1,0 +1,910 @@
+// 내 추억과 삶의 사건을 적는 파일입니다. 실제 이야기는 Figma "나의 이야기"를 바탕으로 합니다.
+// 친구는 실명 대신 별명으로 적습니다. 가족의 나이와 출생연도는 적지 않습니다.
+//
+// 사건 형식:
+//   id       겹치지 않는 이름
+//   age      정해진 나이에 꼭 일어나는 추억
+//   min, max 이 나이 사이에 무작위로 일어나는 사건 (age 대신)
+//   weight   무작위 사건이 뽑힐 비중 (기본 1)
+//   repeat   몇 년마다 다시 일어날 수 있는지 (없으면 한 번만)
+//   real     실제로 있었던 일이면 true
+//   requires / excludes  이 표시가 있어야 / 있으면 안 나옴
+//   when(s)  추가 조건 (예: 직업이 있을 때)
+//   place    장면 (없으면 나이와 갈래로 정함)
+//   choices  아래 형식의 선택지
+//
+// 선택지 형식:
+//   text, result, real(실제 내 선택이면 true)
+//   effects  health(건강), happiness(행복), knowledge(지식), bond(관계), money(만 원)
+//   need     이만큼 있어야 고를 수 있음 (모자라면 잠긴 채 보임)
+//   when(s)  틀리면 선택지를 숨김
+//   sets / clears  남기거나 지울 표시
+//   life     삶의 상태를 바꿈 (job, ranks, pay(연봉, 만 원), major, spouse, partner, home, abroad...)
+//   add      삶의 숫자를 더함 (rank, pay, kids, cost(해마다 드는 돈)...)
+//   yearly   해마다 더해질 효과 (예: 담배는 건강 -0.4)
+//   jumpTo / skip  건너뛸 나이 / 건너뛸 햇수
+//   ends     삶이 끝나는 이유
+(function (root) {
+  const profile = {
+    currentAge: 17, birthPlace: "경상남도 하동",
+    family: ["아빠", "엄마", "누나", "여동생"],
+  };
+
+  const c = (text, effects, result, extra) => ({ text, effects, result, ...extra });
+  const e = (id, age, text, choices, extra) => ({ id, age, text, choices, ...extra });
+  const r = (id, min, max, text, choices, extra) => ({ id, min, max, text, choices, ...extra });
+  const mine = { real: true };
+  const sw = { real: true, requires: ["sw"] };
+  const academic = { whatIf: true, requires: ["academic"] };
+  const other = { whatIf: true, requires: ["other"] };
+
+  // 삶의 상태를 묻는 짧은 말
+  const L = (s) => s.life || {};
+  const working = (s) => Boolean(L(s).job);
+  const free = (s) => !L(s).job && !L(s).student && !L(s).retired;
+  const single = (s) => !L(s).partner && !L(s).spouse;
+  const dating = (s) => Boolean(L(s).partner) && !L(s).spouse;
+  const married = (s) => Boolean(L(s).spouse) && !L(s).widowed;
+  const founder = (s) => L(s).job === "founder";
+  const H = (s) => ({ 서울: 80000, 부산: 40000, 하동: 15000, 해외: 60000 })[L(s).home] || 45000;
+  // 마이스터고를 졸업하면 3년 동안 대학에 갈 수 없습니다 (19살 졸업 → 22살부터).
+  const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
+  const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
+  const major = (...m) => (s) => m.includes(L(s).major);
+  const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
+
+  // 직업마다 오를 수 있는 자리와 첫 연봉(만 원). 분야는 직업 분야 표를 따릅니다.
+  const J = (ranks, pay) => ({ ranks, pay });
+  const JOBS = {
+    // 경영·사무·금융·보험
+    consultant: J(["경영 컨설턴트", "선임 컨설턴트", "파트너"], 4800),
+    accountant: J(["회계사", "시니어 회계사", "회계 법인 파트너"], 4600),
+    tax: J(["세무사", "세무 법인 대표"], 4200),
+    banker: J(["은행원", "대리", "지점장"], 4000),
+    fund: J(["펀드매니저", "수석 펀드매니저", "운용 본부장"], 5200),
+    actuary: J(["보험계리사", "수석 계리사"], 4800),
+    marketer: J(["마케팅 담당자", "마케팅 팀장", "마케팅 이사"], 3400),
+    office: J(["사원", "대리", "과장", "차장", "부장", "임원"], 3600),
+    // 연구·공학·IT
+    dev: J(["주니어 개발자", "개발자", "시니어 개발자", "개발 팀장", "CTO"], 3400),
+    ai: J(["AI 엔지니어", "시니어 AI 엔지니어", "AI 리드", "AI 연구소장"], 4600),
+    data: J(["데이터 사이언티스트", "시니어 데이터 사이언티스트", "데이터 팀장"], 4300),
+    security: J(["보안 엔지니어", "선임 보안 엔지니어", "보안 팀장", "최고 보안 책임자"], 3700),
+    robot: J(["로봇공학자", "선임 로봇공학자", "로봇 연구소장"], 4400),
+    mech: J(["기계 엔지니어", "선임 기계 엔지니어", "설계 팀장"], 3800),
+    elec: J(["전자 엔지니어", "선임 전자 엔지니어", "개발 팀장"], 3900),
+    chem: J(["화학 엔지니어", "선임 화학 엔지니어", "공정 팀장"], 4000),
+    civilEng: J(["토목 엔지니어", "현장 소장", "기술 이사"], 3700),
+    game: J(["게임 개발자", "시니어 게임 개발자", "리드 개발자", "게임 디렉터"], 3100),
+    research: J(["연구원", "선임 연구원", "책임 연구원", "연구소장"], 4200),
+    founder: J(["스타트업 대표", "회사 대표"], 0),
+    // 보건·의료·복지
+    doctor: J(["전공의", "전문의", "과장", "병원장"], 6000),
+    dentist: J(["치과의사", "치과 원장"], 6500),
+    oriental: J(["한의사", "한의원 원장"], 5500),
+    nurse: J(["간호사", "책임 간호사", "수간호사", "간호부장"], 3600),
+    pharmacist: J(["약사", "약국 대표"], 5000),
+    physio: J(["물리치료사", "치료실장"], 3200),
+    lab: J(["임상병리사", "검사실장"], 3300),
+    social: J(["사회복지사", "복지관 팀장", "복지관장"], 2800),
+    counselor: J(["상담사", "상담 센터장"], 3000),
+    // 교육·법률·공공
+    teacher: J(["교사", "부장 교사", "교감", "교장"], 3000),
+    professor: J(["시간 강사", "조교수", "부교수", "교수"], 3500),
+    librarian: J(["사서", "도서관장"], 3000),
+    lawyer: J(["변호사", "파트너 변호사"], 6000),
+    judge: J(["판사", "부장 판사", "법원장"], 6500),
+    prosecutor: J(["검사", "부장 검사", "검사장"], 6300),
+    patent: J(["변리사", "특허 법인 대표"], 5500),
+    civil: J(["공무원", "주무관", "팀장", "과장"], 2900),
+    police: J(["순경", "경장", "경사", "경위", "경감"], 3000),
+    firefighter: J(["소방사", "소방교", "소방장", "소방위"], 3000),
+    soldier: J(["하사", "중사", "상사", "원사"], 3000),
+    public: J(["공기업 사원", "주임", "대리", "차장", "부장"], 3500),
+    // 문화·예술·미디어
+    writer: J(["작가", "인기 작가"], 1500),
+    reporter: J(["기자", "차장 기자", "편집국장"], 3400),
+    pd: J(["조연출", "PD", "책임 PD"], 3500),
+    announcer: J(["아나운서", "간판 아나운서"], 4000),
+    designer: J(["디자이너", "시니어 디자이너", "아트 디렉터", "디자인 총괄"], 3000),
+    musician: J(["음악가", "인기 음악가"], 1800),
+    actor: J(["단역 배우", "조연 배우", "주연 배우"], 1500),
+    creator: J(["유튜버", "인기 유튜버", "크리에이터 회사 대표"], 1200),
+    curator: J(["큐레이터", "수석 큐레이터", "미술관장"], 3000),
+    webtoon: J(["웹툰 작가 지망생", "웹툰 작가", "인기 웹툰 작가"], 1500),
+    // 서비스·관광·스포츠
+    chef: J(["주방 보조", "요리사", "수석 셰프", "식당 대표"], 2600),
+    patissier: J(["파티시에", "제과점 대표"], 2500),
+    barista: J(["바리스타", "카페 대표"], 2300),
+    hotelier: J(["호텔리어", "객실 지배인", "총지배인"], 2900),
+    attendant: J(["항공 승무원", "사무장", "수석 사무장"], 3500),
+    travel: J(["여행상품 기획자", "기획 팀장"], 3000),
+    athlete: J(["스포츠 선수", "국가대표 선수", "감독"], 3000),
+    coach: J(["트레이너", "수석 트레이너", "체육관 대표"], 2800),
+    progamer: J(["프로게이머 연습생", "프로게이머", "프로팀 감독"], 2000),
+    // 생산·교통·농림어업
+    architect: J(["건축가", "건축 사무소 대표"], 3600),
+    mechanic: J(["정비사", "정비 반장", "정비소 대표"], 3000),
+    pilot: J(["부기장", "기장", "수석 기장"], 7000),
+    train: J(["기관사", "수석 기관사"], 4000),
+    captain: J(["항해사", "선장"], 5000),
+    logistics: J(["물류 기사", "물류 센터장"], 3200),
+    smartfarm: J(["스마트팜 농부", "스마트팜 대표"], 2800),
+    farmer: J(["녹차 농부", "녹차 농장 주인"], 2200),
+    fisher: J(["섬진강 어부", "재첩 가게 사장"], 2200),
+    craft: J(["기술자", "선임 기술자", "기술 반장", "공장장"], 3100),
+  };
+  Object.keys(JOBS).forEach((k) => { JOBS[k].job = k; });
+  const hire = (key, extra) => ({ ...JOBS[key], student: false, retired: false, ...extra });
+
+  const events = [
+    // ── 실제 추억 ─────────────────────────────────────────
+    e("birth", 0, "경상남도 하동에서 내가 태어났다. 아빠, 엄마, 누나가 있다.", [
+      c("가족의 품에서 자란다", { bond: 3 }, "아주 어릴 때의 일은 잘 기억나지 않는다.", { real: true, jumpTo: 3 }),
+    ], mine),
+    e("sister", 3, "여동생이 태어났다. 이제 우리 가족은 다섯이다.", [
+      c("기억이 시작되는 곳으로", { bond: 4 }, "어느새 다섯 살이 되었다.", { real: true, jumpTo: 5 }),
+    ], mine),
+    e("tall", 5, "유치원생. 나는 남들보다 키가 컸다.", [
+      c("친구들과 딱지를 친다", { bond: 5, happiness: 4 }, "딱지 넘어가는 소리에 다들 소리를 질렀다.", { real: true }),
+      c("혼자 조용히 논다", { knowledge: 3, bond: -3 }, "조용한 오후가 지나갔다."),
+      c("큰 키로 친구들을 지켜 준다", { bond: 4, health: 2 }, "작은 친구들이 내 뒤를 졸졸 따라왔다."),
+    ], mine),
+    e("bike", 7, "세발자전거를 탈 시간이다.", [
+      c("신나게 달린다", { health: 4, happiness: 4 }, "세발자전거를 참 많이도 탔다.", { real: true }),
+      c("집에서 쉰다", { health: -2 }, "창밖에서 친구들 목소리가 들렸다."),
+      c("누나 뒤를 따라 동네를 돈다", { bond: 4, health: 2 }, "누나는 일부러 천천히 달려 주었다."),
+    ], mine),
+    e("smallschool", 8, "작은 초등학교. 한 학년에 반이 하나뿐이다.", [
+      c("반 친구들과 지낸다", { bond: 5 }, "모두가 서로를 아는 교실이었다.", { real: true }),
+      c("혼자 지내는 데 익숙해진다", { knowledge: 3, bond: -4 }, "교실이 조금 멀게 느껴졌다."),
+      c("선생님 심부름을 도맡는다", { knowledge: 2, bond: 3 }, "선생님이 내 이름을 제일 먼저 외웠다."),
+    ], mine),
+    e("bigschool", 9, "읍내 초등학교에 왔다. 반이 다섯 개나 있어서 놀랐다.", [
+      c("유치원 때 알던 애들에게 다가간다", { bond: 7, happiness: 3 }, "생각보다 빨리 친해졌다.", { real: true }),
+      c("먼저 말 걸기를 기다린다", { bond: -3 }, "친해지는 데 시간이 오래 걸렸다."),
+      c("새 친구들에게 먼저 말을 건다", { bond: 6, happiness: 2 }, "낯선 이름들이 금방 익숙해졌다."),
+    ], mine),
+    e("twowheel", 10, "두발자전거 앞에 섰다.", [
+      c("넘어져도 다시 탄다", { health: 4, happiness: 5 }, "두발자전거 타는 법을 깨달았다.", { real: true }),
+      c("세발자전거가 편하다며 미룬다", { happiness: -3 }, "친구들이 먼저 달려 나갔다."),
+      c("아빠에게 뒤를 잡아 달라고 한다", { bond: 5, happiness: 3 }, "아빠는 몰래 손을 놓았고, 나는 혼자 달리고 있었다."),
+    ], mine),
+    e("bestfriend", 11, "초등학교 4학년 무렵, 킁킁이와 가까워지기 시작했다.", [
+      c("같이 어울린다", { bond: 10, happiness: 6 }, "처음으로 제일 친한 친구가 생겼다.", { real: true }),
+      c("거리를 둔다", { bond: -6 }, "그 애와는 인사만 하는 사이로 남았다."),
+      c("우리 집에 놀러 오라고 한다", { bond: 9, happiness: 4 }, "엄마가 차려 준 간식을 같이 먹었다."),
+    ], mine),
+    e("entry", 12, "게임과 기계를 만지는 게 좋다. 장래희망은 운동선수, 프로게이머, 기계 쪽 일.", [
+      c("박스로 총과 칼을 만들고, 엔트리로 게임도 만든다", { knowledge: 8, happiness: 5 }, "내가 만든 게임이 움직였다.", { real: true, sets: ["coder"] }),
+      c("운동에 모든 시간을 쓴다", { health: 7, knowledge: -2 }, "운동장이 제일 편한 곳이 되었다.", { sets: ["athlete"] }),
+      c("프로게이머를 꿈꾸며 게임만 한다", { happiness: 6, health: -3 }, "랭킹이 조금씩 올라갔다.", { sets: ["gamer"] }),
+      c("고장 난 기계를 뜯어 본다", { knowledge: 6 }, "다시 조립하니 나사 하나가 남았다.", { sets: ["fixer"] }),
+    ], mine),
+    e("friends", 14, "중학교. 킁킁이, 왕코, 토끼, 초콜릿이 곁에 있다. 다른 친구들과도 친하게 지낸다.", [
+      c("친구들과 몰려다닌다", { bond: 9, happiness: 7 }, "지금도 가장 그리운 날들이다.", { real: true }),
+      c("공부에만 집중한다", { knowledge: 8, bond: -7 }, "성적표는 남았고 추억은 줄었다."),
+      c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
+    ], mine),
+    e("self", 15, "좋아하는 애가 있다. 그런데 살이 좀 있고, 운동도 공부도 특별하지 않은 내가 조금 싫다.", [
+      c("마음에만 담아 둔다", { happiness: -4 }, "컴퓨터 앞에서 프로그래머라는 꿈을 생각했다.", { real: true }),
+      c("용기 내어 먼저 말을 건다", { happiness: 5, bond: 4 }, "결과는 몰라도, 그날의 나는 조금 마음에 들었다."),
+      c("운동을 시작해 나를 바꾼다", { health: 8, happiness: 2 }, "줄넘기 횟수가 매일 늘었다.", { yearly: { health: 0.2 } }),
+    ], mine),
+    e("dad", 16, "아빠에게 심한 행동을 하고 말았다.", [
+      c("미안함을 마음에 품고 지낸다", { happiness: -5, bond: -3 }, "아빠한테 너무 미안하다.", { real: true }),
+      c("그날 바로 사과한다", { bond: 8, happiness: 3 }, "어렵게 꺼낸 말을 아빠가 끝까지 들어 주었다."),
+      c("편지로 마음을 전한다", { bond: 6 }, "아빠는 편지를 지갑에 넣고 다녔다."),
+    ], mine),
+    e("february", 16, "중학교를 마치기 전 겨울. 여러 무리가 한데 모여 하루를 놀았다.", [
+      c("평소처럼 놀고 헤어진다", { bond: 3 }, "조금 더 놀걸. 조금 더 얘기할걸.", { real: true }),
+      c("조금 더 놀고, 조금 더 얘기한다", { happiness: 8, bond: 6 }, "해가 지도록 이야기했다. 그 하루가 오래 남았다.", { sets: ["talked"] }),
+      c("처음 보는 얼굴에게 먼저 말을 건다", { happiness: 6, bond: 3 }, "새 번호 하나가 저장되었다.", { sets: ["talked", "number"] }),
+    ], mine),
+    e("highschool", 17, "고등학교를 정해야 한다. 어디로 갈까?", [
+      c("부산의 소프트웨어 고등학교에 진학한다", { knowledge: 7, bond: 2 }, "새로운 친구들을 만나서 좋았다.", { real: true, sets: ["sw"] }),
+      c("인문계 고등학교에 진학한다", { knowledge: 5, bond: 4 }, "익숙한 얼굴들과 교실에 앉았다.", { sets: ["academic"] }),
+      c("다른 특성화 고등학교에 진학한다", { knowledge: 4, health: 2 }, "손으로 배우는 수업이 시작되었다.", { sets: ["other"] }),
+    ], mine),
+    e("contest", 17, "하고 싶은 게 생겼다. 간단한 프로젝트, 그리고 해커톤과 경진대회.", [
+      c("나가 본다", { knowledge: 8, happiness: 6 }, "본선에 진출해 창의상을 받았다.", { real: true, sets: ["award"] }),
+      c("아직 실력이 부족하다며 미룬다", { happiness: -4 }, "접수 마감일이 그냥 지나갔다."),
+      c("친구들과 팀을 꾸려 나간다", { knowledge: 6, bond: 6 }, "상은 못 받았지만 팀은 남았다."),
+    ], sw),
+    e("endure", 17, "시험 성적은 하위권. 솔직히 자퇴하고 싶다.", [
+      c("이 악물고 버틴다", { knowledge: 5, health: -3, happiness: -2 }, "힘들지만 아직 여기 서 있다.", { real: true }),
+      c("자퇴하고 다른 길을 찾는다", { happiness: 3, bond: -3 }, "낯선 길이 시작되었다.", { sets: ["dropout"] }),
+      c("잘하는 친구에게 도움을 청한다", { knowledge: 6, bond: 4 }, "모르는 걸 묻는 게 생각보다 쉬웠다."),
+      c("성적은 두고 프로젝트에 집중한다", { knowledge: 4, happiness: 4 }, "점수 대신 깃허브 잔디가 쌓였다."),
+    ], sw),
+    e("study", 17, "인문계의 밤. 야간 자율학습이 길다.", [
+      c("끝까지 앉아 있는다", { knowledge: 9, health: -4 }, "책상 위에 문제집이 쌓였다."),
+      c("몰래 노트에 게임을 설계한다", { happiness: 6, knowledge: 3 }, "만들고 싶은 마음은 여기서도 자랐다."),
+      c("야자를 빼고 운동한다", { health: 6, knowledge: -2 }, "운동장 조명 아래를 뛰었다."),
+    ], academic),
+    e("craft", 17, "특성화 고등학교의 실습실. 첫 자격증 시험이 다가온다.", [
+      c("실습실에 남아 연습한다", { knowledge: 7, happiness: 3 }, "첫 자격증을 손에 쥐었다.", { sets: ["license"] }),
+      c("친구들과 놀러 나간다", { bond: 7, knowledge: -2 }, "시험은 다음에 보기로 했다."),
+      c("선배에게 요령을 배운다", { knowledge: 5, bond: 4 }, "선배의 공구 쥐는 법을 따라 했다.", { sets: ["license"] }),
+    ], other),
+    e("memoir", 17, "중학교 친구들이 보고 싶다. 다니던 학교에도 가 보고 싶다.", [
+      c("추억을 게임으로 만든다", { knowledge: 6, happiness: 6 }, "중학생 때를 그리워하는 마음이 이 게임이 되었다.", { real: true, sets: ["maker"] }),
+      c("바쁜 일상에 묻어 둔다", { happiness: -4 }, "그리움은 가끔 불쑥 찾아왔다."),
+      c("주말에 하동에 내려간다", { bond: 6, happiness: 5 }, "운동장 철봉은 그대로였다."),
+    ], mine),
+
+    // ── 정해진 갈림길 ──────────────────────────────────────
+    e("after", 19, "졸업이 다가온다. 이제 무엇을 할까?", [
+      c("대학에 간다", {}, "", { when: meister, lock: () => MEISTER_LOCK }),
+      c("대학에 간다", { knowledge: 3 }, "어느 과에 갈지 고민했다.", { when: (s) => !meister(s), need: { knowledge: 30 }, then: "major" }),
+      c("바로 개발자로 취업한다", { happiness: 4, knowledge: 3 }, "첫 월급으로 가족에게 밥을 샀다.", { requires: ["sw"], need: { knowledge: 35 }, life: hire("dev") }),
+      c("보안 회사에 들어간다", { knowledge: 4, happiness: 2 }, "화이트해커라는 명함을 받았다.", { requires: ["sw"], need: { knowledge: 50 }, life: hire("security") }),
+      c("공기업에 입사한다", { happiness: 4 }, "부모님이 동네에 자랑을 하셨다.", { when: (s) => meister(s) || s.flags.includes("other"), need: { knowledge: 45 }, life: hire("public") }),
+      c("게임 회사에 들어간다", { happiness: 5 }, "좋아하던 게임의 크레딧에 이름이 실렸다.", { requires: ["sw"], need: { knowledge: 40 }, life: hire("game") }),
+      c("기술자로 취업한다", { happiness: 3 }, "작업복에 이름이 새겨졌다.", { requires: ["other"], life: hire("craft") }),
+      c("만들던 것으로 창업한다", { knowledge: 5, happiness: 5, health: -4 }, "밤을 새워 첫 결과물을 내놓았다.", { need: { knowledge: 45 }, life: hire("founder") }),
+      c("1년 쉬면서 하고 싶은 걸 찾는다", { happiness: 5, health: 3 }, "느리게 흐르는 한 해였다.", { sets: ["gap"] }),
+    ]),
+    e("military", 20, "입대할 나이가 되었다.", [
+      c("육군으로 입대한다", { health: 4, bond: -3, knowledge: -2 }, "전역하는 날, 하늘이 유난히 넓었다.", { sets: ["served"], skip: 2 }),
+      c("공군에 지원한다", { health: 3, knowledge: 2 }, "활주로 끝에서 해가 졌다.", { need: { knowledge: 40 }, sets: ["served"], skip: 2 }),
+      c("산업기능요원으로 일하며 복무한다", { knowledge: 6, money: 3000 }, "회사에서 일하며 복무를 마쳤다.", { requires: ["sw"], need: { knowledge: 45 }, sets: ["served"], skip: 3 }),
+      c("학업을 마치고 가기로 미룬다", { knowledge: 3 }, "입영 통지서를 서랍에 넣었다.", { when: (s) => L(s).student, sets: ["deferred"] }),
+    ], { excludes: ["served"] }),
+    e("reunion", 22, "문득 중학교 친구들의 이름이 떠오른다.", [
+      c("먼저 연락해 하동에서 만난다", { bond: 10, happiness: 8 }, "킁킁이, 왕코, 토끼, 초콜릿과 밀린 이야기를 나눴다.", { sets: ["kept"] }),
+      c("다음에 하기로 한다", { bond: -5 }, "다음이라는 말이 길어졌다."),
+      c("단체방에 사진 한 장을 올린다", { bond: 5, happiness: 4 }, "답장이 밤새 이어졌다."),
+    ]),
+    e("blind", 55, "눈은 바깥만 보았다. 이제 나를 들여다볼 시간이 생겼다.", [
+      c("회고록을 쓴다", { knowledge: 6, happiness: 6 }, "추억 속에서 몰랐던 내가 보였다."),
+      c("계속 앞만 본다", { happiness: -2, money: 1000 }, "하루는 여전히 빠르게 지나갔다."),
+      c("오래된 친구에게 편지를 쓴다", { bond: 8 }, "답장은 생각보다 빨리 왔다."),
+    ]),
+    e("old", 70, "일흔. 하동의 학교와 강이 다시 생각난다.", [
+      c("다니던 학교를 걸어 본다", { happiness: 10, health: 4 }, "운동장은 작아 보였고, 추억은 그대로였다.", { place: "school" }),
+      c("지금 사는 곳에 머문다", { bond: 5 }, "곁의 사람들과 시간을 보냈다."),
+      c("가족을 데리고 섬진강에 간다", { bond: 8, happiness: 6 }, "아이들이 강물에 돌을 던졌다."),
+    ]),
+
+    // ── 어린 시절 (무작위) ──────────────────────────────────
+    r("toy", 5, 9, "아끼던 장난감이 부서졌다.", [
+      c("직접 고쳐 본다", { knowledge: 4, happiness: 2 }, "테이프 자국이 훈장처럼 남았다."),
+      c("새로 사 달라고 조른다", { bond: -3, happiness: 2 }, "엄마는 한숨을 쉬었다."),
+      c("누나에게 도와 달라고 한다", { bond: 5 }, "누나 손이 생각보다 야무졌다."),
+    ], { place: "home" }),
+    r("sibfight", 6, 13, "여동생과 크게 싸웠다.", [
+      c("먼저 사과한다", { bond: 6 }, "여동생이 아끼던 과자를 반 나눠 주었다."),
+      c("끝까지 우긴다", { bond: -5, happiness: -2 }, "저녁 식탁이 조용했다."),
+      c("엄마에게 이른다", { bond: -2 }, "둘 다 혼났다."),
+    ], { place: "home", repeat: 3, when: (s) => s.age >= 6 }),
+    r("swim", 6, 15, "여름. 섬진강에 물놀이를 갔다.", [
+      c("친구들과 깊은 곳까지 헤엄친다", { health: 4, happiness: 6 }, "물살이 차고 시원했다.", { need: { health: 60 } }),
+      c("얕은 곳에서 다슬기를 잡는다", { happiness: 4, bond: 2 }, "양동이가 금세 찼다."),
+      c("그늘에서 수박만 먹는다", { happiness: 2 }, "매미 소리가 길었다."),
+    ], { place: "river", repeat: 4 }),
+    r("academy", 7, 12, "엄마가 학원을 하나 다녀 보자고 한다.", [
+      c("태권도 학원", { health: 6, bond: 2 }, "노란 띠가 검은 띠가 되었다.", { sets: ["athlete"] }),
+      c("피아노 학원", { happiness: 4, knowledge: 2 }, "체르니 책이 두꺼워졌다.", { sets: ["music"] }),
+      c("컴퓨터 학원", { knowledge: 6 }, "타자 속도가 반에서 제일 빨라졌다.", { sets: ["coder"] }),
+      c("다니지 않는다", { happiness: 3, money: 0 }, "오후 내내 동네를 뛰어다녔다."),
+    ]),
+    r("library", 7, 13, "읍내 도서관에 처음 가 봤다.", [
+      c("만화책을 쌓아 놓고 읽는다", { happiness: 5, knowledge: 2 }, "해가 지는 줄도 몰랐다."),
+      c("과학책을 빌린다", { knowledge: 6 }, "우주에 관한 책을 세 번 읽었다."),
+      c("다시는 안 온다", { knowledge: -1 }, "도서관 카드는 서랍 속에 남았다."),
+    ]),
+    r("cold", 5, 12, "독감에 걸려 열이 펄펄 난다.", [
+      c("병원에 가서 주사를 맞는다", { health: 3, happiness: -2 }, "울었지만 금방 나았다."),
+      c("엄마 죽 먹으며 버틴다", { health: -2, bond: 4 }, "이불 속에서 엄마 손이 따뜻했다."),
+    ], { place: "home" }),
+    r("pet", 7, 14, "학교 앞에서 떠돌이 강아지가 따라온다.", [
+      c("키우자고 조른다", { happiness: 8, bond: 3 }, "강아지 이름을 '하동이'라고 지었다.", { pet: { name: "하동이", kind: "강아지" } }),
+      c("먹이만 주고 보낸다", { happiness: 2 }, "다음 날에도 그 자리에 있었다."),
+      c("무서워서 도망간다", { happiness: -1 }, "강아지는 꼬리를 흔들고 있었다."),
+    ], { when: (s) => !(s.pets || []).some((p) => !p.gone) }),
+    r("pet2", 25, 75, "반려동물을 들일까 이야기가 나왔다.", [
+      c("유기견 보호소에서 강아지를 데려온다", { happiness: 7, bond: 3, money: -50 }, "겁 많던 '섬진이'가 꼬리를 흔들었다.", { pet: { name: "섬진이", kind: "강아지" } }),
+      c("길고양이를 들인다", { happiness: 6, money: -30 }, "'녹차'가 창가 자리를 차지했다.", { pet: { name: "녹차", kind: "고양이" } }),
+      c("아직은 어렵다", {}, "사진만 한참 넘겨 보았다."),
+    ], { repeat: 6, when: (s) => !(s.pets || []).some((p) => !p.gone) }),
+    r("allnight", 10, 15, "새로 나온 게임이 너무 재밌다.", [
+      c("밤새 한다", { happiness: 5, health: -4 }, "아침에 눈이 빨갰다."),
+      c("하루 한 시간만 정해 둔다", { knowledge: 2, happiness: 3 }, "약속을 지킨 내가 조금 대견했다."),
+      c("게임을 직접 만들어 본다", { knowledge: 6 }, "캐릭터가 겨우 한 칸 움직였다.", { sets: ["coder"] }),
+    ], { repeat: 3 }),
+    r("president", 10, 15, "반장 선거가 열린다.", [
+      c("후보로 나선다", { bond: 6, knowledge: 2 }, "몇 표 차이로 반장이 되었다.", { need: { bond: 55 }, sets: ["leader"] }),
+      c("친구를 추천한다", { bond: 4 }, "친구가 고맙다며 떡볶이를 샀다."),
+      c("관심 없다", {}, "투표용지에 아무 이름이나 썼다."),
+    ], { place: "school", repeat: 3 }),
+    r("bully", 11, 16, "반에서 한 친구가 괴롭힘을 당하는 걸 봤다.", [
+      c("그만하라고 막아선다", { bond: 5, happiness: 3, health: -2 }, "그 친구와 오래 친구가 되었다.", { need: { bond: 40 } }),
+      c("선생님께 조용히 알린다", { bond: 3 }, "다음 주부터 교실이 조금 조용해졌다."),
+      c("모른 척한다", { happiness: -5 }, "그 장면이 오래 마음에 걸렸다."),
+    ]),
+
+    // ── 십 대 (무작위) ─────────────────────────────────────
+    r("phone", 12, 15, "첫 스마트폰이 생겼다.", [
+      c("단톡방에서 친구들과 떠든다", { bond: 5, knowledge: -2 }, "알림이 쉬지 않았다."),
+      c("코딩 영상을 찾아본다", { knowledge: 5 }, "처음 따라 친 코드가 돌아갔다.", { sets: ["coder"] }),
+      c("게임만 깐다", { happiness: 4, health: -2 }, "배터리가 하루를 못 버텼다."),
+    ]),
+    r("workout", 14, 19, "살을 빼고 싶다는 생각이 든다.", [
+      c("헬스장에 등록한다", { health: 8, happiness: 3, money: -30 }, "거울 속 내가 조금씩 달라졌다.", { yearly: { health: 0.2 } }),
+      c("매일 강변을 걷는다", { health: 5, happiness: 2 }, "섬진강 바람이 좋았다.", { place: "river" }),
+      c("다음 달부터 하기로 한다", { happiness: -2 }, "다음 달도 그렇게 지나갔다."),
+    ]),
+    r("smoke", 15, 19, "친구가 담배를 권한다.", [
+      c("거절한다", { health: 1 }, "친구는 머쓱하게 웃었다."),
+      c("한 번만 피워 본다", { health: -2 }, "기침만 나고 맛은 없었다."),
+      c("같이 피우기 시작한다", { bond: 3, health: -5 }, "담배는 쉽게 끊어지지 않았다.", { sets: ["smoker"], yearly: { health: -0.4 } }),
+    ]),
+    r("parttime", 16, 19, "용돈이 부족하다. 아르바이트를 해 볼까?", [
+      c("편의점 야간 알바", { money: 300, health: -3 }, "새벽 세 시의 편의점은 조용했다."),
+      c("동네 식당 서빙", { money: 250, bond: 3 }, "사장님이 남은 반찬을 싸 주셨다."),
+      c("외주로 웹사이트를 만든다", { money: 500, knowledge: 4 }, "내 코드로 처음 돈을 벌었다.", { need: { knowledge: 40 } }),
+      c("공부에 집중한다", { knowledge: 4 }, "용돈은 아껴 썼다."),
+    ]),
+    r("nightcode", 17, 19, "만들던 프로젝트가 막혔다. 시계는 새벽 두 시.", [
+      c("될 때까지 붙잡는다", { knowledge: 6, health: -4 }, "해 뜰 무렵 버그를 찾았다."),
+      c("자고 내일 본다", { health: 2, knowledge: 3 }, "아침에 보니 오타였다."),
+      c("친구에게 화면 공유를 부탁한다", { knowledge: 4, bond: 4 }, "둘이 보니 금방 보였다."),
+    ], { requires: ["sw"], repeat: 2 }),
+    r("crush", 16, 19, "요즘 자꾸 눈이 가는 사람이 있다.", [
+      c("고백한다", { happiness: 6, bond: 3 }, "떨리는 목소리로 말했고, 그 사람이 웃었다.", { need: { happiness: 50 }, life: { partner: "첫사랑" } }),
+      c("친구로 지낸다", { bond: 4 }, "같이 하교하는 길이 좋았다."),
+      c("마음을 접는다", { happiness: -3 }, "노래 가사가 다 내 얘기 같았다."),
+    ], { when: single }),
+    r("burnout", 17, 19, "모든 게 버겁다. 아무것도 하기 싫다.", [
+      c("상담 선생님을 찾아간다", { happiness: 6, health: 2 }, "말하고 나니 조금 가벼워졌다."),
+      c("가족에게 털어놓는다", { bond: 6, happiness: 4 }, "엄마가 아무 말 없이 안아 주었다."),
+      c("혼자 참는다", { happiness: -6, health: -3 }, "괜찮은 척이 늘었다."),
+    ]),
+
+    // ── 대학과 청년 (무작위) ────────────────────────────────
+    r("club", 19, 24, "대학 동아리 박람회가 열렸다.", [
+      c("개발 동아리에 들어간다", { knowledge: 6, bond: 4 }, "밤샘 해커톤이 일상이 되었다."),
+      c("밴드 동아리에 들어간다", { happiness: 7, bond: 5 }, "첫 공연에서 손이 떨렸다."),
+      c("축구 동아리에 들어간다", { health: 6, bond: 5 }, "주말마다 운동장을 뛰었다."),
+      c("아무 데도 안 든다", { knowledge: 2 }, "도서관이 조용해서 좋았다."),
+    ], { when: (s) => L(s).student }),
+    r("grades", 19, 25, "시험 기간이다.", [
+      c("밤새 공부한다", { knowledge: 7, health: -4 }, "장학금을 받았다.", { effects: { knowledge: 7, health: -4, money: 200 } }),
+      c("적당히 한다", { knowledge: 3 }, "무난한 성적이 나왔다."),
+      c("포기하고 논다", { happiness: 5, knowledge: -2 }, "학사경고 문자가 왔다."),
+    ], { when: (s) => L(s).student, repeat: 2 }),
+    r("exchange", 20, 25, "교환학생 모집 공고가 떴다.", [
+      c("미국으로 지원한다", { knowledge: 8, happiness: 6, money: -800 }, "낯선 도시에서 한 학기를 보냈다.", { need: { knowledge: 60, money: 500 }, sets: ["abroad_once"] }),
+      c("일본으로 지원한다", { knowledge: 6, happiness: 5, money: -500 }, "편의점 도시락이 유난히 맛있었다.", { need: { knowledge: 50, money: 300 }, sets: ["abroad_once"] }),
+      c("지원하지 않는다", {}, "공고는 다음 학기에도 올라왔다."),
+    ], { when: (s) => L(s).student }),
+    r("graduate", 22, 40, "졸업이 다가온다.", [
+      c("졸업하고 일자리를 찾는다", { knowledge: 3 }, "학사모를 하늘로 던졌다.", { life: { student: false } }),
+      c("대학원에 간다", { knowledge: 8, money: -500 }, "연구실 불은 늘 마지막까지 켜져 있었다.", { need: { knowledge: 65 }, life: { student: true, grad: true }, sets: ["grad"] }),
+      c("1년 휴학하고 여행한다", { happiness: 8, money: -400 }, "배낭 하나로 여러 나라를 걸었다."),
+    ], { repeat: 1, weight: (s) => (s.age >= 23 ? 30 : 3), when: (s) => L(s).student && !L(s).grad }),
+    r("phd", 24, 45, "연구가 마무리되어 간다.", [
+      c("연구소에 들어간다", { knowledge: 5 }, "명함에 '연구원'이 찍혔다.", { life: hire("research") }),
+      c("학교에 남아 가르친다", { knowledge: 4, bond: 3 }, "학생들이 나를 '선생님'이라 불렀다.", { life: hire("teacher") }),
+      c("논문을 하나 더 쓴다", { knowledge: 6, health: -3 }, "참고문헌이 세 쪽이 되었다."),
+    ], { repeat: 1, weight: (s) => (s.age - (s.seen.graduate || 0) >= 2 ? 30 : 0.1), when: (s) => L(s).grad && L(s).student }),
+    r("latearmy", 22, 28, "미뤄 둔 입대 날짜가 다가왔다.", [
+      c("입대한다", { health: 4, bond: -2 }, "늦깎이 이병이 되었다.", { sets: ["served"], clears: ["deferred"], skip: 2 }),
+      c("전문연구요원으로 복무한다", { knowledge: 6 }, "연구실에서 복무를 마쳤다.", { requires: ["grad"], need: { knowledge: 75 }, sets: ["served"], clears: ["deferred"] }),
+    ], { requires: ["deferred"], excludes: ["served"], weight: 4, when: (s) => !L(s).student || s.age >= 26 }),
+    r("retake", 19, 26, "대학에 떨어졌다. 다시 도전할까?", [
+      c("재수한다", { knowledge: 6, happiness: -4 }, "학원 자습실에서 한 해를 보냈다.", { skip: 1, then: "major" }),
+      c("눈을 낮춰 다시 지원한다", { happiness: -2 }, "가고 싶던 곳보다 갈 수 있는 곳을 골랐다.", { sets: ["lowered"], then: "major" }),
+      c("대학 대신 일을 찾는다", { happiness: 1 }, "책상 대신 현장으로 나갔다.", { clears: ["failedUni"] }),
+    ], { requires: ["failedUni"], weight: 60, repeat: 1 }),
+    r("jobhunt", 20, 50, "일자리를 찾고 있다. 어느 분야에서 일할까?", [
+      c("경영·사무·금융·보험", {}, "", { then: "f_biz" }),
+      c("연구·공학·IT", {}, "", { then: "f_tech" }),
+      c("보건·의료·복지", {}, "", { then: "f_care" }),
+      c("교육·법률·공공", {}, "", { then: "f_public" }),
+      c("문화·예술·미디어", {}, "", { then: "f_art" }),
+      c("서비스·관광·스포츠", {}, "", { then: "f_service" }),
+      c("생산·교통·농림어업", {}, "", { then: "f_make" }),
+      c("창업한다", { happiness: 4, health: -3, money: -1000 }, "작은 사무실에 책상 두 개를 들였다.", { need: { knowledge: 55, money: 1000 }, life: hire("founder") }),
+      c("조금 더 쉬며 생각한다", { health: 2 }, "구인 공고를 넘기다 잠들었다."),
+    ], { weight: 5, repeat: 1, when: (s) => free(s) && (s.flags.includes("served") || s.age > 28 || !s.flags.includes("deferred")) }),
+    r("f_biz", 0, 120, "경영·사무·금융·보험. 어디에 지원할까?", [
+      c("경영 컨설턴트", { knowledge: 3, health: -2 }, "첫 보고서를 밤새 고쳤다.", { need: { knowledge: 65 }, life: hire("consultant") }),
+      c("회계사", { knowledge: 4 }, "시험 합격 문자를 열 번 읽었다.", { when: major("경영학", "경제학"), need: { knowledge: 70 }, life: hire("accountant"), skip: 1 }),
+      c("세무사", { knowledge: 3 }, "5월이면 전화가 끊이지 않았다.", { when: major("경영학", "경제학"), need: { knowledge: 65 }, life: hire("tax"), skip: 1 }),
+      c("은행원", { happiness: 2 }, "창구에서 하루에 백 명을 만났다.", { need: { knowledge: 50 }, life: hire("banker") }),
+      c("펀드매니저", { knowledge: 3, health: -3 }, "숫자가 오르내릴 때마다 심장도 뛰었다.", { when: major("경제학", "경영학"), need: { knowledge: 70 }, life: hire("fund") }),
+      c("보험계리사", { knowledge: 4 }, "확률표가 책상을 덮었다.", { need: { knowledge: 70 }, life: hire("actuary") }),
+      c("인사·마케팅 담당자", { bond: 3 }, "내가 만든 광고가 지하철에 걸렸다.", { need: { knowledge: 45 }, life: hire("marketer") }),
+      c("대기업 공채", { happiness: 3 }, "사원증 목걸이가 무거웠다.", { need: { knowledge: 60 }, life: hire("office") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_tech", 0, 120, "연구·공학·IT. 어디에 지원할까?", [
+      c("소프트웨어·웹 개발자", { happiness: 5 }, "합격 메일을 세 번 다시 읽었다.", { need: { knowledge: 50 }, life: hire("dev") }),
+      c("인공지능(AI) 전문가", { knowledge: 3 }, "모델이 처음으로 제대로 답했다.", { when: it, need: { knowledge: 70 }, life: hire("ai") }),
+      c("데이터 사이언티스트", { knowledge: 3 }, "그래프 하나로 회의실이 조용해졌다.", { need: { knowledge: 65 }, life: hire("data") }),
+      c("정보보안 분석가", { knowledge: 3 }, "새벽에 울린 경보를 막아 냈다.", { when: it, need: { knowledge: 55 }, life: hire("security") }),
+      c("로봇공학자", { knowledge: 4 }, "로봇 팔이 처음으로 컵을 집었다.", { when: major("기계공학", "전자공학", "컴퓨터공학"), need: { knowledge: 65 }, life: hire("robot") }),
+      c("기계 엔지니어", {}, "도면 속 부품이 실제로 돌아갔다.", { when: major("기계공학"), life: hire("mech") }),
+      c("전자 엔지니어", {}, "만든 회로에 불이 들어왔다.", { when: major("전자공학"), life: hire("elec") }),
+      c("화학 엔지니어", {}, "공장의 공정 하나를 내가 맡았다.", { when: major("화학공학"), life: hire("chem") }),
+      c("토목 엔지니어", { health: -1 }, "내가 맡은 다리가 개통했다.", { when: major("건축학", "기계공학"), life: hire("civilEng") }),
+      c("게임 개발자", { happiness: 6 }, "좋아하던 게임의 회사에 들어갔다.", { need: { knowledge: 45 }, life: hire("game") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_care", 0, 120, "보건·의료·복지. 어디에서 일할까?", [
+      c("의사", { knowledge: 5, health: -3 }, "흰 가운에 내 이름이 박혔다.", { when: major("의학"), life: hire("doctor") }),
+      c("치과의사", { knowledge: 3 }, "환자가 아프지 않았다며 웃었다.", { when: major("치의학"), life: hire("dentist") }),
+      c("한의사", { knowledge: 3 }, "침 놓는 손이 떨리지 않게 되었다.", { when: major("한의학"), life: hire("oriental") }),
+      c("간호사", { bond: 4 }, "밤 근무 중에 환자가 고맙다고 했다.", { when: major("간호학"), life: hire("nurse") }),
+      c("약사", { knowledge: 2 }, "동네 어르신들이 약국에 들러 수다를 떨었다.", { when: major("약학"), life: hire("pharmacist") }),
+      c("물리·작업치료사", { bond: 3 }, "환자가 다시 혼자 걸었다.", { need: { knowledge: 45 }, life: hire("physio") }),
+      c("임상병리사", { knowledge: 2 }, "현미경 너머로 작은 세상을 봤다.", { need: { knowledge: 50 }, life: hire("lab") }),
+      c("사회복지사", { bond: 5 }, "도움이 필요한 집 문을 두드렸다.", { life: hire("social") }),
+      c("상담사", { bond: 4 }, "말없이 들어 주는 법을 배웠다.", { need: { knowledge: 50 }, life: hire("counselor") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_public", 0, 120, "교육·법률·공공. 어떤 길로 갈까?", [
+      c("교사", { bond: 5 }, "아이들이 나를 '선생님'이라 불렀다.", { when: major("교육학"), life: hire("teacher") }),
+      c("교수", { knowledge: 5 }, "첫 강의 날 분필을 꼭 쥐었다.", { requires: ["grad"], need: { knowledge: 80 }, life: hire("professor") }),
+      c("사서", { knowledge: 3, happiness: 2 }, "책 냄새 속에서 하루를 보냈다.", { need: { knowledge: 50 }, life: hire("librarian") }),
+      c("변호사", { knowledge: 4, health: -2 }, "첫 재판에서 목소리가 떨렸다.", { when: major("법학"), need: { knowledge: 80 }, life: hire("lawyer"), skip: 2 }),
+      c("판사", { knowledge: 4 }, "법복이 생각보다 무거웠다.", { when: major("법학"), need: { knowledge: 90 }, life: hire("judge"), skip: 2 }),
+      c("검사", { knowledge: 4, health: -2 }, "사건 기록이 책상에 산처럼 쌓였다.", { when: major("법학"), need: { knowledge: 88 }, life: hire("prosecutor"), skip: 2 }),
+      c("변리사", { knowledge: 4 }, "남의 발명을 지켜 주는 일을 했다.", { when: major("컴퓨터공학", "기계공학", "전자공학", "화학공학"), need: { knowledge: 80 }, life: hire("patent"), skip: 1 }),
+      c("공무원", { knowledge: 4, happiness: -4 }, "2년 만에 합격 문자를 받았다.", { need: { knowledge: 45 }, life: hire("civil"), skip: 1 }),
+      c("경찰", { health: 2 }, "처음 받은 제복이 어깨에 꼭 맞았다.", { need: { health: 65, knowledge: 40 }, life: hire("police") }),
+      c("소방관", { health: 3, bond: 3 }, "첫 출동에서 손이 떨렸다.", { need: { health: 75 }, life: hire("firefighter") }),
+      c("직업 군인", { health: 3 }, "부대에 남기로 했다.", { requires: ["served"], need: { health: 65 }, life: hire("soldier") }),
+      c("공기업", { happiness: 4 }, "안정이라는 말이 실감 났다.", { need: { knowledge: 55 }, life: hire("public") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_art", 0, 120, "문화·예술·미디어. 무엇을 할까?", [
+      c("작가", { knowledge: 3, happiness: 3 }, "원고를 출판사에 보냈다.", { need: { knowledge: 50 }, life: hire("writer") }),
+      c("기자", { knowledge: 3, health: -2 }, "내 이름이 박힌 기사가 실렸다.", { need: { knowledge: 55 }, life: hire("reporter") }),
+      c("PD", { happiness: 3, health: -3 }, "엔딩 크레딧에 내 이름이 올라갔다.", { when: major("미디어·언론"), life: hire("pd") }),
+      c("아나운서", { happiness: 4 }, "첫 생방송에서 침을 꼴깍 삼켰다.", { when: major("미디어·언론"), need: { happiness: 60 }, life: hire("announcer") }),
+      c("디자이너 (시각·제품·UI/UX)", { happiness: 5 }, "내가 그린 화면이 앱에 들어갔다.", { when: major("시각디자인", "게임 디자인"), life: hire("designer") }),
+      c("음악가", { happiness: 6 }, "작은 공연장이 꽉 찼다.", { when: (s) => major("음악")(s) || s.flags.includes("music"), life: hire("musician") }),
+      c("배우", { happiness: 5 }, "대사 한 줄을 백 번 연습했다.", { need: { happiness: 65 }, life: hire("actor") }),
+      c("크리에이터", { happiness: 5 }, "첫 영상의 조회수는 37이었다.", { life: hire("creator") }),
+      c("큐레이터", { knowledge: 3 }, "내가 꾸민 전시에 사람들이 줄을 섰다.", { need: { knowledge: 60 }, life: hire("curator") }),
+      c("웹툰 작가", { happiness: 4, health: -2 }, "첫 화에 댓글이 달렸다.", { life: hire("webtoon") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_service", 0, 120, "서비스·관광·스포츠. 무엇을 할까?", [
+      c("요리사", { happiness: 4 }, "칼질 소리가 리듬처럼 들렸다.", { life: hire("chef") }),
+      c("파티시에", { happiness: 5 }, "케이크 위 딸기 하나에 한참을 고민했다.", { life: hire("patissier") }),
+      c("바리스타", { happiness: 4 }, "단골의 주문을 외우게 되었다.", { life: hire("barista") }),
+      c("호텔리어", { bond: 3 }, "로비에서 손님을 맞았다.", { life: hire("hotelier") }),
+      c("항공 승무원", { happiness: 4, health: -1 }, "구름 위에서 아침을 맞았다.", { need: { health: 65, knowledge: 45 }, life: hire("attendant") }),
+      c("여행상품 기획자", { happiness: 4 }, "내가 짠 여행에 사람들이 떠났다.", { when: major("호텔관광"), life: hire("travel") }),
+      c("스포츠 선수", { health: 5, happiness: 4 }, "관중의 함성이 귀를 울렸다.", { when: (s) => major("체육")(s) || s.flags.includes("athlete"), need: { health: 85 }, life: hire("athlete") }),
+      c("트레이너·코치", { health: 4 }, "회원들의 운동 일지를 썼다.", { need: { health: 70 }, life: hire("coach") }),
+      c("프로게이머", { happiness: 7, health: -3 }, "대회 무대의 조명이 눈부셨다.", { requires: ["gamer"], need: { happiness: 50 }, life: hire("progamer") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_make", 0, 120, "생산·교통·농림어업. 무엇을 할까?", [
+      c("건축가", { knowledge: 3 }, "내가 그린 집에 누군가 이사 왔다.", { when: major("건축학"), life: hire("architect") }),
+      c("정비사", { knowledge: 2 }, "엔진 소리만 듣고 고장을 찾았다.", { life: hire("mechanic") }),
+      c("조종사", { happiness: 5 }, "활주로가 발밑에서 멀어졌다.", { need: { knowledge: 75, health: 75 }, life: hire("pilot"), skip: 2 }),
+      c("기관사", { knowledge: 2 }, "새벽 첫차를 몰았다.", { need: { knowledge: 50 }, life: hire("train") }),
+      c("선장·항해사", { health: 2, bond: -3 }, "몇 달 만에 항구로 돌아왔다.", { need: { health: 60 }, life: hire("captain") }),
+      c("물류·운전직", { health: -1 }, "하루에 수백 개의 상자를 날랐다.", { life: hire("logistics") }),
+      c("스마트팜 농부", { knowledge: 3, health: 2 }, "휴대폰으로 하우스 온도를 맞췄다.", { need: { knowledge: 45 }, life: hire("smartfarm") }),
+      c("하동 녹차 농부", { health: 4, bond: 4 }, "새벽 차밭에 안개가 깔렸다.", { life: hire("farmer", { home: "하동", cost: 100 }) }),
+      c("섬진강 어부", { health: 3, happiness: 3 }, "재첩 바구니가 묵직했다.", { life: hire("fisher", { home: "하동", cost: 100 }) }),
+      c("공장 기술자", { health: -1 }, "작업복이 금세 익숙해졌다.", { life: hire("craft") }),
+      c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("major", 0, 120, "어느 계열로 갈까?", [
+      c("공학·IT 계열", {}, "", { then: "m_tech" }),
+      c("의약 계열", {}, "", { then: "m_med" }),
+      c("인문·사회·교육 계열", {}, "", { then: "m_soc" }),
+      c("예술·체육·서비스 계열", {}, "", { then: "m_art" }),
+    ], { chained: true }),
+    r("m_tech", 0, 120, "공학·IT 계열. 어느 과에 갈까?", [
+      c("컴퓨터공학", { knowledge: 6 }, "강의실 맨 앞자리에 앉았다.", { life: { student: true, major: "컴퓨터공학" }, need: { knowledge: 40 } }),
+      c("게임 디자인", { knowledge: 4, happiness: 4 }, "과제로 만든 게임을 친구들이 해 봤다.", { life: { student: true, major: "게임 디자인" } }),
+      c("기계공학", { knowledge: 5 }, "공작실에서 기름 냄새가 났다.", { life: { student: true, major: "기계공학" }, need: { knowledge: 40 } }),
+      c("전자공학", { knowledge: 5 }, "납땜 연기가 피어올랐다.", { life: { student: true, major: "전자공학" }, need: { knowledge: 45 } }),
+      c("화학공학", { knowledge: 5 }, "실험복에 얼룩이 늘었다.", { life: { student: true, major: "화학공학" }, need: { knowledge: 50 } }),
+      c("건축학", { knowledge: 4, health: -2 }, "모형을 만들다 밤을 새웠다.", { life: { student: true, major: "건축학" }, need: { knowledge: 45 } }),
+    ], { chained: true }),
+    r("m_med", 0, 120, "의약 계열. 어느 과에 갈까?", [
+      c("의학", { knowledge: 8, health: -3 }, "해부학 책이 베개보다 두꺼웠다.", { life: { student: true, major: "의학" }, need: { knowledge: 85 } }),
+      c("치의학", { knowledge: 7 }, "치아 모형을 수백 번 깎았다.", { life: { student: true, major: "치의학" }, need: { knowledge: 82 } }),
+      c("한의학", { knowledge: 7 }, "약초 이름을 외웠다.", { life: { student: true, major: "한의학" }, need: { knowledge: 78 } }),
+      c("약학", { knowledge: 7 }, "분자 구조가 꿈에 나왔다.", { life: { student: true, major: "약학" }, need: { knowledge: 78 } }),
+      c("간호학", { knowledge: 5, bond: 3 }, "실습 첫날, 환자의 손을 잡았다.", { life: { student: true, major: "간호학" }, need: { knowledge: 45 } }),
+    ], { chained: true }),
+    r("m_soc", 0, 120, "인문·사회·교육 계열. 어느 과에 갈까?", [
+      c("경영학", { knowledge: 4, bond: 2 }, "조별 과제에서 조장을 맡았다.", { life: { student: true, major: "경영학" }, need: { knowledge: 45 } }),
+      c("경제학", { knowledge: 5 }, "그래프가 세상을 설명했다.", { life: { student: true, major: "경제학" }, need: { knowledge: 50 } }),
+      c("법학", { knowledge: 6, health: -2 }, "법전 무게에 가방끈이 늘어났다.", { life: { student: true, major: "법학" }, need: { knowledge: 70 } }),
+      c("교육학 (교대)", { knowledge: 5, bond: 4 }, "칠판 앞에 서는 연습을 했다.", { life: { student: true, major: "교육학" }, need: { knowledge: 55 } }),
+      c("사회복지학", { bond: 5 }, "봉사 시간이 쌓였다.", { life: { student: true, major: "사회복지학" } }),
+      c("미디어·언론", { knowledge: 4, happiness: 3 }, "학보사에 첫 기사를 썼다.", { life: { student: true, major: "미디어·언론" }, need: { knowledge: 40 } }),
+    ], { chained: true }),
+    r("m_art", 0, 120, "예술·체육·서비스 계열. 어느 과에 갈까?", [
+      c("시각디자인", { happiness: 4 }, "포트폴리오가 두꺼워졌다.", { life: { student: true, major: "시각디자인" } }),
+      c("음악", { happiness: 6 }, "연습실 불이 꺼지지 않았다.", { life: { student: true, major: "음악" }, need: { happiness: 60 } }),
+      c("체육", { health: 6 }, "아침마다 운동장을 돌았다.", { life: { student: true, major: "체육" }, need: { health: 75 } }),
+      c("호텔관광", { bond: 3, happiness: 3 }, "실습 호텔의 유니폼을 입었다.", { life: { student: true, major: "호텔관광" } }),
+    ], { chained: true }),
+    r("college", 22, 40, "마이스터고를 졸업한 지 3년이 지났다. 이제 대학에 갈 수 있다.", [
+      c("재직자 특별전형으로 야간 대학에 다닌다", { knowledge: 8, health: -3, money: -800 }, "퇴근하고 강의실로 향했다.", { when: (s) => working(s) && s.age - (L(s).since || s.age) >= 3, life: { major: "컴퓨터공학" } }),
+      c("일을 그만두고 대학에 간다", { knowledge: 6, money: -500 }, "스무 살들 사이에서 새내기가 되었다.", { life: { job: null }, then: "major" }),
+      c("지금 하는 일에 집중한다", { knowledge: 2 }, "학위 대신 경력이 쌓였다."),
+    ], { requires: ["sw"], excludes: ["dropout"], repeat: 4, weight: 2, when: (s) => !L(s).major && !L(s).student }),
+    r("progamer", 17, 23, "프로게임단에서 테스트를 보자는 연락이 왔다.", [
+      c("프로게이머가 된다", { happiness: 8, health: -3 }, "대회 무대의 조명이 눈부셨다.", { need: { happiness: 50 }, life: hire("progamer") }),
+      c("취미로 남긴다", { knowledge: 2 }, "랭크 게임은 주말에만 했다."),
+    ], { requires: ["gamer"], when: free }),
+    r("switch", 28, 55, "지금 일이 맞는지 모르겠다. 다른 일을 해 볼까?", [
+      c("개발을 배워 전직한다", { knowledge: 6, money: -500 }, "첫 코드 리뷰에서 칭찬을 받았다.", { need: { knowledge: 60 }, when: (s) => !["dev", "ai", "security"].includes(L(s).job), life: hire("dev") }),
+      c("요리사가 된다", { happiness: 5, money: -300 }, "내 이름을 건 메뉴가 생겼다.", { when: (s) => L(s).job !== "chef", life: hire("chef") }),
+      c("하동으로 내려가 녹차 농사를 짓는다", { health: 5, happiness: 5 }, "찻잎 따는 손이 빨라졌다.", { when: (s) => L(s).job !== "farmer", life: hire("farmer", { home: "하동", cost: 100 }) }),
+      c("유튜브를 시작한다", { happiness: 4 }, "구독자가 조금씩 늘었다.", { when: (s) => L(s).job !== "creator", life: hire("creator") }),
+      c("지금 일을 계속한다", { knowledge: 2 }, "익숙함도 하나의 재능이었다."),
+    ], { repeat: 8, when: working }),
+    r("viral", 20, 60, "올린 영상 하나가 갑자기 퍼졌다.", [
+      c("더 열심히 찍는다", { happiness: 6, health: -3 }, "구독자가 열 배로 늘었다.", { add: { rank: 1, pay: 3000 } }),
+      c("하던 대로 한다", { happiness: 3 }, "꾸준한 사람들이 남았다.", { add: { pay: 800 } }),
+    ], { when: (s) => L(s).job === "creator", repeat: 6 }),
+
+    // ── 일 (무작위) ───────────────────────────────────────
+    r("promote", 23, 64, "승진 기회가 왔다.", [
+      c("받아들인다", { happiness: 4, health: -2, knowledge: 3 }, "책임이 늘었고 연봉도 올랐다.", { add: { rank: 1, pay: 900 } }),
+      c("지금 자리에 남는다", { happiness: 2, bond: 2 }, "저녁이 있는 삶을 골랐다."),
+      c("더 좋은 회사로 옮긴다", { happiness: 3 }, "새 명함을 받았다.", { need: { knowledge: 60 }, add: { rank: 1, pay: 1400 } }),
+    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
+    r("overtime", 23, 60, "마감이 코앞이다. 오늘도 야근이다.", [
+      c("끝까지 남는다", { knowledge: 3, health: -4, money: 200 }, "자정 넘어 택시를 탔다."),
+      c("정시에 퇴근한다", { health: 2, happiness: 2 }, "저녁 하늘이 오랜만이었다."),
+      c("팀원들과 나눠서 끝낸다", { bond: 4, knowledge: 1 }, "같이 시킨 야식이 맛있었다."),
+    ], { repeat: 3, when: working }),
+    r("sideproject", 22, 45, "퇴근 후에 만들고 싶은 게 생겼다.", [
+      c("주말마다 만든다", { knowledge: 5, health: -2 }, "앱 스토어에 내 이름이 올라갔다.", { effects: { knowledge: 5, health: -2, money: 300 } }),
+      c("오픈소스로 공개한다", { knowledge: 4, bond: 4 }, "모르는 사람들이 별을 눌러 주었다."),
+      c("쉬는 날엔 쉰다", { health: 3, happiness: 2 }, "소파에서 영화를 봤다."),
+    ], { when: working, repeat: 6 }),
+    r("layoff", 28, 58, "회사가 어려워졌다. 구조조정 명단이 돈다.", [
+      c("버틴다", { happiness: -5, health: -3 }, "남은 사람들끼리 눈치를 봤다."),
+      c("위로금을 받고 나온다", { money: 2000, happiness: -3 }, "짐 상자 하나를 들고 나왔다.", { life: { job: null } }),
+      c("이 기회에 창업한다", { money: 1000, happiness: 3, health: -2 }, "두려웠지만 설렜다.", { need: { knowledge: 55 }, life: hire("founder") }),
+    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && L(s).job !== "civil" }),
+    r("invest", 22, 55, "만든 서비스에 관심 있다는 투자자가 연락해 왔다.", [
+      c("투자를 받는다", { happiness: 5, health: -3 }, "직원이 열 명으로 늘었다.", { add: { pay: 3000 } }),
+      c("혼자 천천히 키운다", { happiness: 3 }, "작지만 단단한 회사가 되었다.", { add: { pay: 1500 } }),
+      c("회사를 정리하고 취업한다", { happiness: -2, health: 3 }, "남은 건 경험이었다.", { life: hire("dev") }),
+    ], { repeat: 4, when: founder }),
+    r("exit", 30, 60, "큰 회사가 우리 회사를 사고 싶어 한다.", [
+      c("판다", { happiness: 6, money: 30000 }, "계약서에 사인하고 한참을 걸었다.", { life: { job: null } }),
+      c("계속 키운다", { happiness: 3, knowledge: 4 }, "회사 간판이 커졌다.", { add: { rank: 1, pay: 3000 } }),
+      c("직원들에게 회사를 넘긴다", { bond: 8, money: 8000 }, "송별회에서 다들 울었다.", { life: { job: null } }),
+    ], { when: (s) => founder(s) && (L(s).pay || 0) >= 3000 }),
+    r("fail", 24, 55, "회사 통장이 바닥을 보인다.", [
+      c("대출을 받아 버틴다", { money: -3000, happiness: -4 }, "한 번만 더 해 보기로 했다."),
+      c("문을 닫는다", { happiness: -8, money: -1000 }, "마지막으로 사무실 불을 껐다.", { life: { job: null } }),
+      c("방향을 틀어 다시 시작한다", { knowledge: 5, health: -3 }, "새 서비스가 조금씩 팔렸다.", { add: { pay: 1000 } }),
+    ], { when: (s) => founder(s) && (L(s).pay || 0) < 3000, weight: 2 }),
+    r("retire", 58, 70, "은퇴를 생각할 나이가 되었다.", [
+      c("은퇴한다", { happiness: 5, health: 3 }, "마지막 출근길이 낯설었다.", { life: { job: null, retired: true, pay: 0 } }),
+      c("몇 년 더 일한다", { money: 3000, health: -2 }, "후배들이 나를 찾았다.", { skip: 2 }),
+      c("고향에서 작은 가게를 연다", { happiness: 6, money: -3000 }, "하동에 작은 가게가 생겼다.", { life: { job: "shop", ranks: ["가게 사장"], pay: 1500, home: "하동" } }),
+    ], { weight: 4, repeat: 3, when: (s) => working(s) && L(s).job !== "shop" }),
+    r("closeshop", 70, 90, "가게 문을 여는 게 힘에 부친다.", [
+      c("문을 닫는다", { health: 3 }, "단골들이 꽃을 들고 왔다.", { life: { job: null, retired: true, pay: 0 } }),
+      c("조금 더 연다", { bond: 3, health: -3 }, "아침마다 셔터를 올렸다."),
+    ], { when: (s) => L(s).job === "shop", weight: 3 }),
+
+    // ── 사랑과 가족 (무작위) ────────────────────────────────
+    r("meet", 20, 45, "새로운 사람을 만날 기회가 생겼다.", [
+      c("소개팅에 나간다", { happiness: 5 }, "카페 창가 자리에서 처음 만났다.", { life: { partner: "그 사람" } }),
+      c("동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" } }),
+      c("지금은 일에 집중한다", { knowledge: 3 }, "혼자인 저녁도 나쁘지 않았다."),
+      c("혼자 사는 삶을 정한다", { happiness: 2 }, "내 속도대로 살기로 했다.", { sets: ["solo"] }),
+    ], { weight: 2, repeat: 2, excludes: ["solo"], when: single }),
+    r("fight", 20, 50, "연인과 크게 다퉜다.", [
+      c("먼저 연락한다", { bond: 5 }, "서로 미안하다는 말이 겹쳤다."),
+      c("시간을 갖는다", { happiness: -3 }, "일주일 뒤 다시 만났다."),
+      c("헤어진다", { happiness: -8 }, "사진첩을 한참 넘겼다.", { life: { partner: null } }),
+    ], { repeat: 3, when: dating }),
+    r("propose", 24, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
+      c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding" }),
+      c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
+      c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
+    ], { weight: 2, repeat: 2, when: (s) => dating(s) && s.age >= 24 }),
+    r("ourwedding", 0, 120, "결혼식을 어떻게 할까?", [
+      c("고향 하동에서 가족끼리 작은 결혼식", { bond: 6, happiness: 5, money: -1000 }, "섬진강이 보이는 마당에서 식을 올렸다.", { life: { spouse: "배우자" } }),
+      c("예식장에서 크게 한다", { bond: 8, happiness: 6, money: -3500 }, "하객이 너무 많아 얼굴을 다 못 봤다.", { life: { spouse: "배우자" } }),
+      c("식 없이 혼인신고만 하고 여행을 간다", { happiness: 7, money: -600 }, "둘만의 바다에서 반지를 꼈다.", { life: { spouse: "배우자" } }),
+    ], { chained: true }),
+    r("newlywed", 24, 60, "신혼집 살림을 합친다. 돈 관리를 어떻게 할까?", [
+      c("통장을 하나로 합친다", { bond: 5 }, "가계부를 함께 썼다."),
+      c("각자 관리하고 생활비만 나눈다", { happiness: 2 }, "서로의 지출엔 묻지 않기로 했다."),
+      c("함께 목돈을 모아 투자한다", { knowledge: 2, money: -1000 }, "둘 이름으로 적금과 주식을 시작했다.", { when: (s) => s.money >= 1000 }),
+    ], { weight: 3, when: (s) => married(s) && s.age - (L(s).marriedAt || 0) <= 2 }),
+    r("spouseJob", 28, 60, "배우자가 일을 그만두고 새로운 걸 해 보고 싶어 한다.", [
+      c("응원한다", { bond: 6, money: -1000 }, "배우자의 눈빛이 다시 반짝였다."),
+      c("조금만 더 버텨 보자고 한다", { bond: -3, money: 500 }, "식탁에 말이 줄었다."),
+      c("내가 일을 줄이고 집안일을 맡는다", { bond: 5, happiness: 2 }, "아이 등원 길이 내 담당이 되었다.", { when: working }),
+    ], { repeat: 10, when: married }),
+    r("anniversary", 26, 85, "결혼기념일이다.", [
+      c("둘만의 여행을 떠난다", { bond: 6, happiness: 4, money: -300 }, "처음 만난 날 얘기를 했다."),
+      c("집에서 조촐하게 저녁을 먹는다", { bond: 3 }, "케이크에 초를 하나 꽂았다."),
+      c("일 때문에 깜빡한다", { bond: -6 }, "다음 날 꽃을 사 들고 들어갔다."),
+    ], { repeat: 5, when: married }),
+    r("baby", 26, 44, "아이 이야기가 나온다.", [
+      c("아이를 갖는다", { happiness: 8, health: -2, money: -500 }, "작은 손이 내 손가락을 꽉 잡았다.", { add: { kids: 1, cost: 400 } }),
+      c("조금 더 있다가", { happiness: 1 }, "둘만의 시간을 더 보냈다."),
+      c("아이 없이 둘이 산다", { happiness: 3 }, "둘이서 여행을 자주 다녔다.", { sets: ["nokids"] }),
+    ], { weight: 2, repeat: 3, excludes: ["nokids"], when: (s) => married(s) && (L(s).kids || 0) < 3 }),
+    r("kidschool", 33, 60, "아이가 학교에 들어갔다.", [
+      c("학원을 여러 개 보낸다", { money: -800, bond: -2 }, "아이의 저녁이 바빠졌다."),
+      c("주말마다 같이 논다", { bond: 7, happiness: 5 }, "아이는 나를 제일 좋아했다."),
+      c("하고 싶은 걸 하게 둔다", { bond: 4, happiness: 3 }, "아이가 그린 그림이 냉장고에 붙었다."),
+    ], { when: (s) => (L(s).kids || 0) > 0, repeat: 8 }),
+    r("crisis", 30, 60, "배우자와 대화가 점점 줄어든다.", [
+      c("둘만의 여행을 떠난다", { bond: 6, money: -300 }, "오래 잊었던 웃음이 돌아왔다."),
+      c("상담을 받는다", { bond: 4, happiness: 2 }, "몰랐던 마음을 알게 되었다."),
+      c("각자의 길을 간다", { happiness: -8, money: -5000 }, "서류에 도장을 찍고 한참 앉아 있었다.", { life: { spouse: null, divorced: true } }),
+    ], { weight: 0.5, repeat: 8, when: married }),
+    r("loss", 60, 95, "배우자가 많이 아프다.", [
+      c("마지막까지 곁을 지킨다", { bond: 6, happiness: -10, health: -3 }, "손을 잡은 채 작별했다.", { widow: true }),
+      c("좋은 병원을 찾아다닌다", { money: -3000, happiness: -6 }, "함께한 시간을 몇 해 더 얻었다.", { skip: 2, widow: true }),
+    ], { weight: 0.6, when: married }),
+    r("grandkid", 55, 85, "아이가 아이를 낳았다.", [
+      c("자주 봐 준다", { bond: 8, happiness: 6, health: -2 }, "손주가 내 이름을 부르며 달려왔다.", { add: { grandkids: 1 } }),
+      c("가끔 만난다", { bond: 3, happiness: 4 }, "명절이 기다려졌다.", { add: { grandkids: 1 } }),
+    ], { repeat: 4, when: (s) => (L(s).kids || 0) > 0 && (L(s).grandkids || 0) < 4 }),
+
+    // ── 가족 (무작위) ─────────────────────────────────────
+    r("wedding", 20, 40, "누나가 결혼한다.", [
+      c("축가를 부른다", { bond: 6, happiness: 4 }, "목소리가 떨렸지만 누나가 울었다."),
+      c("축의금을 넉넉히 낸다", { bond: 4, money: -100 }, "누나가 고맙다고 문자를 보냈다."),
+      c("일 때문에 겨우 참석한다", { bond: -2 }, "사진 속 내 얼굴이 피곤해 보였다."),
+    ], { place: "home" }),
+    r("sisjob", 20, 40, "여동생이 진로 때문에 고민한다며 전화를 했다.", [
+      c("밤새 이야기를 들어 준다", { bond: 7 }, "여동생이 덕분에 마음이 정해졌다고 했다."),
+      c("내 경험을 들려준다", { bond: 4, knowledge: 1 }, "조언이 조금은 도움이 되었다."),
+      c("바빠서 짧게 끊는다", { bond: -4 }, "전화가 그 뒤로 뜸해졌다."),
+    ]),
+    r("homecall", 25, 50, "엄마에게서 전화가 왔다. 언제 한번 내려오라고.", [
+      c("이번 주말에 하동에 간다", { bond: 8, happiness: 4 }, "아빠, 엄마, 누나, 여동생과 밥을 먹었다.", { place: "home" }),
+      c("용돈을 보낸다", { bond: 3, money: -100 }, "엄마가 쓸데없다며 웃었다."),
+      c("바쁘다며 미룬다", { bond: -6, knowledge: 2 }, "통화는 짧게 끝났다."),
+    ], { repeat: 5 }),
+    r("parents", 40, 65, "아빠가 쓰러지셨다는 연락을 받았다.", [
+      c("일을 줄이고 곁에서 돌본다", { bond: 10, money: -2000, health: -3 }, "아빠의 손이 작아져 있었다.", { sets: ["caregiver"] }),
+      c("병원비를 보탠다", { bond: 3, money: -3000 }, "형제들이 돌아가며 병실을 지켰다.", { need: { money: 3000 } }),
+      c("주말마다 내려간다", { bond: 6, health: -2 }, "하동 가는 고속도로가 익숙해졌다."),
+    ], { weight: 2 }),
+    r("trip", 25, 70, "가족 여행을 가자는 이야기가 나왔다.", [
+      c("해외여행을 예약한다", { bond: 8, happiness: 6, money: -800 }, "공항에서 다 같이 사진을 찍었다.", { need: { money: 800 } }),
+      c("가까운 바다로 간다", { bond: 6, happiness: 4, money: -100 }, "남해의 물빛이 맑았다."),
+      c("다음에 가자고 한다", { bond: -3 }, "다음은 생각보다 멀었다."),
+    ], { repeat: 6 }),
+
+    // ── 집과 이주 (무작위) ─────────────────────────────────
+    r("move", 21, 40, "살 곳을 정해야 한다.", [
+      c("서울로 올라간다", { knowledge: 3, happiness: 2 }, "지하철 노선도를 외웠다.", { life: { home: "서울", cost: 600 } }),
+      c("부산에 자리 잡는다", { happiness: 3 }, "광안리 바다가 가까웠다.", { life: { home: "부산", cost: 300 } }),
+      c("하동 근처에 산다", { bond: 5, happiness: 2 }, "주말마다 부모님 얼굴을 봤다.", { life: { home: "하동", cost: 100 } }),
+      c("해외로 떠난다", { knowledge: 6, bond: -6 }, "낯선 언어의 간판들이 반짝였다.", { need: { knowledge: 65, money: 2000 }, life: { home: "해외", abroad: "미국", cost: 800 } }),
+    ], { weight: 2, when: (s) => !L(s).home && !L(s).student }),
+    r("house", 30, 60, "내 집 마련을 고민한다.", [
+      c("대출을 끼고 집을 산다 (집값의 30%가 있어야 함)", {}, "현관문 비밀번호를 내 생일로 바꿨다.", { when: (s) => s.money >= Math.round(H(s) * 0.3), buy: "house" }),
+      c("전세로 산다", { happiness: 2, money: -3000 }, "2년마다 이삿짐을 쌌다.", { need: { money: 3000 } }),
+      c("하동으로 내려가 오래된 집을 고친다", { bond: 4 }, "마당에 감나무를 심었다.", { need: { money: 5000 }, life: { home: "하동" }, buy: "house" }),
+      c("지금 그대로 산다", {}, "월세 날짜를 달력에 적었다."),
+    ], { when: (s) => !L(s).owner && s.money > 0 }),
+    r("gohome", 50, 75, "도시 생활이 지친다. 하동이 그립다.", [
+      c("하동으로 돌아간다", { happiness: 8, bond: 5 }, "섬진강을 따라 아침 산책을 했다.", { life: { home: "하동", cost: 100, abroad: null } }),
+      c("지금 사는 곳에 머문다", { bond: 2 }, "이곳도 어느새 고향이 되었다."),
+    ], { when: (s) => L(s).home && L(s).home !== "하동" }),
+
+    // ── 건강과 취미 (무작위) ────────────────────────────────
+    r("checkup", 35, 85, "건강검진 안내문이 왔다.", [
+      c("검진을 받는다", { health: 4, money: -30 }, "작은 문제를 일찍 찾았다."),
+      c("미룬다", { health: -3 }, "안내문은 쓰레기통으로 갔다."),
+    ], { repeat: 5 }),
+    r("ill", 40, 90, "몸이 예전 같지 않다. 병원에서 큰 병이라고 한다.", [
+      c("수술을 받는다", { health: 15, money: -2000, happiness: -3 }, "회복실에서 가족의 얼굴이 보였다.", { need: { money: 1000 }, cure: true }),
+      c("약으로 치료한다", { health: 6, money: -500 }, "약봉지가 식탁에 쌓였다.", { cure: true }),
+      c("치료하지 않고 지낸다", { health: -15, happiness: 2 }, "하고 싶은 일을 먼저 했다."),
+    ], { weight: 1.5, repeat: 10, when: (s) => s.stats.health < 70 }),
+    r("chronic", 35, 85, "검사 결과에 빨간 글씨가 적혀 있다.", [
+      c("고혈압: 약을 먹고 싱겁게 먹는다", { health: 2, happiness: -1 }, "라면 국물을 남기기 시작했다.", { ill: "고혈압" }),
+      c("당뇨: 식단과 운동을 바꾼다", { health: 3, happiness: -2 }, "저녁마다 강변을 걸었다.", { ill: "당뇨" }),
+      c("허리 디스크: 물리치료를 받는다", { health: 1, money: -100 }, "의자를 바꾸고 스트레칭을 했다.", { ill: "허리 디스크" }),
+    ], { weight: 0.8, repeat: 8, when: (s) => (s.ills || []).length < 2 && s.stats.health < 80 }),
+    r("quit", 20, 70, "담배를 끊고 싶다.", [
+      c("오늘부터 끊는다", { health: 5, happiness: -3 }, "석 달째 버티고 있다.", { clears: ["smoker"], yearly: { health: 0.4 } }),
+      c("줄이기만 한다", { health: 1 }, "하루 반 갑이 되었다."),
+      c("그냥 핀다", { health: -2 }, "기침이 잦아졌다."),
+    ], { requires: ["smoker"], repeat: 5 }),
+    r("hobby", 25, 75, "새로운 취미를 가져 볼까?", [
+      c("마라톤을 시작한다", { health: 8, happiness: 4 }, "처음으로 풀코스를 완주했다.", { need: { health: 55 }, yearly: { health: 0.2 }, hobby: "마라톤" }),
+      c("섬진강에서 낚시를 한다", { happiness: 6 }, "물고기보다 시간을 낚았다.", { place: "river", hobby: "낚시" }),
+      c("게임을 만든다", { knowledge: 5, happiness: 5 }, "작은 게임을 친구들에게 보여 줬다.", { hobby: "게임 만들기" }),
+      c("그림을 배운다", { happiness: 5, knowledge: 2 }, "하동 풍경을 화폭에 담았다.", { hobby: "그림" }),
+      c("기타를 배운다", { happiness: 5 }, "코드 세 개로 노래 한 곡을 쳤다.", { hobby: "기타" }),
+      c("등산을 다닌다", { health: 5, happiness: 3 }, "지리산 천왕봉에서 해돋이를 봤다.", { hobby: "등산" }),
+    ], { repeat: 10 }),
+    r("kidhobby", 8, 16, "좋아하는 것을 하나 찾았다.", [
+      c("축구", { health: 4, bond: 3 }, "골대 앞에서 공을 기다렸다.", { hobby: "축구" }),
+      c("그림 그리기", { happiness: 4 }, "공책 귀퉁이마다 그림이 생겼다.", { hobby: "그림" }),
+      c("게임 만들기", { knowledge: 4 }, "엔트리 블록이 화면을 채웠다.", { hobby: "게임 만들기", sets: ["coder"] }),
+      c("책 읽기", { knowledge: 4 }, "도서관 대출 카드가 꽉 찼다.", { hobby: "책 읽기" }),
+    ], { when: (s) => !s.hobby }),
+
+    // ── 돈과 투자 (무작위) ─────────────────────────────────
+    r("market", 22, 85, "뉴스에서 주식 시장이 들썩인다는 소식이 나온다.", [
+      c("모은 돈의 절반을 주식에 넣는다", { knowledge: 2 }, "증권 앱을 하루에도 몇 번씩 열었다.", { when: (s) => s.money >= 1000, invest: { stock: 0.5 } }),
+      c("예금에 넣어 둔다", {}, "이자는 적어도 마음은 편했다.", { when: (s) => s.money >= 500, invest: { deposit: 0.5 } }),
+      c("코인에 조금 넣어 본다", { happiness: 2 }, "밤마다 차트를 들여다봤다.", { when: (s) => s.money >= 300, invest: { coin: 0.2 } }),
+      c("관심 없다", {}, "하던 일을 계속했다."),
+    ], { repeat: 6, when: (s) => s.money >= 300 }),
+    r("crash", 25, 85, "주식 시장이 크게 떨어졌다. 내 투자도 반토막이다.", [
+      c("버틴다", { happiness: -4 }, "앱을 지우고 기다렸다."),
+      c("겁나서 모두 판다", { happiness: -2 }, "손해를 확정했지만 잠은 잘 잤다.", { invest: { stock: -1, coin: -1 } }),
+      c("오히려 더 산다", { knowledge: 2, happiness: -2 }, "남들이 팔 때 샀다.", { when: (s) => s.money >= 500, invest: { stock: 0.5 } }),
+    ], { repeat: 8, weight: 0.6, when: (s) => ((s.assets || {}).stock || 0) + ((s.assets || {}).coin || 0) >= 500 }),
+    r("windfall", 20, 80, "오래전에 사 둔 복권이 맞았다. 3등이다.", [
+      c("가족에게 한턱낸다", { bond: 6, happiness: 4, money: 100 }, "온 가족이 고깃집에 모였다."),
+      c("모두 예금에 넣는다", { money: 150 }, "통장 숫자가 조금 늘었다."),
+    ], { weight: 0.3 }),
+    // ── 냉정한 직장 ───────────────────────────────────────
+    r("passover", 27, 60, "승진 명단에 내 이름이 없다. 나보다 늦게 온 사람이 올라갔다.", [
+      c("말없이 참는다", { happiness: -5 }, "축하한다는 말이 목에 걸렸다."),
+      c("상사에게 이유를 묻는다", { happiness: -2, bond: -4 }, "돌아온 건 '다음엔 꼭'이라는 말뿐이었다."),
+      c("이직을 준비한다", { knowledge: 3, health: -2 }, "밤마다 이력서를 고쳤다."),
+    ], { weight: 1.5, repeat: 5, when: (s) => working(s) && !founder(s) && s.age - (L(s).since || 0) >= 3 }),
+    r("credit", 24, 58, "내가 만든 결과를 팀장이 자기 이름으로 보고했다.", [
+      c("넘어간다", { happiness: -4 }, "다음 분기 평가표에 내 이름은 작게 적혔다."),
+      c("증거를 모아 알린다", { bond: -3, knowledge: 2, happiness: 1 }, "회의실 공기가 얼어붙었다. 그래도 내 이름은 돌아왔다."),
+      c("다음엔 먼저 공유한다", { knowledge: 2 }, "보고서마다 내 이름부터 적었다."),
+    ], { repeat: 6, when: (s) => working(s) && !founder(s) }),
+    r("fired", 32, 60, "인사팀이 조용히 불렀다. 권고사직이다.", [
+      c("받아들인다", { happiness: -8, money: 1500 }, "열 해 가까운 일이 상자 하나에 들어갔다.", { life: { job: null, pay: 0 } }),
+      c("나갈 수 없다고 버틴다", { happiness: -6, health: -4 }, "다음 날 내 자리는 창가 끝으로 옮겨져 있었다."),
+      c("노동청에 문의한다", { happiness: -3, knowledge: 2, money: 2500 }, "법은 느렸지만 위로금은 조금 늘었다.", { life: { job: null, pay: 0 } }),
+    ], { weight: 0.6, repeat: 8, when: (s) => working(s) && !founder(s) && !["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor"].includes(L(s).job) }),
+    r("bankrupt", 25, 60, "출근했더니 회사 문이 잠겨 있었다. 부도다.", [
+      c("밀린 월급을 받으려 싸운다", { happiness: -6, health: -2, money: 500 }, "석 달 치 가운데 한 달 치를 받았다.", { life: { job: null, pay: 0 } }),
+      c("털고 새 일을 찾는다", { happiness: -4 }, "남은 건 퇴직금 대신 사원증 하나였다.", { life: { job: null, pay: 0 } }),
+      c("동료들과 다시 뭉쳐 창업한다", { happiness: 2, health: -3, money: -500 }, "망한 회사의 사람들로 새 회사를 차렸다.", { need: { knowledge: 55, money: 500 }, life: hire("founder") }),
+    ], { weight: 0.3, when: (s) => working(s) && !founder(s) && !["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor"].includes(L(s).job) }),
+    r("gapyear", 24, 55, "일을 쉰 지 꽤 되었다. 면접마다 공백기를 묻는다.", [
+      c("눈을 낮춰 아무 일이나 시작한다", { happiness: -3 }, "물류센터 야간 일을 시작했다.", { life: hire("logistics") }),
+      c("자격증을 따며 버틴다", { knowledge: 5, money: -200 }, "책상 위에 문제집이 쌓였다."),
+      c("부모님께 손을 벌린다", { happiness: -5, bond: -2, money: 300 }, "엄마는 아무 말 없이 계좌로 보냈다.", { when: (s) => s.age < 62 }),
+    ], { weight: 2, repeat: 3, when: (s) => free(s) && s.log.filter((l) => l.failed).length >= 2 }),
+
+    // ── 뜻밖의 행운 (드물게) ────────────────────────────────
+    r("secondcall", 20, 50, "떨어졌던 곳에서 연락이 왔다. 합격자 한 명이 빠졌다고 한다.", [
+      c("간다", { happiness: 8 }, "추가 합격 문자를 캡처해 두었다.", { life: hire("office") }),
+      c("이미 다른 길을 정했다", { happiness: 2 }, "고맙다는 말만 남겼다."),
+    ], { weight: 0.8, when: (s) => free(s) && s.log.some((l) => l.failed) }),
+    r("mentor", 22, 50, "일로 만난 선배가 먼저 손을 내밀었다. 같이 일해 보자고.", [
+      c("따라간다", { happiness: 4, knowledge: 4 }, "배울 게 많은 사람 밑에서 일했다.", { add: { rank: 1, pay: 1200 } }),
+      c("지금 자리를 지킨다", { bond: 2 }, "선배는 언제든 연락하라고 했다."),
+    ], { weight: 0.3, when: (s) => working(s) && !founder(s) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 }),
+    r("scout", 28, 55, "헤드헌터에게 연락이 왔다. 연봉을 크게 올려 주겠다고 한다.", [
+      c("옮긴다", { happiness: 4, health: -2 }, "새 회사의 출입증은 무거웠지만 통장은 가벼워지지 않았다.", { add: { pay: 2500 } }),
+      c("남는다", { bond: 3 }, "익숙한 사람들과 남기로 했다."),
+    ], { weight: 0.25, repeat: 10, when: (s) => working(s) && !founder(s) && s.stats.knowledge >= 60 }),
+    r("station", 30, 80, "집 근처에 새 역이 들어선다는 발표가 났다.", [
+      c("팔고 시세 차익을 챙긴다", { happiness: 4 }, "계약서에 찍힌 숫자를 몇 번이나 셌다.", { effects: { happiness: 4, money: 0 }, sell: true }),
+      c("그대로 산다", { happiness: 3 }, "집값이 올랐다는 뉴스를 남 일처럼 봤다.", { houseUp: 0.3 }),
+    ], { weight: 0.3, when: (s) => (s.house || 0) > 0 }),
+
+    // ── 노년 ─────────────────────────────────────────────
+    r("obituary", 62, 95, "오랜 친구의 부고를 받았다.", [
+      c("장례식에 간다", { bond: 3, happiness: -5 }, "옛 친구들이 오랜만에 한자리에 모였다. 이런 일로."),
+      c("멀리서 명복을 빈다", { happiness: -4 }, "사진첩을 오래 넘겼다."),
+      c("남은 친구들에게 먼저 연락한다", { bond: 6, happiness: -2 }, "다음 달에 밥 먹기로 했다. 꼭."),
+    ], { weight: 1.5, repeat: 5 }),
+    r("knee", 65, 95, "무릎이 예전 같지 않다. 계단이 무섭다.", [
+      c("수술을 받는다", { health: 6, money: -800, happiness: -2 }, "석 달 동안 재활을 했다."),
+      c("지팡이를 짚는다", { health: -2, happiness: -2 }, "지팡이 소리에 익숙해졌다."),
+      c("매일 조금씩 걷는다", { health: 3 }, "강가 산책길 끝까지 걸었다."),
+    ], { repeat: 8 }),
+    r("scam", 63, 92, "은행이라며 전화가 왔다. 계좌가 위험하니 돈을 옮기라고 한다.", [
+      c("시키는 대로 한다", { happiness: -8, money: -2000 }, "보이스피싱이었다. 돈은 돌아오지 않았다.", { when: (s) => s.money >= 2000 }),
+      c("끊고 직접 은행에 간다", { knowledge: 1 }, "창구 직원이 사기라고 했다."),
+      c("자식에게 먼저 물어본다", { bond: 2 }, "아이가 바로 신고해 주었다.", { when: (s) => (L(s).kids || 0) > 0 }),
+    ], { weight: 0.3 }),
+    r("classmates", 58, 80, "중학교 동창회 연락이 왔다. 몇십 년 만이다.", [
+      c("간다", { bond: 8, happiness: 6 }, "다들 늙었는데 웃는 얼굴은 그대로였다."),
+      c("가지 않는다", { happiness: -1 }, "단체 사진만 휴대폰으로 받아 보았다."),
+    ]),
+    r("grandsit", 58, 85, "아이 부부가 맞벌이라 손주를 봐 달라고 한다.", [
+      c("맡아 준다", { bond: 8, health: -3, happiness: 3 }, "하루가 손주 시간표대로 흘렀다."),
+      c("주말에만 본다", { bond: 3, happiness: 2 }, "토요일이 기다려졌다."),
+      c("힘들다고 거절한다", { bond: -4, health: 1 }, "전화 너머로 서운함이 느껴졌다."),
+    ], { repeat: 6, when: (s) => (L(s).grandkids || 0) > 0 }),
+    r("lonely", 65, 95, "저녁이 길다. 집이 너무 조용하다.", [
+      c("경로당에 나가 본다", { bond: 5, happiness: 3 }, "바둑 두는 친구가 생겼다."),
+      c("고양이를 들인다", { happiness: 6 }, "'봄이'가 무릎 위에서 잠들었다.", { pet: { name: "봄이", kind: "고양이" } }),
+      c("혼자도 괜찮다고 생각한다", { happiness: -2 }, "라디오를 켜 두고 잠들었다."),
+    ], { repeat: 6, when: (s) => !married(s) }),
+    r("will", 72, 95, "남길 것들을 정리할 때가 되었다.", [
+      c("유언장을 쓴다", { bond: 3, happiness: 2 }, "몇 줄 쓰는 데 한 달이 걸렸다."),
+      c("고향에 장학금을 만든다", { happiness: 6, bond: 3, money: -5000 }, "하동의 아이 한 명이 내 이름의 장학금을 받았다.", { need: { money: 5000 }, sets: ["scholarship"] }),
+      c("아이들에게 미리 나눠 준다", { bond: 8, money: -3000 }, "아이들이 고맙다며 울었다.", { need: { money: 3000 }, when: (s) => (L(s).kids || 0) > 0 }),
+    ]),
+
+    r("friendcall", 25, 80, "킁킁이에게서 오랜만에 연락이 왔다.", [
+      c("바로 만나러 간다", { bond: 8, happiness: 6 }, "중학교 때 얘기로 밤을 새웠다."),
+      c("통화로 안부를 묻는다", { bond: 4 }, "목소리는 그대로였다."),
+      c("나중에 답장한다", { bond: -3 }, "답장은 결국 보내지 못했다."),
+    ], { repeat: 8 }),
+
+    // ── 나이 든 뒤 (무작위) ────────────────────────────────
+    r("give", 55, 85, "고향 학교에서 장학금 이야기를 꺼냈다.", [
+      c("장학금을 만든다", { happiness: 8, bond: 5, money: -5000 }, "하동의 학생들이 학교를 마쳤다.", { need: { money: 8000 }, sets: ["scholarship"] }),
+      c("후배들에게 코딩을 가르친다", { bond: 6, happiness: 6 }, "아이들이 만든 게임이 움직였다.", { need: { knowledge: 50 } }),
+      c("마음만 전한다", { bond: 1 }, "편지 한 장을 보냈다."),
+    ]),
+    r("volunteer", 60, 88, "남는 시간이 많아졌다.", [
+      c("마을 봉사를 한다", { bond: 6, happiness: 5 }, "동네 어르신들이 나를 반겼다."),
+      c("책을 읽고 글을 쓴다", { knowledge: 5, happiness: 4 }, "책장이 한 칸 더 늘었다."),
+      c("텃밭을 가꾼다", { health: 4, happiness: 5 }, "직접 키운 고추를 이웃과 나눴다."),
+    ], { repeat: 6 }),
+  ];
+
+  // 해마다 일어나는 작은 일들. 결정은 아니고 수치만 조금 바뀝니다.
+  const m = (min, max, text, effects, when) => ({ min, max, text, effects, when });
+  const moments = [
+    m(1, 4, "아빠 등에 업혀 동네를 한 바퀴 돌았다.", { bond: 2, happiness: 1 }),
+    m(1, 4, "열이 나서 밤새 엄마 품에 안겨 있었다.", { health: -2, bond: 1 }),
+    m(3, 9, "누나가 몰래 과자를 나눠 주었다.", { bond: 2, happiness: 1 }),
+    m(4, 12, "여동생과 장난치다 둘 다 배꼽이 빠지게 웃었다.", { happiness: 2, bond: 2 }, (s) => s.age >= 4),
+    m(5, 12, "섬진강 둑에서 연을 날렸다.", { happiness: 2, health: 1 }),
+    m(5, 13, "명절에 친척들이 모두 모였다.", { bond: 2 }),
+    m(6, 15, "받아쓰기에서 백 점을 맞았다.", { knowledge: 2, happiness: 1 }),
+    m(6, 15, "넘어져서 무릎이 깨졌다.", { health: -2 }),
+    m(7, 16, "친구와 싸우고 하루 종일 말을 안 했다.", { bond: -2, happiness: -1 }),
+    m(8, 18, "감기에 걸려 일주일을 앓았다.", { health: -3 }),
+    m(9, 18, "시험을 망쳤다.", { knowledge: -1, happiness: -3 }),
+    m(10, 19, "밤늦게까지 친구들과 게임을 했다.", { happiness: 2, health: -1, bond: 1 }),
+    m(12, 19, "선생님께 칭찬을 들었다.", { happiness: 2, knowledge: 1 }),
+    m(13, 19, "부모님과 진로 문제로 다퉜다.", { bond: -3, happiness: -2 }),
+    m(14, 19, "친구들과 하동 읍내 분식집에서 떡볶이를 먹었다.", { bond: 2, happiness: 2 }),
+    m(17, 19, "기숙사에서 룸메이트와 새벽까지 이야기를 했다.", { bond: 2 }, (s) => s.flags.includes("sw")),
+    m(20, 90, "오랜만에 하동 집에 내려가 엄마 밥을 먹었다.", { bond: 3, happiness: 2 }, (s) => s.age < 62),
+    m(20, 70, "야근이 이어져 몸살이 났다.", { health: -3, happiness: -2 }, (s) => Boolean(L(s).job)),
+    m(20, 70, "일에서 칭찬을 받았다.", { happiness: 3, knowledge: 1 }, (s) => Boolean(L(s).job)),
+    m(20, 80, "친구 결혼식에서 옛 친구들을 만났다.", { bond: 3 }),
+    m(20, 85, "좋은 책 한 권을 만났다.", { knowledge: 2, happiness: 1 }),
+    m(20, 85, "잠을 제대로 못 자는 날이 이어졌다.", { health: -2, happiness: -2 }),
+    m(20, 85, "산책하다 노을이 너무 예뻐서 한참 서 있었다.", { happiness: 2 }),
+    m(22, 85, "친구가 힘들다며 연락을 했고, 밤새 들어 주었다.", { bond: 3, health: -1 }),
+    m(22, 85, "괜히 서운한 말을 해서 사이가 어색해졌다.", { bond: -3 }),
+    m(25, 85, "배우자와 손을 잡고 동네를 걸었다.", { bond: 2, happiness: 2 }, married),
+    m(25, 85, "배우자와 사소한 일로 크게 다퉜다.", { bond: -3, happiness: -2 }, married),
+    m(27, 80, "아이가 처음으로 '아빠'라고 불렀다.", { happiness: 4, bond: 3 }, (s) => (s.people && s.people.kids || []).some((k) => s.age - k.bornAt === 1)),
+    m(28, 80, "아이 운동회에서 같이 달리기를 했다.", { happiness: 3, bond: 2, health: 1 }, (s) => (s.people && s.people.kids || []).some((k) => s.age - k.bornAt >= 6 && s.age - k.bornAt <= 12)),
+    m(28, 80, "아이가 사춘기라 말을 잘 안 한다.", { bond: -2, happiness: -1 }, (s) => (s.people && s.people.kids || []).some((k) => s.age - k.bornAt >= 13 && s.age - k.bornAt <= 17)),
+    m(20, 90, "반려동물이 현관에서 나를 기다리고 있었다.", { happiness: 2 }, (s) => (s.pets || []).some((p) => !p.gone)),
+    m(20, 90, "투자한 주식이 많이 올랐다.", { happiness: 2 }, (s) => ((s.assets || {}).stock || 0) > 0),
+    m(20, 90, "카드값이 많이 나와 한숨이 나왔다.", { happiness: -2 }),
+    m(40, 90, "무릎이 시큰거려 계단이 힘들어졌다.", { health: -2 }),
+    m(40, 90, "건강검진 결과가 생각보다 좋았다.", { health: 1, happiness: 2 }),
+    m(45, 90, "중학교 친구들 단체방이 오랜만에 시끄러웠다.", { bond: 2, happiness: 2 }),
+    m(55, 95, "손주가 놀러 와서 집이 시끌벅적했다.", { happiness: 3, bond: 2 }, (s) => (L(s).grandkids || 0) > 0),
+    m(60, 95, "이름이 잘 떠오르지 않는 일이 잦아졌다.", { knowledge: -2 }),
+    m(60, 95, "섬진강 둑길을 천천히 걸었다.", { health: 1, happiness: 2 }),
+    m(30, 90, "취미 모임에서 실력이 늘었다는 말을 들었다.", { happiness: 2 }, (s) => Boolean(s.hobby)),
+  ];
+
+  const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
+
+  const api = { profile, events, daily, moments };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.Memories = api;
+})(this);

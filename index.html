@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의 추억 앨범</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<!-- broken -->
+  <p id="broken">버튼이 눌리지 않으면 이 파일 대신 <b>play.html</b>을 열어 주세요.</p>
+<!-- /broken -->
+  <section id="title" class="phone">
+    <header class="center"><p class="over">MEMORY ALBUM</p><h1 id="coverTitle">나의 추억 앨범</h1><p class="sub">경상남도 하동에서 시작</p></header>
+    <div class="hero"><span class="spark a">✦</span><span class="spark b">✦</span><span class="spark c">✦</span><canvas id="coverFace" class="face" width="24" height="26" aria-hidden="true"></canvas></div>
+    <p class="slogan">눈은 바깥을 향하도록 빚어졌기에,<br>우리는 언제나 스스로에게 맹인이다.</p>
+    <form id="nameForm">
+      <label for="heroName">앨범 주인의 이름</label>
+      <input id="heroName" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off" required>
+      <button id="start" class="pill">✦ 태어나기 ✦</button>
+    </form>
+    <button id="resume" class="pill ghost" hidden>이어서 살기</button>
+  </section>
+
+  <section id="birth" class="phone" hidden>
+    <header class="center"><p class="over">NEW LIFE</p><h1 id="birthName"></h1></header>
+    <div class="hero"><span class="spark a">✦</span><span class="spark b">✦</span><canvas id="birthFace" class="face" width="24" height="26" aria-hidden="true"></canvas></div>
+    <div class="frame"><canvas id="birthPhoto" width="768" height="300" aria-hidden="true"></canvas></div>
+    <p class="center" id="birthLine"></p>
+    <button id="live" class="pill">✦ 삶 시작하기 ✦</button>
+  </section>
+
+  <section id="game" hidden>
+    <div class="columns">
+      <div class="main">
+        <header class="idcard" id="idCard">
+          <div class="idtop"><span>신원 기록 · KOR</span><b id="age"></b><button id="quit" aria-label="나가기" title="나가기">✕</button></div>
+          <div class="idbody"><canvas id="avatar" class="badge" width="56" height="64" aria-hidden="true"></canvas>
+            <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
+          <p class="mrz" aria-hidden="true"></p>
+        </header>
+        <div class="life"><i id="progress"></i></div>
+        <div class="frame"><canvas id="scene" width="768" height="300" aria-hidden="true"></canvas><span id="where"></span></div>
+        <article class="story" aria-live="polite"><p id="mark"></p><p id="text"></p><div id="actions"></div></article>
+        <div class="speed" role="group" aria-label="시간 흐름">
+          <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
+        </div>
+        <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
+        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 테두리 칸은 앞으로의 해</p></div>
+        <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
+      </div>
+      <aside>
+        <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
+        <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><button id="openShop" class="pill ghost">돈 쓰기 · 투자</button></div>
+        <div class="card"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
+        <div class="card"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
+      </aside>
+    </div>
+    <div id="shop" class="overlay" hidden>
+      <div class="dialog shop" role="dialog" aria-labelledby="shopTitle">
+        <header><span id="shopTitle">돈 쓰기 · 투자</span><button id="closeShop" class="link">닫기</button></header>
+        <p class="sub">모은 돈</p><p id="shopCash" class="cash"></p>
+        <p class="sub">쓰는 만큼 행복·관계·건강·미래가 바뀝니다. 고르는 동안 시간은 멈춰 있어요.</p>
+        <h4>쓰기 <small>해마다 한 번씩</small></h4><div id="shopSpend" class="rows"></div>
+        <h4>사기</h4><div id="shopGoods" class="rows"></div>
+        <h4>투자</h4><div id="shopInvest" class="rows"></div>
+      </div>
+    </div>
+    <div id="modal" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="decisionText">
+        <header><span id="waiting">결정을 기다리고 있어요</span><b id="decisionAge"></b></header>
+        <p id="rarity" class="rarity" hidden></p>
+        <p id="decisionText"></p>
+        <div id="choices"></div>
+        <button id="autoOnce" class="link">이제부터 결정을 자동으로 넘기기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pause" class="phone" hidden>
+    <p class="over" id="pauseAge"></p>
+    <p id="question"></p>
+    <label for="note">한 줄 남기기 (비워 두어도 됩니다)</label>
+    <textarea id="note" rows="2" maxlength="120"></textarea>
+    <button id="keep" class="pill invert">다시 흐르기</button>
+  </section>
+
+  <section id="end" hidden>
+    <article class="record">
+      <div class="rectop"><span>사망 기록 · RECORD OF DEATH</span><span id="recNo"></span></div>
+      <div class="recbody">
+        <div class="recleft">
+          <p class="recplace">경상남도 하동</p>
+          <h1 id="endTitle"></h1>
+          <p id="recMeta" class="recmeta"></p>
+          <span id="recColor" class="colorchip"></span>
+          <div id="summary" class="recstory"></div>
+          <h3 id="recCause" class="cause"></h3>
+          <p id="recCauseNote" class="sub"></p>
+          <div class="idcard" id="endCard">
+            <div class="idtop"><span>신원 기록 · KOR</span><b class="idAge"></b></div>
+            <div class="idbody"><canvas id="endFace" class="badge" width="56" height="64" aria-hidden="true"></canvas>
+              <div class="idmain"><h2 class="idName"></h2><dl class="idRows"></dl></div></div>
+            <p class="mrz" aria-hidden="true"></p>
+          </div>
+          <div class="frame"><canvas id="endScene" width="768" height="300" aria-hidden="true"></canvas></div>
+        </div>
+        <div class="recright">
+          <dl id="recFacts" class="facts"></dl>
+          <div class="factline"><span>어른이 되어 시간을 쓴 곳</span><b id="recTime"></b></div>
+          <div class="colorbox">
+            <p class="sub">이 삶의 빛깔</p>
+            <div id="recSwatch" class="swatch"></div>
+            <p id="recColorName" class="colorname"></p>
+            <div id="recAxes" class="axes"></div>
+          </div>
+          <div class="card"><h3>인생 지도</h3><div id="endGrid" class="grid"></div></div>
+          <ul id="endStats" class="bars"></ul>
+          <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
+          <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <button id="saveCard" class="pill">결과 카드 저장</button>
+          <button id="again" class="pill ghost">다시 태어나기</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>
+<script src="data/memories.js"></script>
+<script src="data/stats.js"></script>
+<script src="src/life.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

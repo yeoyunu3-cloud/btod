@@ -1,0 +1,348 @@
+// 게임 규칙. 화면과 분리되어 있어 브라우저와 jest에서 함께 씁니다.
+// 구조는 "80억 분의 1"을 따릅니다: 한 해씩 흐르고, 해마다 초점을 고르고,
+// 정해진 추억(age)과 무작위 사건(min~max)에서 결정을 내립니다.
+(function (root) {
+  const Life = typeof module !== "undefined" ? require("./life") : root.Life;
+  const KEYS = ["health", "happiness", "knowledge", "bond"];
+  const clamp = (n) => Math.max(0, Math.min(100, n));
+  const SAVE_RATE = 0.25; // 연봉 가운데 재산으로 남는 몫
+
+  // 초점마다 얻는 것과 잃는 것이 있습니다.
+  const FOCUS = {
+    play: { label: "놀기", hint: "행복↑ 관계↑ 지식↓", effects: { happiness: 2, bond: 1, knowledge: -1 } },
+    study: { label: "공부", hint: "지식↑ 행복↓", effects: { knowledge: 3, happiness: -1 } },
+    move: { label: "운동", hint: "건강↑", effects: { health: 2.5, happiness: 0.5 } },
+    family: { label: "가족", hint: "관계↑ 지식 조금↓", effects: { bond: 2.5, knowledge: -0.5 } },
+    work: { label: "일", hint: "재산↑ 행복↓ 건강↓", effects: { money: 300, happiness: -1, health: -0.5 }, from: 16 },
+    hobby: { label: "취미", hint: "행복↑ 취미 실력↑", effects: { happiness: 2, knowledge: -0.5 } },
+  };
+  // 한 초점으로 여러 해를 살면 쌓이는 것. 3년, 5년, 10년째에 삶이 달라집니다.
+  const PERKS = {
+    play: [
+      { at: 3, text: "동네에 모르는 사람이 없어졌다.", effects: { bond: 4 } },
+      { at: 5, text: "어디서든 친구를 사귀는 사람이 되었다. 아는 사람이 자리를 소개해 주기도 한다.", effects: { happiness: 4 }, sets: ["social"], note: "지원할 때 인맥 +4%" },
+      { at: 10, text: "웃음이 많은 사람이라는 말을 듣는다.", yearly: { happiness: 0.3 }, note: "해마다 행복 +" },
+    ],
+    study: [
+      { at: 3, text: "공부가 손에 붙었다.", effects: { knowledge: 4 } },
+      { at: 5, text: "공부가 습관이 되었다.", sets: ["studious"], note: "입시·지원 합격 확률 +8%" },
+      { at: 10, text: "한 분야를 깊이 파는 사람이 되었다.", yearly: { knowledge: 0.3 }, note: "해마다 지식 +" },
+    ],
+    move: [
+      { at: 3, text: "계단이 가벼워졌다.", effects: { health: 4 } },
+      { at: 5, text: "체력이 붙었다. 감기도 잘 안 걸린다.", yearly: { health: 0.2 }, note: "해마다 건강 +" },
+      { at: 10, text: "운동이 몸에 밴 습관이 되었다.", yearly: { health: 0.3 }, note: "해마다 건강 + 더" },
+    ],
+    family: [
+      { at: 3, text: "주말 저녁은 늘 가족과 먹는다.", effects: { bond: 4 } },
+      { at: 5, text: "가족이 가장 먼저 찾는 사람이 되었다.", yearly: { bond: 0.2 }, note: "해마다 관계 +" },
+      { at: 10, text: "집이 가장 편한 곳이 되었다.", yearly: { happiness: 0.3 }, note: "해마다 행복 +" },
+    ],
+    work: [
+      { at: 3, text: "일이 손에 익었다. 연봉이 조금 올랐다.", pay: 0.05, note: "연봉 +5%" },
+      { at: 5, text: "믿고 맡기는 사람이 되었다.", pay: 0.1, rank: 1, note: "연봉 +10%, 한 단계 승진" },
+      { at: 10, text: "업계에서 이름이 알려졌다.", pay: 0.15, sets: ["known"], note: "연봉 +15%, 지원할 때 +6%" },
+    ],
+    hobby: [
+      { at: 3, text: "취미 실력이 눈에 띄게 늘었다.", hobby: 3 },
+      { at: 5, text: "취미가 실력이 되었다. 작은 대회에서 상을 받았다.", hobby: 5, effects: { happiness: 3 } },
+      { at: 10, text: "취미로 돈을 번다.", cost: -300, note: "해마다 300만 원 부수입" },
+    ],
+  };
+  const nextPerk = (s) => (PERKS[s.focus] || []).find((p) => p.at > (s.lastFocus === s.focus ? s.streak || 0 : 0)) || null;
+
+  // 지원(입시·취업)의 합격 확률. 실력이 기준을 넘을수록 높지만 운과 나이, 인맥도 섞입니다.
+  // 실제로 있었던 선택과 창업에는 확률이 없습니다.
+  function odds(s, c) {
+    const life = c.life || {};
+    if (c.real || !(life.major || (life.job && life.job !== "founder"))) return null;
+    const need = (c.need || {}).knowledge || 30, f = s.flags;
+    let p = 0.35 + (s.stats.knowledge - need) / 60;
+    if (f.includes("studious")) p += 0.08;
+    if (f.includes("social")) p += 0.04;
+    if (f.includes("known")) p += 0.06;
+    if (life.major && f.includes("lowered")) p += 0.15;
+    if (s.age > 35) p -= 0.1;
+    return Math.max(0.05, Math.min(0.9, p));
+  }
+  const FAILS = [
+    "서류에서 떨어졌다. 이유는 적혀 있지 않았다.",
+    "최종 면접까지 갔지만 불합격. 내정자가 있었다는 소문이 돌았다.",
+    "합격자 명단에 내 이름은 없었다.",
+    "경쟁률 120 대 1. 이번에도 내가 아니었다.",
+    "점수는 충분했는데 떨어졌다. 세상은 설명해 주지 않았다.",
+  ];
+  const UNI_FAILS = [
+    "원서 여섯 장이 모두 불합격이었다.",
+    "예비 번호는 끝내 불리지 않았다.",
+    "봄이 오고 친구들은 새내기가 되었다. 나는 아니었다.",
+  ];
+
+  const PAUSES = {
+    5: "가장 먼저 떠오르는 장면은 무엇인가요?",
+    15: "그때의 나에게 해 주고 싶은 말이 있나요?",
+    30: "지금도 연락하고 싶은 사람이 있나요?",
+    50: "무엇을 오래 그리워하게 될까요?",
+    70: "다시 걷고 싶은 길이 있나요?",
+  };
+
+  function setFocus(s, focus) {
+    if (!FOCUS[focus]) throw new Error("없는 초점: " + focus);
+    return { ...s, focus };
+  }
+
+  const pauseDue = (s) => (PAUSES[s.age] && !(s.paused || []).includes(s.age) ? PAUSES[s.age] : null);
+
+  function reflect(s, text) {
+    const note = String(text || "").trim();
+    return { ...s, paused: (s.paused || []).concat(s.age), notes: (s.notes || []).concat(note ? { age: s.age, text: note } : []) };
+  }
+
+  function sceneFor(s) {
+    if (s.place) return s.place;
+    if (s.age < 5) return "home";
+    if (s.age < 8) return "yard";
+    if (s.age < 14) return "school";
+    if (s.age < 17) return "middle";
+    if (s.age < 20) {
+      if (s.flags.includes("sw")) return "busan";
+      if (s.flags.includes("academic")) return "highschool";
+      return s.flags.includes("other") ? "workshop" : "middle";
+    }
+    if ((s.life || {}).home === "하동") return "river";
+    return s.age < 65 ? "city" : "river";
+  }
+
+  function createState(name) {
+    return {
+      name: String(name || "").trim().slice(0, 12) || "나", age: 0,
+      stats: { health: 80, happiness: 70, knowledge: 10, bond: 70 },
+      money: 0, life: {}, yearly: {}, seen: {}, pending: null,
+      assets: {}, house: 0, loan: 0, owned: [], spent: {}, pets: [], ills: [], hobby: null,
+      people: { kids: [] }, moments: [], hist: [], focusYears: {},
+      flags: [], done: [], log: [], focus: "play", paused: [], notes: [],
+    };
+  }
+
+  const maxAge = (s) => Math.round(70 + s.stats.health * 0.25);
+  const isOver = (s) => Boolean(s.dead) || s.stats.health <= 0 || s.age >= maxAge(s);
+
+  // 55살부터 해마다 아주 작은 확률로 삶이 끝납니다. 건강이 낮을수록 확률이 커집니다.
+  const risk = (s) => (s.age < 55 ? 0 : 0.002 * Math.pow(1.1, s.age - 55) * (1.8 - s.stats.health / 100));
+
+  const has = (s, f) => s.flags.includes(f);
+  const flagsOk = (s, x) => (x.requires || []).every((f) => has(s, f)) && !(x.excludes || []).some((f) => has(s, f));
+
+  // 선택지의 조건. when이 틀리면 아예 숨기고, need가 모자라면 잠긴 채 보여 줍니다.
+  const shown = (s, c) => flagsOk(s, c) && (!c.when || c.when(s));
+  const value = (s, k) => (k === "money" ? s.money : s.stats[k]);
+  const lacks = (s, c) => Object.entries(c.need || {}).filter(([k, v]) => value(s, k) < v).map(([k, v]) => ({ key: k, min: v }));
+  // lock(s)는 규칙 때문에 막힌 이유를 돌려줍니다 (예: 마이스터고 졸업 후 3년).
+  const blocked = (s, c) => (c.lock ? c.lock(s) || null : null);
+  const available = (s, c) => shown(s, c) && !lacks(s, c).length && !blocked(s, c);
+
+  function eligible(s, e) {
+    if (e.age !== undefined ? e.age !== s.age : (s.age < e.min || s.age > e.max)) return false;
+    // 이어지는 사건(chained)은 고른 선택지로만 오므로 몇 번이든 다시 열립니다.
+    if (!e.chained && (e.repeat ? s.age - (s.seen[e.id] ?? -99) < e.repeat : s.done.includes(e.id))) return false;
+    if (!flagsOk(s, e) || (e.when && !e.when(s))) return false;
+    return e.choices.some((c) => available(s, c));
+  }
+
+  function nextEvent(s, events) {
+    if (isOver(s)) return null;
+    const fixed = events.find((e) => e.age !== undefined && eligible(s, e));
+    if (fixed) return fixed;
+    const pend = s.pending && events.find((e) => e.id === s.pending);
+    return pend && eligible(s, pend) ? pend : null;
+  }
+
+  // rng를 주면 지원은 떨어질 수 있습니다. 주지 않으면 늘 붙습니다(테스트용).
+  function choose(s, event, index, rng) {
+    const raw = event.choices[index];
+    if (!raw) throw new Error("없는 선택지: " + event.id + " #" + index);
+    if (!available(s, raw)) throw new Error("고를 수 없는 선택지: " + event.id + " #" + index);
+    const p = odds(s, raw), failed = Boolean(rng) && p !== null && rng() >= p;
+    const uni = Boolean((raw.life || {}).major);
+    const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
+      text: raw.text, effects: { happiness: -6, knowledge: 1 },
+      result: (uni ? UNI_FAILS : FAILS)[Math.floor(rng() * (uni ? UNI_FAILS : FAILS).length)],
+      sets: uni ? ["failedUni"] : [], clears: uni ? ["lowered"] : [],
+    };
+    const stats = { ...s.stats }, fx = c.effects || {};
+    KEYS.forEach((k) => { stats[k] = clamp(stats[k] + (fx[k] || 0)); });
+    const life = { ...(s.life || {}), ...(c.life || {}) };
+    Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
+    if (c.life && "job" in c.life) {
+      if ((s.life || {}).job) { life.lastTitle = title(s); life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
+      if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
+    }
+    if (c.life && c.life.spouse) life.marriedAt = s.age;
+    if (c.widow) life.widowed = s.age;
+    const yearly = { ...(s.yearly || {}) };
+    Object.entries(c.yearly || {}).forEach(([k, v]) => { yearly[k] = (yearly[k] || 0) + v; });
+    const flags = s.flags.concat(c.sets || []).filter((f) => !(c.clears || []).includes(f));
+    // 사람, 반려동물, 취미, 병
+    const people = { kids: [], ...(s.people || {}) };
+    if (c.life && c.life.partner) people.partner = Life.meet(s);
+    if (c.life && c.life.spouse) people.spouse = Life.marry({ ...s, people });
+    if (c.life && (c.life.partner === null || c.life.spouse)) people.partner = null;
+    if (c.life && c.life.spouse === null && people.spouse) { people.ex = people.spouse; people.spouse = null; }
+    for (let i = 0; i < ((c.add || {}).kids || 0); i++) people.kids = people.kids.concat(Life.baby({ ...s, people }));
+    // 같은 이름이 이미 있으면 "2세"를 붙입니다.
+    const petName = c.pet && (s.pets || []).some((p) => p.name === c.pet.name) ? `${c.pet.name} 2세` : c.pet && c.pet.name;
+    const pets = c.pet ? (s.pets || []).concat({ ...c.pet, name: petName, since: s.age }) : s.pets || [];
+    const hobby = c.hobby ? { name: c.hobby, lv: s.hobby && s.hobby.name === c.hobby ? s.hobby.lv + 2 : 1 } : s.hobby || null;
+    let ills = s.ills || [];
+    if (c.ill && !ills.includes(c.ill)) ills = ills.concat(c.ill);
+    if (c.cure) ills = ills.slice(1);
+    let next = { ...s, stats, life, yearly, flags, people, pets, hobby, ills, money: Math.round(s.money + (fx.money || 0)) };
+    if (c.buy && !Life.buyBlock(next, c.buy)) next = Life.buy(next, c.buy);
+    // 집을 팔면 집값에서 남은 대출을 뺀 돈이 들어옵니다.
+    if (c.sell && next.house) next = { ...next, money: next.money + next.house - (next.loan || 0), house: 0, loan: 0, owned: (next.owned || []).filter((k) => k !== "house"), life: { ...next.life, owner: false } };
+    if (c.houseUp && next.house) next = { ...next, house: Math.round(next.house * (1 + c.houseUp)) };
+    // invest: { 종류: 비율 } 양수는 현금의 그 비율만큼 사고, 음수는 가진 것의 그 비율만큼 팝니다.
+    Object.entries(c.invest || {}).forEach(([kind, r]) => {
+      const amount = r > 0 ? Math.floor(next.money * r) : Math.ceil(((next.assets || {})[kind] || 0) * r);
+      if (amount && !Life.investBlock({ ...next, age: Math.max(next.age, 19) }, kind, amount)) next = Life.invest({ ...next, age: Math.max(next.age, 19) }, kind, amount);
+      next = { ...next, age: s.age };
+    });
+    // 몇 해를 건너뛰면 그 해들도 인생 지도에 남깁니다.
+    const to = c.jumpTo > s.age ? c.jumpTo : s.age + (c.skip || 0);
+    const hist = (next.hist || []).slice();
+    for (let a = s.age; a < to; a++) if (!hist.some((h) => h.age === a)) hist.push({ age: a, ...Object.fromEntries(KEYS.map((k) => [k, Math.round(next.stats[k])])), focus: s.focus });
+    return {
+      ...next,
+      hist,
+      age: to,
+      done: s.done.concat(event.id),
+      seen: { ...(s.seen || {}), [event.id]: s.age },
+      pending: c.then || (s.pending === event.id ? null : s.pending),
+      dead: s.dead || Boolean(c.ends),
+      cause: c.ends || s.cause,
+      log: s.log.concat({ id: event.id, age: s.age, place: event.place || sceneFor(next), text: event.text, choice: c.text, result: c.result, failed, whatIf: Boolean(event.whatIf) || (Boolean(event.real) && !c.real) }),
+    };
+  }
+
+  function applyPerk(s, perk) {
+    const life = { ...(s.life || {}) }, yearly = { ...(s.yearly || {}) };
+    if (perk.pay && life.pay) life.pay = Math.round(life.pay * (1 + perk.pay));
+    if (perk.rank && life.job) life.rank = (life.rank || 0) + perk.rank;
+    if (perk.cost) life.cost = (life.cost || 0) + perk.cost;
+    Object.entries(perk.yearly || {}).forEach(([k, v]) => { yearly[k] = (yearly[k] || 0) + v; });
+    return {
+      ...s, life, yearly,
+      stats: Life.bump(s.stats, perk.effects),
+      flags: s.flags.concat((perk.sets || []).filter((x) => !s.flags.includes(x))),
+      hobby: perk.hobby && s.hobby ? { ...s.hobby, lv: Math.min(99, s.hobby.lv + perk.hobby) } : s.hobby,
+      moments: (s.moments || []).concat({ age: s.age, text: perk.text, good: true, perk: true }),
+    };
+  }
+
+  const title = (s) => {
+    const l = s.life || {};
+    if (!l.job) return null;
+    const ranks = l.ranks || [l.job];
+    return ranks[Math.min(l.rank || 0, ranks.length - 1)];
+  };
+
+  // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
+  function advance(s, rng, events, moments) {
+    if (isOver(s)) return s;
+    const age = s.age + 1;
+    const hist = (s.hist || []).concat({ age: s.age, ...Object.fromEntries(KEYS.map((k) => [k, Math.round(s.stats[k])])), focus: s.focus });
+    const focusYears = { ...(s.focusYears || {}) };
+    if (s.age >= 20) focusYears[s.focus] = (focusYears[s.focus] || 0) + 1;
+    // 지금의 삶이 끄는 쪽으로 움직이고, 초점과 습관이 더해지고, 작은 일들이 일어납니다.
+    let stats = Life.drift(s, s.stats, rng);
+    if (age > 50) stats.health = clamp(stats.health - (age > 70 ? 1 : 0.5));
+    const f = FOCUS[s.focus] || { effects: {} };
+    // 같은 초점을 이어 갈수록 효과가 커집니다 (해마다 8%씩, 열 해까지).
+    const on = age >= 6 && age >= (f.from || 0);
+    const streak = on ? (s.lastFocus === s.focus ? (s.streak || 0) + 1 : 1) : 0;
+    const gain = 1 + 0.08 * Math.min(Math.max(streak - 1, 0), 10);
+    const boost = {};
+    if (on) Object.entries(f.effects).forEach(([k, v]) => { boost[k] = v > 0 ? v * gain : v; });
+    Object.entries(s.yearly || {}).forEach(([k, v]) => { boost[k] = (boost[k] || 0) + v; });
+    KEYS.forEach((k) => { if (boost[k]) stats[k] = clamp(stats[k] + boost[k]); });
+    const small = Life.moments({ ...s, age }, moments, rng);
+    small.forEach((m) => { stats = Life.bump(stats, m.effects); });
+    const life = s.life || {};
+    const yearMoney = Life.yearMoney(s, rng);
+    const income = (life.pay || 0) * SAVE_RATE + (boost.money || 0) - (life.cost || 0);
+    // 반려동물은 열네 해쯤 함께합니다.
+    const pets = (s.pets || []).map((p) => (!p.gone && age - p.since >= 14 ? { ...p, gone: age } : p));
+    const farewells = pets.filter((p, i) => p.gone === age && !(s.pets[i] || {}).gone).map((p) => ({ age, text: `${p.name}(${p.kind})가 무지개다리를 건넜다.`, good: false }));
+    // 취미에 초점을 두면 해마다 2씩, 아니면 두 해에 1씩 늘고 99에서 멈춥니다.
+    const hobby = s.hobby ? { ...s.hobby, lv: Math.min(99, s.hobby.lv + (s.focus === "hobby" ? 2 : age % 2)) } : null;
+    let next = {
+      ...s, age, stats, pending: null, hist, focusYears, pets, hobby,
+      money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
+      moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
+    };
+    next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
+    const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
+    if (perk) next = applyPerk(next, perk);
+    if (rng && rng() < risk(next)) return { ...next, dead: true };
+    if (rng && events) {
+      // 정해진 추억이 있는 해에도 무작위 사건이 하나 더 올 수 있습니다.
+      const pool = events.filter((e) => e.age === undefined && !e.chained && eligible(next, e));
+      const fixed = events.some((e) => e.age === age && eligible(next, e));
+      const chance = (age < 6 ? 0.3 : age < 13 ? 0.5 : 0.65) * (fixed ? 0.5 : 1);
+      if (pool.length && rng() < chance) {
+        const w = (e) => (typeof e.weight === "function" ? e.weight(next) : e.weight || 1);
+        let r = rng() * pool.reduce((t, e) => t + w(e), 0);
+        const pick = pool.find((e) => (r -= w(e)) < 0) || pool[pool.length - 1];
+        next = { ...next, pending: pick.id };
+      }
+    }
+    return next;
+  }
+
+  // 삶이 끝난 이유. 우연한 죽음은 나이에 따라 정해진 목록에서 고릅니다.
+  const CAUSES = ["심장 질환", "폐렴", "뇌졸중", "암", "사고"];
+  function causeOf(s) {
+    if (s.cause) return s.cause;
+    if (s.stats.health <= 0) return "오랜 병";
+    if (s.dead) return CAUSES[s.age % CAUSES.length];
+    return "노환";
+  }
+
+  const josa = (word, a, b) => {
+    const code = word.charCodeAt(word.length - 1) - 0xac00;
+    return word + (code >= 0 && code <= 11171 && code % 28 ? a : b);
+  };
+
+  const wealth = Life.wealth;
+
+
+  // 끝에 남는 한 사람의 이야기 ("80억 분의 1"의 부고처럼).
+  function story(s, birthPlace) {
+    const l = s.life || {}, out = [`${birthPlace}에서 태어났습니다.`];
+    if (has(s, "sw")) out.push("부산의 소프트웨어 고등학교를 다녔습니다.");
+    if (has(s, "academic")) out.push("인문계 고등학교를 다녔습니다.");
+    if (has(s, "other")) out.push("특성화 고등학교를 다녔습니다.");
+    if (l.major) out.push(`대학에서 ${josa(l.major, "을", "를")} 공부했습니다.`);
+    if (has(s, "served")) out.push("군 복무를 마쳤습니다.");
+    const years = (l.worked || 0) + (l.job ? s.age - (l.since || s.age) : 0);
+    if (l.job) out.push(`${years}년을 일했고, 마지막엔 ${josa(title(s), "이었습니다.", "였습니다.")}`);
+    else if (l.lastTitle) out.push(`${years}년을 일했고, ${josa(l.lastTitle, "으로", "로")} 일하다 은퇴했습니다.`);
+    if (l.abroad) out.push(`${l.abroad}에서 살았습니다.`);
+    const sp = (s.people || {}).spouse, who = sp ? `배우자 ${sp.name}` : "배우자";
+    if (l.spouse) out.push(l.widowed ? `${josa(who, "과", "와")} ${l.widowed - l.marriedAt}년을 함께하다 먼저 떠나보냈습니다.` : `${josa(who, "과", "와")} ${s.age - l.marriedAt}년을 함께 살았습니다.`);
+    else if (l.divorced) out.push("결혼했다가 헤어졌습니다.");
+    if (l.kids) out.push(`아이 ${l.kids}명을 키웠습니다.`);
+    if (l.grandkids) out.push(`손주 ${l.grandkids}명을 보았습니다.`);
+    if (s.hobby && s.hobby.lv >= 10) out.push(`${s.hobby.name}에 오래 마음을 쏟았습니다.`);
+    if (has(s, "caregiver")) out.push("나이 드신 부모님을 곁에서 돌봤습니다.");
+    if (has(s, "scholarship")) out.push("고향에 장학금을 만들었습니다.");
+    if (has(s, "maker")) out.push("추억을 게임으로 만들었습니다.");
+    out.push(`남긴 재산 ${wealth(Life.netWorth(s))}.`);
+    out.push(`${s.age}세에 ${josa(causeOf(s), "으로", "로")} 세상을 떠났습니다.`);
+    return out;
+  }
+
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, causeOf, wealth, story };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.Engine = api;
+})(this);

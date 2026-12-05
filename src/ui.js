@@ -1,0 +1,434 @@
+(function () {
+  const E = Engine, L = Life, M = Memories, P = M.profile, KEY = "mylife.save.v10";
+  const NAMES = { health: "건강", happiness: "행복", knowledge: "지식", bond: "관계", money: "재산" };
+  const WHERE = { home: "하동 집", yard: "하동 마당", school: "초등학교", middle: "중학교", busan: "부산", highschool: "인문계 고등학교", workshop: "특성화 고등학교", city: "도시", river: "하동 강가" };
+  const SCREENS = ["title", "birth", "game", "pause", "end"];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+  let state, result = null, speed = 0, auto = false, timer = null, screen = "title", tick = 0, shopOpen = false;
+
+  const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id; }); };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
+  const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+  const button = (text, onClick, cls) => { const b = el("button", text, cls); b.onclick = onClick; return b; };
+
+  const familyNow = (age) => P.family.filter((name) => name !== "여동생" || age >= 3);
+
+  const photo = (canvas, place, age, t = 0, moment) => Scene.draw(canvas, {
+    place, age, tick: t, moment,
+    family: place === "home" ? familyNow(age).length : 0,
+    friends: place === "middle" ? 4 : 0,
+  });
+
+  function paint() {
+    if (screen === "title") return Scene.portrait($("coverFace"), 17);
+    if (screen === "birth") { Scene.portrait($("birthFace"), 0); return photo($("birthPhoto"), "home", 0, tick, "birth"); }
+    if (screen !== "game" && screen !== "end") return;
+    Scene.badge($(screen === "game" ? "avatar" : "endFace"), state.age);
+    // 지금 보고 있는 추억(선택 전 사건 또는 방금의 결과)의 장면을 그립니다.
+    const now = screen === "game" ? (result || E.nextEvent(state, M.events)) : null;
+    photo($(screen === "game" ? "scene" : "endScene"), result ? result.place : E.sceneFor(state), state.age, tick, now ? now.id : undefined);
+  }
+
+  const info = (list, rows) => list.replaceChildren(...rows.map(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); return d; }));
+
+  function statList(list) {
+    list.replaceChildren(...E.KEYS.map((k) => {
+      const n = Math.round(state.stats[k]), li = el("li"), bar = el("span", undefined, "bar"), fill = el("i");
+      fill.style.width = n + "%"; bar.append(fill);
+      li.className = k;
+      li.append(el("span", NAMES[k]), bar, el("span", String(n)));
+      return li;
+    }));
+  }
+
+  // 해마다 한 줄. 추억이 없는 해에는 평범한 문장이 남습니다.
+  function renderYears() {
+    const rows = [];
+    for (let age = state.age; age >= 0; age--) {
+      const here = state.log.filter((l) => l.age === age), small = (state.moments || []).filter((m) => m.age === age);
+      const forgotten = age > 0 && age < 5 && !here.length && !small.length;
+      if (forgotten) continue;
+      const li = el("li"), body = el("div");
+      (here.length ? here.map((l) => l.result) : small.length ? [] : [age === state.age && E.nextEvent(state, M.events) ? "…" : M.daily[age % M.daily.length]]).forEach((t) => body.append(el("p", t)));
+      small.forEach((m) => body.append(el("p", `${m.good ? "+" : "−"} ${m.text}`, m.good ? "mo up" : "mo down")));
+      li.append(el("time", `${age}살`), body); rows.push(li);
+    }
+    $("years").replaceChildren(...rows);
+  }
+
+  function renderSide() {
+    renderYears();
+    $("auto").setAttribute("aria-pressed", String(auto));
+    statList($("stats"));
+    fillCard($("idCard"));
+    renderMoney();
+    renderFamily();
+    renderGrid($("lifeGrid"));
+    renderFocusNow();
+    $("focus").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.focus === state.focus)));
+    document.querySelectorAll("[data-speed]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.speed === speed)));
+  }
+
+  // ── 초점 ── 몇 해째인지, 효과가 얼마나 커졌는지, 다음에 무엇이 열리는지.
+  function renderFocusNow() {
+    const f = E.FOCUS[state.focus], years = state.lastFocus === state.focus ? state.streak || 0 : 0;
+    const box = $("focusNow"), next = E.nextPerk(state), got = (E.PERKS[state.focus] || []).filter((p) => p.at <= years);
+    const head = el("p", undefined, "fnhead");
+    head.append(el("b", years ? `${f.label} ${years}년째` : `${f.label}, 올해부터`), el("span", ` · ${f.hint}${years > 1 ? ` · 효과 +${Math.min(years - 1, 10) * 8}%` : ""}`));
+    const steps = el("ol", undefined, "perks");
+    (E.PERKS[state.focus] || []).forEach((p) => {
+      const li = el("li", undefined, p.at <= years ? "got" : p === next ? "next" : "");
+      li.append(el("b", `${p.at}년`), el("span", p.note || p.text));
+      steps.append(li);
+    });
+    const tip = state.age < 6 ? "여섯 살부터 초점이 삶에 쌓입니다." : f.from && state.age < f.from ? `${f.from}살부터 효과가 납니다.` : next ? `${next.at - years}년 더 이어 가면: ${next.text}` : `${got.length}가지를 모두 얻었습니다.`;
+    box.replaceChildren(head, steps, el("p", tip, "hint"));
+  }
+
+  // ── 돈 ──
+  function renderMoney() {
+    const inv = L.invested(state), l = state.life || {};
+    const rows = [["순자산", L.wealth(L.netWorth(state))], ["모은 돈", L.wealth(state.money)]];
+    if (inv) rows.push(["투자", L.wealth(inv)]);
+    if (state.house) rows.push(["집", L.wealth(state.house)]);
+    if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
+    rows.push(["연 소득", l.pay ? L.wealth(l.pay) : "없음"]);
+    info($("moneyInfo"), rows);
+  }
+
+  const fxTags = (fx) => Object.entries(fx || {}).filter(([k]) => NAMES[k]).map(([k, v]) => el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`));
+
+  function shopRow(title, note, tags, buttons) {
+    const row = el("div", undefined, "row"), body = el("div");
+    body.append(el("strong", title));
+    if (note) body.append(el("small", note));
+    if (tags.length) { const t = el("span", undefined, "tags"); t.append(...tags); body.append(t); }
+    const acts = el("div", undefined, "acts"); acts.append(...buttons);
+    row.append(body, acts); return row;
+  }
+  const act = (text, why, run) => { const b = button(why ? why : text, () => { state = run(state); save(); renderShop(); renderSide(); }, why ? "mini" : "mini on"); b.disabled = Boolean(why); return b; };
+
+  function renderShop() {
+    $("shopCash").textContent = L.wealth(state.money);
+    $("shopSpend").replaceChildren(...Object.entries(L.SPEND).map(([k, x]) =>
+      shopRow(x.label, L.wealth(x.cost), fxTags(x.fx), [act("쓰기", L.spendBlock(state, k), (s) => L.spend(s, k))])));
+    $("shopGoods").replaceChildren(...Object.entries(L.GOODS).map(([k, x]) => {
+      const house = k === "house", price = house ? L.housePrice(state) : x.cost;
+      const note = house ? `${L.wealth(price)} · 계약금 ${L.wealth(Math.round(price * L.DOWN))}, 나머지는 대출` : L.wealth(price) + (x.upkeep ? ` · 해마다 유지비 ${L.wealth(x.upkeep)}` : "");
+      return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))]);
+    }));
+    $("shopInvest").replaceChildren(...Object.entries(L.ASSETS).map(([k, x]) => {
+      const have = (state.assets || {})[k] || 0, r = (state.lastReturn || {})[k];
+      const note = `${x.note} · 가진 것 ${L.wealth(have)}${r !== undefined ? ` · 지난해 ${r >= 0 ? "+" : ""}${Math.round(r * 100)}%` : ""}`;
+      const tooYoung = state.age < x.from ? `${x.from}살부터` : null;
+      return shopRow(x.label, note, [], tooYoung ? [act("", tooYoung, (s) => s)] : [
+        act("+100만", L.investBlock(state, k, 100), (s) => L.invest(s, k, 100)),
+        act("+1000만", L.investBlock(state, k, 1000), (s) => L.invest(s, k, 1000)),
+        act("모두 팔기", have > 0 ? null : "판 것이 없음", (s) => L.invest(s, k, -have)),
+      ]);
+    }));
+  }
+  function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }
+  function closeShop() { shopOpen = false; $("shop").hidden = true; render(); }
+
+  // ── 가족과 삶 ── 개인정보라 실제 가족의 나이는 적지 않습니다.
+  const STRIKE = Symbol("gone");
+  function familyRows() {
+    const a = state.age, b = state.stats.bond, l = state.life || {}, pp = state.people || {}, rows = [];
+    const near = (shift) => L.closeness(b + shift);
+    ["아빠", "엄마"].forEach((who) => rows.push(a < 62 ? [who, near(who === "엄마" ? 5 : 0)] : [who, "먼저 떠나심", STRIKE]));
+    rows.push(["누나", near(-5)]);
+    if (a >= 3) rows.push(["여동생", near(3)]);
+    if (pp.partner && !l.spouse) rows.push(["연인", pp.partner.name]);
+    if (pp.spouse) {
+      const o = pp.spouse.offset, gap = o > 0 ? `${o}살 위` : o < 0 ? `${-o}살 아래` : "동갑";
+      rows.push(l.widowed ? ["배우자", `${pp.spouse.name} · 먼저 떠남`, STRIKE] : ["배우자", `${pp.spouse.name} · ${gap} · ${pp.spouse.job} · ${near(8)}`]);
+    }
+    let grand = 0;
+    (pp.kids || []).forEach((k) => { const n = L.kidNow(k, a); grand += n.kids; rows.push([k.gender, `${n.text} · ${near(n.age > 24 ? -6 : 6)}`]); });
+    if (grand) rows.push(["손주", `${grand}명`]);
+    if (a >= 14) rows.push(["친구", `킁킁이 · 왕코 · 토끼 · 초콜릿 · ${near(a > 35 ? -15 : 0)}`]);
+    (state.pets || []).forEach((p) => rows.push(p.gone ? ["반려동물", `${p.name} (${p.kind})`, STRIKE] : ["반려동물", `${p.name} (${p.kind}) · ${a - p.since}살`]));
+    if (state.hobby) rows.push(["취미", `${state.hobby.name} Lv.${state.hobby.lv}`]);
+    const owned = (state.owned || []).map((k) => L.GOODS[k].label);
+    rows.push(["가진 것", owned.join(" · ") || "아직 없음"]);
+    rows.push(["질환", (state.ills || []).join(" · ") || "없음"]);
+    return rows;
+  }
+  function renderFamily() {
+    $("familyLife").replaceChildren(...familyRows().map(([k, v, gone]) => { const d = el("div", undefined, gone ? "gone" : ""); d.append(el("dt", k), el("dd", v)); return d; }));
+  }
+
+  // 인생 지도: 한 칸이 한 해. 진할수록 행복했던 해.
+  function renderGrid(box) {
+    const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [];
+    box.replaceChildren(...Array.from({ length: max + 1 }, (_, age) => {
+      const h = hist.find((x) => x.age === age), c = el("i");
+      if (h) { c.style.setProperty("--a", (0.15 + (h.happiness / 100) * 0.85).toFixed(2)); c.title = `${age}살 · 행복 ${h.happiness}`; }
+      else if (screen === "end" && age === state.age) c.style.setProperty("--a", (0.15 + (state.stats.happiness / 100) * 0.85).toFixed(2));
+      else c.className = age === state.age ? "now" : "later";
+      return c;
+    }));
+  }
+
+  // 시간은 저절로 흐르고, 결정 앞에서는 멈춰 기다립니다.
+  function schedule(kind) {
+    clearTimeout(timer);
+    if (!speed || screen !== "game" || shopOpen) return;
+    if (kind === "idle") timer = setTimeout(nextYear, 5000 / speed);
+    else if (kind === "result") timer = setTimeout(() => { result = null; render(); }, 5000 / speed);
+    else if (kind === "choice" && auto) timer = setTimeout(() => {
+      const event = E.nextEvent(state, M.events);
+      const open = event.choices.map((c, i) => i).filter((i) => E.available(state, event.choices[i]));
+      decide(event, open[Math.floor(Math.random() * open.length)]);
+    }, 5000 / speed);
+  }
+
+  function decide(event, i) { state = E.choose(state, event, i, Math.random); result = state.log[state.log.length - 1]; save(); render(); }
+
+  function nextYear() { state = E.advance(state, Math.random, M.events, M.moments); result = null; save(); render(); }
+
+  function render() {
+    clearTimeout(timer);
+    const event = result ? null : E.nextEvent(state, M.events);
+    if (!result && !event) {
+      if (E.isOver(state)) return renderEnd();
+      if (E.pauseDue(state)) return renderPause();
+    }
+    show("game");
+    $("age").textContent = `${state.age}살`;
+    $("year").textContent = `${state.name} / ${state.age > P.currentAge ? "아직 오지 않은 시간" : "지나온 시간"}`;
+    $("where").textContent = WHERE[result ? result.place : E.sceneFor(state)];
+    $("progress").style.width = `${Math.min(100, (state.age / E.maxAge(state)) * 100)}%`;
+    $("mark").textContent = "";
+    $("modal").hidden = !event;
+    $("choices").replaceChildren();
+    const next = button("✦ 다음 해 ✦", nextYear, "pill");
+    let kind = "idle";
+    if (result) {
+      $("text").textContent = result.result;
+      if (result.failed) $("mark").textContent = "불합격";
+      else if (state.age <= P.currentAge) $("mark").textContent = result.whatIf ? "만약에: 실제와 다른 길" : "실제의 기억";
+      const more = E.nextEvent(state, M.events) || E.isOver(state) || E.pauseDue(state);
+      $("actions").replaceChildren(more ? button("계속", () => { result = null; render(); }, "pill") : next);
+      kind = more ? "result" : "idle";
+    } else if (event) {
+      $("text").textContent = event.text;
+      $("actions").replaceChildren();
+      $("decisionAge").textContent = `${state.age}살`;
+      $("decisionText").textContent = event.text;
+      // 시뮬레이션으로 구한, 이 일을 겪는 삶의 비율. 누구나 겪는 일은 적지 않습니다.
+      const rare = (window.Stats || {})[event.id];
+      $("rarity").hidden = rare === undefined || rare >= 95 || event.chained;
+      $("rarity").textContent = rare < 1 ? "100명 가운데 1명도 겪지 않는 일" : `이 일을 겪는 삶 ${Math.round(rare)}%`;
+      // 조건이 맞지 않는 선택지는 숨기고, 수치가 모자란 선택지는 잠근 채 보여 줍니다.
+      let n = 0;
+      $("choices").replaceChildren(...event.choices.map((c, i) => [c, i]).filter(([c]) => E.shown(state, c)).map(([c, i]) => {
+        const lack = E.lacks(state, c), rule = E.blocked(state, c), b = button("", () => decide(event, i), "choice"), body = el("span");
+        const small = el("small");
+        if (rule || lack.length) small.textContent = "🔒 " + (rule || lack.map((l) => `${NAMES[l.key]} ${l.key === "money" ? E.wealth(l.min) : l.min} 필요`).join(", "));
+        else {
+          const fx = Object.entries(c.effects || {}).filter(([, v]) => v);
+          if (!fx.length) small.textContent = c.then ? "더 골라 보기 ›" : "시간이 흐른다";
+          fx.forEach(([k, v]) => small.append(el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`)));
+          const p = E.odds(state, c);
+          if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
+        }
+        body.append(el("strong", c.text), small);
+        b.disabled = Boolean(rule) || lack.length > 0;
+        b.append(el("em", String(++n)), body);
+        return b;
+      }));
+      kind = "choice";
+    } else {
+      $("text").textContent = M.daily[state.age % M.daily.length];
+      $("actions").replaceChildren(next);
+    }
+    renderSide(); paint(); schedule(kind);
+    if (event) $("choices").querySelector("button:not(:disabled)").focus({ preventScroll: true });
+  }
+
+  function renderPause() {
+    show("pause");
+    $("pauseAge").textContent = `${state.age}살, 잠시 멈춤`;
+    $("question").textContent = E.pauseDue(state);
+    $("note").value = "";
+  }
+
+  // 신원 기록 카드. 개인정보라 출생연도와 가족 나이는 적지 않습니다.
+  const TEMPER = { health: "활동적임", happiness: "낙천적임", knowledge: "호기심이 많음", bond: "사람을 좋아함" };
+  const TALENT = { coder: "코딩", athlete: "운동", music: "음악", gamer: "게임", fixer: "기계 만지기", leader: "이끄는 힘", license: "손재주", award: "대회", maker: "추억 만들기" };
+  const HS = { sw: "소프트웨어 고등학교", academic: "인문계 고등학교", other: "특성화 고등학교" };
+
+  function idRows() {
+    const l = state.life || {}, a = state.age, f = state.flags;
+    const live = l.home === "해외" ? l.abroad : l.home || (a >= 17 && a < 20 && f.includes("sw") ? "부산" : "경상남도 하동");
+    const hs = Object.keys(HS).find((k) => f.includes(k));
+    let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : HS[hs];
+    if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
+    const job = E.title(state) || (l.lastTitle ? `${l.lastTitle} · 은퇴` : l.student || a < 20 ? "학생" : a >= 65 ? "은퇴" : "일을 찾는 중");
+    const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : l.partner ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
+    const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
+    const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
+    return [["출생", "경상남도 하동"], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
+  }
+
+  // 한글 이름을 로마자로 (국어의 로마자 표기법을 단순하게 따릅니다).
+  const R1 = "g kk n d tt r m b pp s ss _ j jj ch k t p h".split(" "), R2 = "a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i".split(" ");
+  const R3 = ", k, k, k, n, n, n, t, l, k, m, l, l, l, p, l, m, p, p, t, t, ng, t, t, k, t, p, t".split(", ");
+  const roman = (t) => [...t].map((ch) => {
+    const n = ch.charCodeAt(0) - 0xac00;
+    if (n < 0 || n > 11171) return /[a-z]/i.test(ch) ? ch : "";
+    return R1[Math.floor(n / 588)].replace("_", "") + R2[Math.floor((n % 588) / 28)] + R3[n % 28];
+  }).join("").toUpperCase() || "NA";
+  const line = (t) => (t + "<".repeat(30)).slice(0, 30);
+
+  function fillCard(root) {
+    root.querySelector(".idName").textContent = state.name;
+    const age = root.querySelector(".idAge"); if (age) age.textContent = `${state.age}살`;
+    info(root.querySelector(".idRows"), idRows());
+    const job = (state.life || {}).job || "none";
+    root.querySelector(".mrz").textContent = `${line(`I<KOR${roman(state.name)}`)}\n${line(`HADONG<${String(state.age).padStart(3, "0")}<${job.toUpperCase()}`)}`;
+  }
+
+  const summaryText = () => `하동에서 시작한 삶. 선택 ${state.log.length}번 가운데 "만약에"는 ${state.log.filter((l) => l.whatIf).length}번.`;
+
+  // ── 사망 기록 ── 네 갈래(몸·마음·배움·곁)의 평균으로 이 삶의 빛깔을 정합니다.
+  const AXES = [
+    { key: "health", label: "몸", name: "녹차밭빛", rgb: [76, 160, 92] },
+    { key: "happiness", label: "마음", name: "벚꽃길빛", rgb: [236, 128, 160] },
+    { key: "knowledge", label: "배움", name: "섬진강빛", rgb: [70, 130, 210] },
+    { key: "bond", label: "곁", name: "노을빛", rgb: [240, 150, 60] },
+  ];
+  function lifeColor() {
+    const hist = (state.hist || []).length ? state.hist : [state.stats];
+    const avg = AXES.map((x) => hist.reduce((t, h) => t + (h[x.key] || 0), 0) / hist.length);
+    const order = avg.map((v, i) => i).sort((p, q) => avg[q] - avg[p]);
+    const tone = (i) => `rgb(${AXES[i].rgb.join(",")})`;
+    const close = avg[order[0]] - avg[order[1]] < 4;
+    const name = close ? `${AXES[order[0]].name.replace("빛", "")}과 ${AXES[order[1]].name}` : AXES[order[0]].name;
+    return { avg, rgb: `linear-gradient(135deg, ${tone(order[0])} 35%, ${tone(order[1])})`, name };
+  }
+
+  const FOCUS_WORD = { play: "놀이", study: "공부", move: "운동", family: "가족", work: "일", hobby: "취미" };
+  function endFacts() {
+    const id = Object.fromEntries(idRows()), l = state.life || {}, pp = state.people || {}, kids = pp.kids || [];
+    const best = (state.hist || []).slice().sort((p, q) => q.happiness - p.happiness)[0];
+    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, l.home, l.abroad].filter((x) => x && x !== "하동" && x !== "해외"))];
+    const grand = kids.reduce((t, k) => t + L.kidNow(k, state.age).kids, 0);
+    const spouse = pp.spouse && !l.widowed ? pp.spouse.name : null;
+    const farewell = spouse ? `${spouse}${kids.length ? `, 자녀 ${kids.length}명` : ""}` : kids.length ? `자녀 ${kids.length}명` : "누나와 여동생, 오랜 친구들";
+    return [
+      ["최종 학력", id["학력"]], ["마지막 일", id["직업"]],
+      ["함께한 사람", pp.spouse ? `${pp.spouse.name} (${pp.spouse.job})` : pp.ex ? `${pp.ex.name}, 그 뒤로는 혼자` : "혼자, 대신 가족과 친구들"],
+      ["자녀", kids.length ? `${kids.map((k) => k.name).join(", ")}${grand ? ` · 손주 ${grand}명` : ""}` : "없음"],
+      ["마지막 길 배웅한 사람", farewell],
+      ["가장 행복했던 해", best ? `${best.age}살 (행복 ${best.happiness})` : "-"],
+      ["살았던 곳", places.join(" → ")],
+      ["취미", state.hobby ? `${state.hobby.name} Lv.${state.hobby.lv}` : "따로 없음"],
+      ["남긴 재산", L.wealth(L.netWorth(state))],
+    ];
+  }
+
+  function renderEnd() {
+    show("end");
+    const col = lifeColor(), cause = E.causeOf(state), gap = state.age - 80;
+    $("recNo").textContent = `No. ${String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e6)).padStart(6, "0")}`;
+    $("endTitle").textContent = state.name;
+    const l = state.life || {};
+    $("recMeta").textContent = `향년 ${state.age}세 · ${l.home === "해외" ? l.abroad : l.home || "경상남도 하동"}`;
+    $("recColor").textContent = col.name; $("recColor").style.setProperty("--c", col.rgb);
+    $("summary").replaceChildren(...E.story(state, P.birthPlace).map((t) => el("p", t)));
+    $("recCause").textContent = `사인: ${cause}`;
+    $("recCauseNote").textContent = gap === 0 ? "한국 남성 기대수명(약 80세)만큼 살았습니다." : `한국 남성 기대수명(약 80세)보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"} ${gap > 0 ? "살았습니다." : "떠났습니다."}`;
+    $("recFacts").replaceChildren(...endFacts().map(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); return d; }));
+    const fy = Object.entries(state.focusYears || {}).sort((p, q) => q[1] - p[1]);
+    $("recTime").textContent = fy.map(([k, n]) => `${FOCUS_WORD[k] || k} ${n}년`).join(" · ") || "-";
+    $("recSwatch").style.setProperty("--c", col.rgb);
+    $("recColorName").textContent = col.name;
+    $("recAxes").replaceChildren(...AXES.map((x, i) => {
+      const r = el("div", undefined, "axis"), bar = el("span", undefined, "bar"), f = el("i");
+      f.style.width = Math.round(col.avg[i]) + "%"; f.style.background = `rgb(${x.rgb.join(",")})`; bar.append(f);
+      r.append(el("span", x.label), bar, el("span", String(Math.round(col.avg[i])))); return r;
+    }));
+    renderGrid($("endGrid"));
+    fillCard($("endCard"));
+    statList($("endStats"));
+    $("last").value = state.last || "";
+    $("notesBox").hidden = !(state.notes || []).length;
+    $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
+    paint();
+  }
+
+  function saveCard() {
+    const c = document.createElement("canvas"); c.width = 960; c.height = 1200;
+    const x = c.getContext("2d"); x.fillStyle = "#faf9f5"; x.fillRect(0, 0, 960, 1200);
+    x.drawImage($("endScene"), 40, 40, 880, 344);
+    x.imageSmoothingEnabled = false;
+    x.drawImage($("endFace"), 760, 880, 144, 156);
+    x.fillStyle = "#111111"; x.font = '800 56px "Pretendard Variable", Pretendard, sans-serif';
+    x.fillText(`${state.name}, 향년 ${state.age}세`, 60, 500);
+    x.font = '30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(summaryText(), 60, 570);
+    E.KEYS.forEach((k, i) => x.fillText(`${NAMES[k]} ${Math.round(state.stats[k])}`, 60 + i * 215, 680));
+    if (state.last) x.fillText(`“${state.last}”`, 60, 860);
+    x.fillText("눈은 바깥을 향하도록 빚어졌기에,", 60, 1040);
+    x.fillText("우리는 언제나 스스로에게 맹인이다.", 60, 1090);
+    // claude.ai 아티팩트에서는 downloads 기능으로, 파일로 열었을 때는 일반 다운로드로 저장합니다.
+    c.toBlob(async (blob) => {
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) {
+        try { await dl.save({ filename: "my-life.png", data: blob }); }
+        catch (e) { if (e && e.code !== "declined") $("saveCard").textContent = "여기서는 저장할 수 없어요"; }
+        return;
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-life.png"; a.click();
+    }, "image/png");
+  }
+
+  const nameCover = (name) => { $("coverTitle").textContent = `${name}의 추억 앨범`; document.title = `${name}의 추억 앨범`; };
+
+  function born(name) {
+    state = E.createState(name); result = null; speed = 0; nameCover(state.name); save();
+    $("birthName").textContent = state.name;
+    $("birthLine").textContent = `${P.birthPlace}에서 태어났습니다. 곁에는 ${familyNow(0).join(", ")}가 있습니다.`;
+    show("birth"); paint();
+  }
+
+  $("nameForm").onsubmit = (e) => { e.preventDefault(); born($("heroName").value); };
+  $("heroName").oninput = () => nameCover($("heroName").value.trim() || "나");
+  $("again").onclick = () => { speed = 0; show("title"); paint(); $("heroName").focus(); };
+  $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); };
+  $("auto").onclick = () => { auto = !auto; if (auto && !speed) speed = 1; render(); };
+  $("autoOnce").onclick = () => { auto = true; if (!speed) speed = 1; render(); };
+  $("live").onclick = () => { speed = 1; render(); };
+  $("saveCard").onclick = saveCard;
+  $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
+  $("jump").onclick = () => {
+    if (!result && E.nextEvent(state, M.events)) return;
+    result = null;
+    while (!E.isOver(state) && !E.nextEvent(state, M.events) && !E.pauseDue(state)) state = E.advance(state, Math.random, M.events, M.moments);
+    save(); render();
+  };
+  $("keep").onclick = () => { state = E.reflect(state, $("note").value); save(); render(); };
+  document.querySelectorAll("[data-speed]").forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; render(); }; });
+  $("openShop").onclick = openShop;
+  $("closeShop").onclick = closeShop;
+  $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && shopOpen) closeShop(); });
+  Object.entries(E.FOCUS).forEach(([key, f]) => {
+    const b = button(f.label, () => { state = E.setFocus(state, key); save(); render(); });
+    b.title = f.hint;
+    b.dataset.focus = key; $("focus").append(b);
+  });
+
+  const saved = load();
+  if (saved && saved.stats) {
+    $("heroName").value = saved.name; nameCover(saved.name);
+    $("resume").hidden = false;
+    $("resume").onclick = () => { state = saved; result = null; render(); };
+  }
+  paint();
+  if (!still) setInterval(() => { tick++; paint(); }, 150);
+})();

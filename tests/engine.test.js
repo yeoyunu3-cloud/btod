@@ -1,0 +1,434 @@
+const E = require("../src/engine");
+const M = require("../data/memories");
+const open = (s, ev, want = 0) => {
+  const ok = ev.choices.map((c, i) => i).filter((i) => E.available(s, ev.choices[i]));
+  return ok.includes(want) ? want : ok[0];
+};
+
+const events = [
+  { id: "a", age: 1, real: true, text: "a", choices: [
+    { text: "real", real: true, effects: { knowledge: 5 }, result: "r" },
+    { text: "if", sets: ["x"], result: "i" },
+    { text: "fatal", effects: { health: -200 }, result: "f" }] },
+  { id: "b", age: 2, requires: ["x"], text: "b", choices: [{ text: "ok", result: "ok" }] },
+  { id: "c", age: 2, excludes: ["x"], text: "c", choices: [{ text: "ok", result: "ok" }] },
+];
+
+test("starts at birth with four stats", () => {
+  const s = E.createState();
+  expect(s.age).toBe(0);
+  expect(Object.keys(s.stats)).toEqual(["health", "happiness", "knowledge", "bond"]);
+});
+
+test("nextEvent returns event for current age only", () => {
+  const s = E.createState();
+  expect(E.nextEvent(s, events)).toBeNull();
+  expect(E.nextEvent(E.advance(s), events).id).toBe("a");
+});
+
+test("choose applies effects, logs, and does not repeat", () => {
+  const base = E.advance(E.createState());
+  const s = E.choose(base, events[0], 0);
+  expect(s.stats.knowledge).toBeCloseTo(base.stats.knowledge + 5);
+  expect(s.log[0]).toMatchObject({ age: 1, choice: "real", whatIf: false });
+  expect(E.nextEvent(s, events)).toBeNull();
+});
+
+test("what-if choice sets flags that branch the story", () => {
+  let s = E.advance(E.createState());
+  const branched = E.choose(s, events[0], 1);
+  expect(branched.log[0].whatIf).toBe(true);
+  expect(E.nextEvent({ ...branched, age: 2 }, events).id).toBe("b");
+  expect(E.nextEvent({ ...s, age: 2 }, events).id).toBe("c");
+});
+
+test("stats clamp and zero health ends life", () => {
+  const s = E.choose(E.advance(E.createState()), events[0], 2);
+  expect(s.stats.health).toBe(0);
+  expect(E.isOver(s)).toBe(true);
+  expect(E.advance(s)).toBe(s);
+});
+
+test("max age depends on health", () => {
+  const s = E.createState();
+  expect(E.maxAge(s)).toBe(90);
+  expect(E.isOver({ ...s, age: 89 })).toBe(false);
+  expect(E.isOver({ ...s, age: 90 })).toBe(true);
+});
+
+test("invalid choice throws", () => {
+  expect(() => E.choose(E.createState(), events[0], 9)).toThrow();
+});
+
+test("shipped data is well formed and every life finishes", () => {
+  expect(new Set(M.events.map((e) => e.id)).size).toBe(M.events.length);
+  for (const pick of [0, 1]) {
+    let s = E.createState();
+    for (let i = 0; i < 500 && !E.isOver(s); i++) {
+      const ev = E.nextEvent(s, M.events);
+      s = ev ? E.choose(s, ev, open(s, ev, pick)) : E.advance(s);
+    }
+    expect(E.isOver(s)).toBe(true);
+  }
+});
+
+test("choice with jumpTo skips forgotten years", () => {
+  const ev = { id: "j", age: 0, text: "j", choices: [{ text: "go", jumpTo: 5, result: "r" }] };
+  const s = E.choose(E.createState(), ev, 0);
+  expect(s.age).toBe(5);
+  expect(s.log[0].age).toBe(0);
+});
+
+test("following only real choices never counts as what-if", () => {
+  let s = E.createState();
+  while (!E.isOver(s)) {
+    const ev = E.nextEvent(s, M.events);
+    s = ev ? E.choose(s, ev, open(s, ev, ev.choices.findIndex((c) => c.real))) : E.advance(s);
+  }
+  expect(s.log.some((l) => l.whatIf)).toBe(false);
+});
+
+test("real path meets little sister at 3 and learns two-wheel bike", () => {
+  let s = E.createState();
+  const seen = {};
+  while (!E.isOver(s)) {
+    const ev = E.nextEvent(s, M.events);
+    if (ev) seen[ev.id] = ev.age;
+    s = ev ? E.choose(s, ev, open(s, ev)) : E.advance(s);
+  }
+  expect(seen.sister).toBe(3);
+  expect(seen.twowheel).toBe(10);
+  expect(M.profile.currentAge).toBe(17);
+});
+
+test("year focus changes stats when time passes", () => {
+  const base = E.createState();
+  const s = E.advance(E.setFocus(base, "study"));
+  expect(s.stats.knowledge).toBeGreaterThan(base.stats.knowledge);
+  expect(() => E.setFocus(base, "nope")).toThrow();
+});
+
+test("pauses once at reflection ages and keeps the note", () => {
+  const s = { ...E.createState(), age: 15 };
+  expect(E.pauseDue(s)).toMatch(/\?$/);
+  const noted = E.reflect(s, "  보고 싶다  ");
+  expect(E.pauseDue(noted)).toBeNull();
+  expect(noted.notes).toEqual([{ age: 15, text: "보고 싶다" }]);
+  expect(E.reflect(s, "").notes).toEqual([]);
+  expect(E.pauseDue({ ...s, age: 16 })).toBeNull();
+});
+
+test("each memory remembers where its photo was taken", () => {
+  const s = E.choose({ ...E.createState(), age: 14 }, { id: "p", age: 14, text: "p", choices: [{ text: "a", result: "r" }] }, 0);
+  expect(s.log[0].place).toBe("middle");
+});
+
+test("scene follows age and the high school path", () => {
+  const at = (age, flags = []) => E.sceneFor({ ...E.createState(), age, flags });
+  expect([at(0), at(5), at(9), at(14), at(17), at(30), at(70)]).toEqual(["home", "yard", "school", "middle", "middle", "city", "river"]);
+  expect([at(17, ["sw"]), at(18, ["academic"]), at(18, ["other"])]).toEqual(["busan", "highschool", "workshop"]);
+});
+
+test("high school is a three-way choice with its own memories", () => {
+  const hs = M.events.find((e) => e.id === "highschool");
+  expect(hs.choices.map((c) => c.sets[0])).toEqual(["sw", "academic", "other"]);
+  hs.choices.forEach((c, i) => {
+    const s = E.choose({ ...E.createState(), age: 17 }, hs, i);
+    expect(s.log[0]).toMatchObject({ id: "highschool", whatIf: i > 0, place: ["busan", "highschool", "workshop"][i] });
+    const next = E.nextEvent(s, M.events);
+    expect(next.id).toBe(["contest", "study", "craft"][i]);
+    expect(E.choose(s, next, 0).log[1].whatIf).toBe(i > 0);
+  });
+});
+
+test("player names the hero", () => {
+  expect(E.createState("  하늘  ").name).toBe("하늘");
+  expect(E.createState("").name).toBe("나");
+  expect(E.createState("가".repeat(30)).name).toHaveLength(12);
+});
+
+test("death only comes by chance later in life", () => {
+  const unlucky = () => 0;
+  expect(E.advance({ ...E.createState(), age: 30 }, unlucky).dead).toBeFalsy();
+  const old = E.advance({ ...E.createState(), age: 75 }, unlucky);
+  expect(old.dead).toBe(true);
+  expect(E.isOver(old)).toBe(true);
+  expect(E.advance({ ...E.createState(), age: 75 }, () => 0.999).dead).toBeFalsy();
+});
+
+const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+test("random events fill the years and every shown event has an open choice", () => {
+  const rng = seeded(3);
+  let decisions = 0;
+  for (let n = 0; n < 60; n++) {
+    let s = E.createState();
+    for (let i = 0; i < 3000 && !E.isOver(s); i++) {
+      const ev = E.nextEvent(s, M.events);
+      if (!ev) { s = E.advance(s, rng, M.events); continue; }
+      const ok = ev.choices.map((c, j) => j).filter((j) => E.available(s, ev.choices[j]));
+      expect(ok.length).toBeGreaterThan(0);
+      s = E.choose(s, ev, ok[Math.floor(rng() * ok.length)]);
+    }
+    expect(E.isOver(s)).toBe(true);
+    decisions += s.log.length;
+  }
+  expect(decisions / 60).toBeGreaterThan(40);
+});
+
+test("locked choices show what they need and cannot be chosen", () => {
+  const ev = { id: "l", min: 1, max: 9, text: "l", choices: [
+    { text: "rich", need: { money: 100, knowledge: 50 }, result: "r" },
+    { text: "hidden", when: () => false, result: "h" },
+    { text: "free", result: "f" }] };
+  const s = { ...E.createState(), age: 3 };
+  expect(E.lacks(s, ev.choices[0])).toEqual([{ key: "money", min: 100 }, { key: "knowledge", min: 50 }]);
+  expect(E.shown(s, ev.choices[1])).toBe(false);
+  expect(() => E.choose(s, ev, 0)).toThrow();
+  expect(E.choose({ ...s, money: 200, stats: { ...s.stats, knowledge: 60 } }, ev, 0).log[0].choice).toBe("rich");
+});
+
+test("pending random event appears once unless it repeats", () => {
+  const once = { id: "o", min: 1, max: 50, text: "o", choices: [{ text: "a", result: "a" }] };
+  const again = { id: "g", min: 1, max: 50, repeat: 2, weight: () => 5, text: "g", choices: [{ text: "a", result: "a" }] };
+  const s = E.advance(E.createState(), () => 0.01, [once]);
+  expect(s.pending).toBe("o");
+  const after = E.choose(s, E.nextEvent(s, [once]), 0);
+  expect(after.pending).toBeNull();
+  expect(E.advance(after, () => 0.01, [once]).pending).toBeNull();
+  let g = E.choose({ ...E.createState(), age: 5, pending: "g" }, again, 0);
+  expect(E.advance(g, () => 0.01, [again]).pending).toBeNull();
+  expect(E.advance({ ...g, age: 6 }, () => 0.01, [again]).pending).toBe("g");
+});
+
+test("jobs pay every year, promote, and retire into the life story", () => {
+  const job = { id: "j", age: 25, text: "j", choices: [{ text: "go", life: { job: "dev", ranks: ["주니어", "시니어"], pay: 4000 }, result: "r" }] };
+  const up = { id: "u", age: 27, text: "u", choices: [{ text: "up", add: { rank: 1, pay: 1000 }, result: "r" }] };
+  const out = { id: "x", age: 30, text: "x", choices: [{ text: "bye", life: { job: null, retired: true }, result: "r" }] };
+  let s = E.choose({ ...E.createState(), age: 25 }, job, 0);
+  expect(E.title(s)).toBe("주니어");
+  s = E.advance(E.advance(s));
+  expect(s.money).toBe(2000);
+  s = E.choose(s, up, 0);
+  expect(E.title(s)).toBe("시니어");
+  s = E.choose({ ...s, age: 30 }, out, 0);
+  expect(E.title(s)).toBeNull();
+  expect(E.story(s, "하동").join(" ")).toMatch(/5년을 일했고, 시니어로 일하다 은퇴했습니다/);
+});
+
+test("love, kids, habits and the obituary", () => {
+  const ev = { id: "m", age: 30, text: "m", choices: [{ text: "wed", life: { spouse: "배우자" }, add: { kids: 2, cost: 100 }, yearly: { health: -1 }, sets: ["served"], result: "r" }] };
+  let s = E.choose({ ...E.createState(), age: 30 }, ev, 0);
+  const plain = E.advance({ ...s, yearly: {} });
+  s = E.advance(s);
+  expect(s.stats.health).toBeCloseTo(plain.stats.health - 1);
+  expect(s.money).toBe(-100);
+  const text = E.story({ ...s, age: 40, dead: true }, "하동").join(" ");
+  expect(text).toMatch(/배우자 .{2,3}[과와] 10년을 함께 살았습니다/);
+  expect(text).toMatch(/아이 2명/);
+  expect(text).toMatch(/40세에 심장 질환으로 세상을 떠났습니다/);
+  expect(E.causeOf({ ...s, stats: { ...s.stats, health: 0 } })).toBe("오랜 병");
+  expect(E.causeOf(s)).toBe("노환");
+});
+
+test("money reads in 원", () => {
+  expect(E.wealth(0)).toBe("0원");
+  expect(E.wealth(12300)).toBe("1억 2,300만원");
+  expect(E.wealth(-550)).toBe("-550만원");
+  expect(E.wealth(20000)).toBe("2억원");
+});
+
+test("skip moves time forward and work focus waits for age", () => {
+  const ev = { id: "k", age: 20, text: "k", choices: [{ text: "army", skip: 2, result: "r" }] };
+  expect(E.choose({ ...E.createState(), age: 20 }, ev, 0).age).toBe(22);
+  expect(E.advance(E.setFocus(E.createState(), "work")).money).toBe(0);
+  expect(E.advance({ ...E.setFocus(E.createState(), "work"), age: 20 }).money).toBe(300);
+});
+
+test("meister graduates cannot enter university for three years", () => {
+  const after = M.events.find((e) => e.id === "after");
+  const meister = { ...E.createState(), age: 19, flags: ["sw"], stats: { health: 90, happiness: 70, knowledge: 95, bond: 70 } };
+  const uni = after.choices.filter((c) => /대학|교대/.test(c.text));
+  expect(uni.filter((c) => E.available(meister, c))).toEqual([]);
+  const shown = uni.filter((c) => E.shown(meister, c));
+  expect(shown).toHaveLength(1);
+  expect(E.blocked(meister, shown[0])).toMatch(/3년/);
+  const general = { ...meister, flags: ["academic"] };
+  const go = uni.filter((c) => E.available(general, c));
+  expect(go).toHaveLength(1);
+  const picked = E.choose(general, after, after.choices.indexOf(go[0]));
+  expect(E.nextEvent(picked, M.events).id).toBe("major");
+  const college = M.events.find((e) => e.id === "college");
+  expect(college.min).toBe(22);
+  const worker = { ...meister, age: 23, life: { job: "dev", ranks: ["개발자"], since: 19 } };
+  expect(E.nextEvent({ ...worker, pending: "college" }, M.events).id).toBe("college");
+  expect(E.choose(worker, college, 0).life.major).toBe("컴퓨터공학");
+  expect(E.nextEvent({ ...worker, flags: ["sw", "dropout"], pending: "college" }, M.events)).toBeNull();
+});
+
+test("jobs come from seven fields and the field pick opens its list the same year", () => {
+  const hunt = M.events.find((e) => e.id === "jobhunt");
+  const fields = hunt.choices.filter((c) => c.then);
+  expect(fields).toHaveLength(7);
+  const s = { ...E.createState(), age: 25, flags: ["served"], stats: { health: 90, happiness: 80, knowledge: 95, bond: 70 } };
+  let total = 0;
+  fields.forEach((f, i) => {
+    const next = E.nextEvent(E.choose(s, hunt, i), M.events);
+    expect(next.id).toBe(f.then);
+    expect(next.chained).toBe(true);
+    total += next.choices.filter((c) => c.life && c.life.job).length;
+  });
+  expect(total).toBeGreaterThanOrEqual(65);
+  const tech = M.events.find((e) => e.id === "f_tech");
+  const hired = E.choose({ ...s, pending: "f_tech" }, tech, 0);
+  expect(E.title(hired)).toBe("주니어 개발자");
+  expect(hired.pending).toBeNull();
+  // 이어지는 사건은 무작위로 뽑히지 않습니다.
+  expect(E.advance(s, () => 0.01, [tech]).pending).toBeNull();
+});
+
+const L = require("../src/life");
+
+test("stats keep moving every year instead of freezing at the top", () => {
+  const rng = seeded(5);
+  let s = { ...E.createState(), age: 20, stats: { health: 100, happiness: 100, knowledge: 100, bond: 100 } };
+  const seen = new Set();
+  for (let i = 0; i < 15; i++) { s = E.advance(s, rng, [], M.moments); seen.add(E.KEYS.map((k) => Math.round(s.stats[k])).join(",")); }
+  expect(seen.size).toBe(15);
+  expect(s.stats.happiness).toBeLessThan(95);
+  expect(s.hist).toHaveLength(15);
+  expect(s.moments.length).toBeGreaterThan(3);
+  expect(s.focusYears.play).toBe(15);
+});
+
+test("focus has a cost as well as a gain", () => {
+  const s = { ...E.createState(), age: 20, stats: { health: 60, happiness: 60, knowledge: 60, bond: 60 } };
+  const study = E.advance(E.setFocus(s, "study")), play = E.advance(E.setFocus(s, "play"));
+  expect(study.stats.knowledge).toBeGreaterThan(play.stats.knowledge);
+  expect(play.stats.happiness).toBeGreaterThan(study.stats.happiness);
+});
+
+test("money can be spent, invested and grown", () => {
+  let s = { ...E.createState(), age: 30, money: 20000, life: { home: "부산", pay: 4000 } };
+  expect(L.spendBlock({ ...s, money: 10 }, "trip")).toBe("돈이 모자람");
+  s = L.spend(s, "trip");
+  expect(s.money).toBe(19700);
+  expect(L.spendBlock(s, "trip")).toBe("올해 이미 함");
+  s = L.buy(s, "house");
+  expect(s.house).toBe(40000);
+  expect(s.loan).toBe(28000);
+  expect(s.money).toBe(7700);
+  expect(L.netWorth(s)).toBe(19700);
+  s = L.invest(s, "deposit", 5000);
+  expect(s.assets.deposit).toBe(5000);
+  s = E.advance(s);
+  expect(s.assets.deposit).toBe(5150);
+  expect(s.loan).toBeLessThan(28000);
+  expect(s.house).toBeGreaterThan(40000);
+  s = L.invest(s, "deposit", -99999);
+  expect(s.assets.deposit).toBe(0);
+  expect(() => L.invest({ ...s, age: 10 }, "stock", 10)).toThrow("19살부터");
+  expect(L.buyBlock(s, "house")).toBe("이미 있음");
+});
+
+test("risky assets swing with the market", () => {
+  const up = L.yearMoney({ ...E.createState(), age: 30, assets: { coin: 1000 } }, () => 0.99);
+  const down = L.yearMoney({ ...E.createState(), age: 30, assets: { coin: 1000 } }, () => 0.01);
+  expect(up.assets.coin).toBeGreaterThan(1500);
+  expect(down.assets.coin).toBeLessThan(500);
+});
+
+test("partners, spouses and children get names and grow up", () => {
+  const meet = { id: "m", age: 25, text: "m", choices: [{ text: "date", life: { partner: "그 사람" }, result: "r" }] };
+  const wed = { id: "w", age: 28, text: "w", choices: [{ text: "wed", life: { spouse: "배우자", partner: null }, result: "r" }] };
+  const kid = { id: "k", age: 30, text: "k", choices: [{ text: "kid", add: { kids: 1 }, pet: { name: "하동이", kind: "강아지" }, hobby: "낚시", result: "r" }] };
+  let s = E.choose({ ...E.createState("하늘"), age: 25 }, meet, 0);
+  const partner = s.people.partner.name;
+  expect(partner).toMatch(/^.{2,3}$/);
+  s = E.choose({ ...s, age: 28 }, wed, 0);
+  expect(s.people.spouse.name).toBe(partner);
+  expect(s.people.partner).toBeNull();
+  s = E.choose({ ...s, age: 30 }, kid, 0);
+  expect(s.people.kids).toHaveLength(1);
+  expect(L.kidNow(s.people.kids[0], 40).text).toMatch(/10세 · 초등학생/);
+  expect(L.kidNow(s.people.kids[0], 75).text).toMatch(/기혼/);
+  expect(s.hobby).toEqual({ name: "낚시", lv: 1 });
+  for (let i = 0; i < 14; i++) s = E.advance(s);
+  expect(s.pets[0].gone).toBe(44);
+  expect(s.hobby.lv).toBe(8);
+  expect(E.story({ ...s, dead: true }, "하동").join(" ")).toMatch(new RegExp(`배우자 ${partner}[과와] 16년`));
+  expect(L.closeness(80)).toBe("가까운 사이");
+});
+
+test("skipped years still appear on the life map and pet names do not repeat", () => {
+  const ev = { id: "t_skip", choices: [{ text: "go", effects: {}, result: "r", skip: 3, pet: { name: "섬진이", kind: "강아지" } }] };
+  let s = { ...E.createState("나"), age: 20 };
+  s = E.choose(s, ev, 0);
+  expect(s.age).toBe(23);
+  expect(s.hist.map((h) => h.age)).toEqual(expect.arrayContaining([20, 21, 22]));
+  s = E.choose({ ...s, done: [] }, ev, 0);
+  expect(s.pets.map((p) => p.name)).toEqual(["섬진이", "섬진이 2세"]);
+});
+
+
+test("applications can fail: no job, a cold result, and a retake path for university", () => {
+  const job = { id: "t_job", choices: [{ text: "대기업 공채", effects: { happiness: 3 }, result: "붙었다", need: { knowledge: 60 }, life: { job: "office", pay: 4000 } }] };
+  const uni = { id: "t_uni", choices: [{ text: "컴퓨터공학", effects: {}, result: "입학", need: { knowledge: 40 }, life: { student: true, major: "컴퓨터공학" } }] };
+  const s = { ...E.createState("나"), age: 25, stats: { health: 80, happiness: 70, knowledge: 60, bond: 70 } };
+  expect(E.odds(s, job.choices[0])).toBeCloseTo(0.35);
+  const lost = E.choose(s, job, 0, () => 0.99);
+  expect(lost.life.job).toBeUndefined();
+  expect(lost.log[0].failed).toBe(true);
+  expect(lost.stats.happiness).toBeLessThan(s.stats.happiness);
+  const won = E.choose(s, job, 0, () => 0);
+  expect(won.life.job).toBe("office");
+  const out = E.choose({ ...s, age: 19 }, uni, 0, () => 0.99);
+  expect(out.flags).toContain("failedUni");
+  expect(out.life.major).toBeUndefined();
+  const again = E.choose(out, uni, 0, () => 0);
+  expect(again.flags).not.toContain("failedUni");
+  expect(E.odds(s, { text: "real", real: true, life: { job: "x" } })).toBeNull();
+  expect(E.odds({ ...s, flags: ["studious"] }, job.choices[0])).toBeGreaterThan(E.odds(s, job.choices[0]));
+});
+
+test("living by one focus grows its effect and unlocks perks at 3, 5, 10 years", () => {
+  let s = { ...E.createState("나"), age: 20, focus: "study", stats: { health: 80, happiness: 70, knowledge: 30, bond: 70 } };
+  for (let i = 0; i < 5; i++) s = E.advance(s);
+  expect(s.streak).toBe(5);
+  expect(s.flags).toContain("studious");
+  expect(s.moments.filter((m) => m.perk).map((m) => m.text)).toEqual(["공부가 손에 붙었다.", "공부가 습관이 되었다."]);
+  expect(E.nextPerk(s).at).toBe(10);
+  s = E.advance(E.setFocus(s, "move"));
+  expect(s.streak).toBe(1);
+  let w = { ...E.createState("나"), age: 30, focus: "work", life: { job: "office", pay: 4000 } };
+  for (let i = 0; i < 3; i++) w = E.advance(w);
+  expect(w.life.pay).toBe(4200);
+});
+
+test("the world is cold at work and kind by chance: firing, bankruptcy, scams, second calls, selling a house", () => {
+  const ev = (id) => M.events.find((e) => e.id === id);
+  const s = { ...E.createState("나"), age: 40, money: 3000, life: { job: "office", ranks: ["사원"], pay: 4000, since: 30 } };
+  const fired = E.choose(s, ev("fired"), 0);
+  expect(fired.life.job).toBeNull();
+  expect(fired.life.lastTitle).toBe("사원");
+  expect(E.choose(s, ev("bankrupt"), 1).life.job).toBeNull();
+  const old = { ...s, age: 70, life: {} };
+  expect(E.choose(old, ev("scam"), 0).money).toBe(1000);
+  const failed = { ...s, age: 25, life: {}, log: [{ failed: true }] };
+  expect(E.available(failed, ev("secondcall").choices[0])).toBe(true);
+  expect(E.choose(failed, ev("secondcall"), 0).life.job).toBe("office");
+  const home = { ...s, house: 40000, loan: 25000, owned: ["house"] };
+  const sold = E.choose(home, ev("station"), 0);
+  expect(sold.money).toBe(3000 + 15000);
+  expect(sold.house).toBe(0);
+  expect(E.choose(home, ev("station"), 1).house).toBe(52000);
+});
+
+test("a chained pick (job field) opens again after it was visited once", () => {
+  const jh = M.events.find((e) => e.id === "jobhunt"), tech = M.events.find((e) => e.id === "f_tech");
+  let s = { ...E.createState("나"), age: 30, flags: ["served"], stats: { health: 80, happiness: 60, knowledge: 30, bond: 60 } };
+  s = E.choose(s, jh, 1);
+  s = E.choose(s, tech, tech.choices.findIndex((c) => c.text === "다시 생각한다"));
+  s = E.choose({ ...s, age: 31 }, jh, 1);
+  expect(E.nextEvent(s, M.events).id).toBe("f_tech");
+});

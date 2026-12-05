@@ -1,0 +1,29 @@
+const { build } = require("../build");
+
+test("play.html is self-contained so it runs even as a static snapshot", () => {
+  const html = build();
+  expect(html).not.toMatch(/<script[^>]+src=/);
+  expect(html).not.toMatch(/href="style\.css"/);
+  expect(html).toContain("root.Engine = api");
+  expect(html).not.toContain('id="broken"');
+});
+
+test("committed play.html matches the sources", () => {
+  const fs = require("fs");
+  expect(fs.readFileSync(require("path").join(__dirname, "..", "play.html"), "utf8")).toBe(build());
+});
+
+// 실명·학교·출생연도처럼 막아야 할 단어는 공개 저장소에 적지 않고 tests/private-words.json(내 컴퓨터에만, .gitignore)에 둡니다.
+// 형식: { "patterns": ["정규식", ...] }. 파일이 없으면 구조적인 검사만 합니다.
+test("no birth years, real names or school names ship in the game", () => {
+  const fs = require("fs"), file = require("path").join(__dirname, "private-words.json");
+  expect(build()).not.toMatch(/년생|birthYear|born:/);
+  if (!fs.existsSync(file)) return;
+  JSON.parse(fs.readFileSync(file, "utf8")).patterns.forEach((p) => expect(build()).not.toMatch(new RegExp(p)));
+});
+
+test("simulated event stats cover every event (run npm run stats after adding events)", () => {
+  const stats = require("../data/stats");
+  const M = require("../data/memories");
+  expect(M.events.map((e) => e.id).filter((id) => !(id in stats))).toEqual([]);
+});
