@@ -1,5 +1,5 @@
 {
-  "name": "my-life-sim",
+  "name": "btod",
   "private": true,
   "scripts": {
     "test": "jest --coverage",

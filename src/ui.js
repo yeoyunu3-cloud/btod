@@ -245,8 +245,8 @@
           const p = E.odds(state, c);
           if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
-        // 실제로 있었던 갈림길에서는 그때의 선택과 '만약에'를 구분해 보여 줍니다.
-        if (event.real) { b.classList.add(c.real ? "real" : "whatif"); small.prepend(el("span", c.real ? "그때의 나" : "만약에", `fx path ${c.real ? "real" : "whatif"}`)); }
+        // 실제로 있었던 갈림길에서는 실제와 다른 선택에 '만약에'를 붙입니다.
+        if (event.real) { b.classList.add(c.real ? "real" : "whatif"); if (!c.real) small.prepend(el("span", "만약에", "fx path whatif")); }
         body.append(el("strong", c.text), small);
         b.disabled = Boolean(rule) || lack.length > 0;
         b.append(el("em", String(++n)), body);
