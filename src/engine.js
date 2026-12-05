@@ -57,12 +57,14 @@
     const life = c.life || {};
     if (c.real || !(life.major || (life.job && life.job !== "founder"))) return null;
     const need = (c.need || {}).knowledge || 30, f = s.flags;
-    let p = 0.35 + (s.stats.knowledge - need) / 60;
+    // 선거는 실력만큼 사람들과의 관계(유대)가 표가 됩니다.
+    const score = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 : s.stats.knowledge;
+    let p = 0.35 + (score - need) / 60;
     if (f.includes("studious")) p += 0.08;
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
-    if (s.age > 35) p -= 0.1;
+    if (s.age > 35 && !c.vote) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
   const FAILS = [
@@ -166,7 +168,7 @@
     const uni = Boolean((raw.life || {}).major);
     const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
       text: raw.text, effects: { happiness: -6, knowledge: 1 },
-      result: (uni ? UNI_FAILS : FAILS)[Math.floor(rng() * (uni ? UNI_FAILS : FAILS).length)],
+      result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
       sets: uni ? ["failedUni"] : [], clears: uni ? ["lowered"] : [],
     };
     const stats = { ...s.stats }, fx = c.effects || {};

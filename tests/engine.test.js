@@ -269,7 +269,7 @@ test("meister graduates cannot enter university for three years", () => {
 test("jobs come from seven fields and the field pick opens its list the same year", () => {
   const hunt = M.events.find((e) => e.id === "jobhunt");
   const fields = hunt.choices.filter((c) => c.then);
-  expect(fields).toHaveLength(7);
+  expect(fields).toHaveLength(8);
   const s = { ...E.createState(), age: 25, flags: ["served"], stats: { health: 90, happiness: 80, knowledge: 95, bond: 70 } };
   let total = 0;
   fields.forEach((f, i) => {
@@ -462,4 +462,27 @@ test("going 'down to Hadong' only appears when the hero lives away from Hadong",
   const home = M.events.find((e) => e.id === "homecall");
   expect(home.when({ ...local, age: 30, life: { home: "하동" } })).toBe(false);
   expect(home.when({ ...local, age: 30, life: { home: "서울" } })).toBe(true);
+});
+
+test("state jobs: officer and politician exist, elections can be won or lost, a bribe can end a career", () => {
+  const s = { ...E.createState(), age: 30, flags: ["served"], stats: { health: 90, happiness: 80, knowledge: 95, bond: 90 } };
+  const st = M.events.find((e) => e.id === "f_state");
+  const pick = (ev, text) => ev.choices.findIndex((c) => c.text === text);
+  expect(E.title(E.choose({ ...s, pending: "f_state" }, st, pick(st, "장교 (학사장교·ROTC)")))).toBe("소위");
+  let pol = E.choose({ ...s, pending: "f_state" }, st, pick(st, "정당에 들어가 정치를 시작한다"));
+  expect(E.title(pol)).toBe("정당 당원");
+  const el = M.events.find((e) => e.id === "election");
+  const run = (st2) => el.choices.findIndex((c) => E.available(st2, c) && c.vote);
+  // 선거에 이기면 한 단계씩 올라 대통령까지 갈 수 있습니다.
+  for (const want of ["군의원", "도의원", "국회의원", "당 대표", "대통령"]) { pol = E.choose({ ...pol, age: 45 }, el, run({ ...pol, age: 45 })); expect(E.title(pol)).toBe(want); }
+  expect(el.choices.filter((c) => c.vote && E.available(pol, c))).toHaveLength(0);
+  // 지면 낙선 문장이 나오고 자리는 그대로입니다.
+  const lost = E.choose({ ...s, life: { ...s.life, job: "politician", ranks: ["정당 당원", "군의원"], rank: 0 } }, el, 0, () => 0.99);
+  expect(lost.life.rank).toBe(0);
+  expect(lost.log[lost.log.length - 1].failed).toBe(true);
+  // 봉투를 받으면 언젠가 수사가 옵니다.
+  const sc = M.events.find((e) => e.id === "scandal"), ind = M.events.find((e) => e.id === "indicted");
+  const dirty = E.choose(pol, sc, 0);
+  expect(dirty.flags).toContain("dirty");
+  expect(E.choose(dirty, ind, 0).life.job).toBeNull();
 });
