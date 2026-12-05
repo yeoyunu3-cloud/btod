@@ -532,3 +532,25 @@ test("officers climb to defense minister and senior officials to minister throug
   const fail = E.choose(E.choose({ ...s, pending: "f_state" }, f, 0), st, st.choices.findIndex((c) => c.ladder && E.available(E.choose({ ...s, pending: "f_state" }, f, 0), c)), () => 0.99);
   expect(E.title(fail)).toBe("소위");
 });
+
+test("teen life follows Korean labor and youth protection rules (smoking, drinking, gambling still sneak in)", () => {
+  const ev = (id) => M.events.find((e) => e.id === id);
+  // 만 15세 미만은 고용 불가: 세는 나이 17세(고1)부터 알바
+  expect(ev("parttime").min).toBeGreaterThanOrEqual(17);
+  const night = ev("parttime").choices.find((c) => c.text.includes("야간"));
+  expect(night.result).toContain("밤 10시");
+  ev("parttime").choices.forEach((c) => expect(c.result).not.toMatch(/새벽 세 시의 편의점/));
+  expect(ev("pcbang").choices.every((c) => !/새벽|밤새/.test(c.result))).toBe(true);
+  ["smoke", "drink", "gamble"].forEach((id) => expect(ev(id).max).toBeLessThanOrEqual(19));
+});
+
+test("university has six fields and about 95 majors, and new majors open related jobs", () => {
+  const major = M.events.find((e) => e.id === "major");
+  const fields = major.choices.map((c) => c.then);
+  expect(fields).toEqual(expect.arrayContaining(["m_tech", "m_med", "m_sci", "m_hum", "m_soc", "m_art"]));
+  const total = fields.reduce((n, id) => n + M.events.find((e) => e.id === id).choices.length, 0);
+  expect(total).toBeGreaterThanOrEqual(90);
+  const s = { ...E.createState(), age: 25, flags: ["served"], life: { major: "회계학" }, stats: { health: 90, happiness: 80, knowledge: 95, bond: 70 } };
+  const biz = M.events.find((e) => e.id === "f_biz");
+  expect(E.available(s, biz.choices.find((c) => c.text === "회계사"))).toBe(true);
+});
