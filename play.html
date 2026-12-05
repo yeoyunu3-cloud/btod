@@ -2010,6 +2010,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const $ = (id) => document.getElementById(id);
   let state, result = null, speed = 0, auto = false, timer = null, screen = "title", tick = 0, shopOpen = false;
 
+  // 스크립트가 돌면 "버튼이 안 눌리면 play.html을 열라"는 안내는 필요 없습니다.
+  if (document.getElementById("broken")) document.getElementById("broken").hidden = true;
   const show = (id) => { screen = id; SCREENS.forEach((s) => { $(s).hidden = s !== id; }); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
