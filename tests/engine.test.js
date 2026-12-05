@@ -129,16 +129,44 @@ test("scene follows age and the high school path", () => {
   expect([at(17, ["sw"]), at(18, ["academic"]), at(18, ["other"])]).toEqual(["busan", "highschool", "workshop"]);
 });
 
-test("high school is a three-way choice with its own memories", () => {
+test("high school: real path, Hadong academic school, or a second menu of school types", () => {
   const hs = M.events.find((e) => e.id === "highschool");
-  expect(hs.choices.map((c) => c.sets[0])).toEqual(["sw", "academic", "other"]);
-  hs.choices.forEach((c, i) => {
+  expect(hs.choices.slice(0, 2).map((c) => c.sets[0])).toEqual(["sw", "academic"]);
+  [[0, "busan", "contest"], [1, "highschool", "study"]].forEach(([i, place, nextId]) => {
     const s = E.choose({ ...E.createState(), age: 17 }, hs, i);
-    expect(s.log[0]).toMatchObject({ id: "highschool", whatIf: i > 0, place: ["busan", "highschool", "workshop"][i] });
+    expect(s.log[0]).toMatchObject({ id: "highschool", whatIf: i > 0, place });
     const next = E.nextEvent(s, M.events);
-    expect(next.id).toBe(["contest", "study", "craft"][i]);
+    expect(next.id).toBe(nextId);
     expect(E.choose(s, next, 0).log[1].whatIf).toBe(i > 0);
   });
+  // 유형을 고르면 그 유형의 학교 목록이 바로 다음에 나옵니다.
+  const subs = { pickGeneral: "hs_general", pickSpecial: "hs_special", pickElite: "hs_elite", pickVoc: "hs_voc", pickAlt: "hs_alt" };
+  let total = 0;
+  hs.choices.slice(2).forEach((c, k) => {
+    const s = E.choose({ ...E.createState(), age: 17 }, hs, k + 2);
+    const sub = E.nextEvent(s, M.events);
+    expect(sub.id).toBe(subs[c.sets[0]]);
+    total += sub.choices.length - 1;
+  });
+  expect(total).toBeGreaterThanOrEqual(25);
+});
+
+test("selective high schools can reject you and send you to the Hadong academic school", () => {
+  const hs = M.events.find((e) => e.id === "highschool"), sp = M.events.find((e) => e.id === "hs_special");
+  const s = { ...E.createState(), age: 17, stats: { health: 80, happiness: 70, knowledge: 45, bond: 60 } };
+  const at = E.choose(s, hs, hs.choices.findIndex((c) => c.sets[0] === "pickSpecial"));
+  const sci = sp.choices.findIndex((c) => c.text === "과학고등학교");
+  expect(E.odds(at, sp.choices[sci])).toBeGreaterThan(0);
+  const pass = E.choose(at, sp, sci);
+  expect(pass.flags).toEqual(expect.arrayContaining(["academic", "dorm", "science"]));
+  expect(pass.life.hs).toBe("과학고등학교");
+  expect(E.story(pass, "경상남도 하동").join(" ")).toContain("과학고등학교를 다녔습니다.");
+  expect(M.events.find((e) => e.id === "memoir").choices.find((c) => c.text.startsWith("주말에")).when(pass)).toBe(true);
+  const fail = E.choose(at, sp, sci, () => 0.99);
+  expect(fail.flags).toContain("academic");
+  expect(fail.flags).not.toContain("pickSpecial");
+  expect(fail.life.hs).toBe("인문계 고등학교");
+  expect(E.nextEvent(fail, M.events).id).not.toBe("hs_special");
 });
 
 test("player names the hero", () => {

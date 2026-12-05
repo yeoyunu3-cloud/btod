@@ -267,9 +267,9 @@
 
   function idRows() {
     const l = state.life || {}, a = state.age, f = state.flags;
-    const live = l.home === "해외" ? l.abroad : l.home || (a >= 17 && a < 20 && f.includes("sw") ? "부산" : "경상남도 하동");
+    const live = l.home === "해외" ? l.abroad : l.home || (a >= 17 && a < 20 && f.includes("sw") ? "부산" : a >= 17 && a < 20 && f.includes("dorm") ? "학교 기숙사" : "경상남도 하동");
     const hs = Object.keys(HS).find((k) => f.includes(k));
-    let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : HS[hs];
+    let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
     const job = E.title(state) || (l.lastTitle ? `${l.lastTitle} · 은퇴` : l.student || a < 20 ? "학생" : a >= 65 ? "은퇴" : "일을 찾는 중");
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : l.partner ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");

@@ -34,14 +34,22 @@
   const e = (id, age, text, choices, extra) => ({ id, age, text, choices, ...extra });
   const r = (id, min, max, text, choices, extra) => ({ id, min, max, text, choices, ...extra });
   const mine = { real: true };
+  // 고교 유형 고르기 도우미. g는 바로 입학, a는 시험이 있어 떨어질 수 있는 학교입니다.
+  const PICKS = ["pickGeneral", "pickSpecial", "pickElite", "pickVoc", "pickAlt"];
+  const pick = (flag) => ({ whatIf: true, requires: [flag] });
+  const g = (name, result, fx, flags) => c(name, fx, result, { sets: flags, clears: PICKS, life: { hs: name } });
+  const HS_FAILS = ["불합격. 하동의 인문계 고등학교에 배정되었다.", "면접에서 떨어졌다. 동네 친구들과 같은 학교에 가게 됐다.", "커트라인에 1점이 모자랐다. 결국 하동의 인문계 고등학교로 갔다."];
+  const a = (name, result, fx, flags, need, more) => c(name, fx, result, { admit: true, need: { knowledge: need, ...(more || {}) }, sets: flags, clears: PICKS, life: { hs: name },
+    fails: HS_FAILS, failSets: ["academic"], failClears: PICKS, failLife: { hs: "인문계 고등학교" } });
+  const back = c("그냥 하동의 인문계 고등학교에 간다", { knowledge: 5, bond: 4 }, "익숙한 얼굴들과 교실에 앉았다.", { sets: ["academic"], clears: PICKS, life: { hs: "인문계 고등학교" } });
   const sw = { real: true, requires: ["sw"] };
   const academic = { whatIf: true, requires: ["academic"] };
   const other = { whatIf: true, requires: ["other"] };
 
   // 삶의 상태를 묻는 짧은 말
   const L = (s) => s.life || {};
-  // 지금 하동에 사는지. 중학교까지와 하동의 고등학교는 하동, 부산 기숙사와 하동 밖에 정착한 어른은 밖.
-  const inHadong = (s) => s.age < 17 || (s.age < 20 ? !s.flags.includes("sw") : L(s).home === "하동");
+  // 지금 하동에 사는지. 중학교까지와 하동의 고등학교는 하동, 부산·기숙사 고교와 하동 밖에 정착한 어른은 밖.
+  const inHadong = (s) => s.age < 17 || (s.age < 20 ? !s.flags.includes("sw") && !s.flags.includes("dorm") : L(s).home === "하동");
   const away = (s) => !inHadong(s);
   const working = (s) => Boolean(L(s).job);
   const free = (s) => !L(s).job && !L(s).student && !L(s).retired;
@@ -322,10 +330,56 @@
       c("처음 보는 얼굴에게 먼저 말을 건다", { happiness: 6, bond: 3 }, "새 번호 하나가 저장되었다.", { sets: ["talked", "number"] }),
     ], mine),
     e("highschool", 17, "고등학교를 정해야 한다. 어디로 갈까?", [
-      c("부산의 소프트웨어 고등학교에 진학한다", { knowledge: 7, bond: 2 }, "새로운 친구들을 만나서 좋았다.", { real: true, sets: ["sw"] }),
-      c("인문계 고등학교에 진학한다", { knowledge: 5, bond: 4 }, "익숙한 얼굴들과 교실에 앉았다.", { sets: ["academic"] }),
-      c("다른 특성화 고등학교에 진학한다", { knowledge: 4, health: 2 }, "손으로 배우는 수업이 시작되었다.", { sets: ["other"] }),
+      c("부산의 소프트웨어 고등학교에 진학한다", { knowledge: 7, bond: 2 }, "새로운 친구들을 만나서 좋았다.", { real: true, sets: ["sw"], life: { hs: "소프트웨어 고등학교" } }),
+      c("하동의 인문계 고등학교에 진학한다", { knowledge: 5, bond: 4 }, "익숙한 얼굴들과 교실에 앉았다.", { sets: ["academic"], life: { hs: "인문계 고등학교" } }),
+      c("다른 일반고를 알아본다 (종합고·중점학교·자공고)", {}, "", { sets: ["pickGeneral"] }),
+      c("특목고에 도전한다 (과학고·외고·국제고·예고·체고·마이스터고)", {}, "", { sets: ["pickSpecial"] }),
+      c("자사고·영재학교에 도전한다", {}, "", { sets: ["pickElite"] }),
+      c("특성화고에 진학한다 (공업·상업·농생명·수산해양·대안)", {}, "", { sets: ["pickVoc"] }),
+      c("다른 길을 간다 (대안학교·방통고·학력인정 시설)", {}, "", { sets: ["pickAlt"] }),
     ], mine),
+    // 고교 유형별 두 번째 목록. 선발하는 학교는 떨어질 수 있고, 떨어지면 하동의 인문계 고등학교로 배정됩니다.
+    e("hs_general", 17, "일반고에도 여러 학교가 있다.", [
+      g("종합고등학교", "읍내 종합고에 들어갔다. 옆 반은 자동차과였다.", { knowledge: 4, bond: 4 }, ["academic"]),
+      g("과학중점 일반고", "실험 수업이 일주일에 세 번 있었다.", { knowledge: 6 }, ["academic", "science"]),
+      g("예술중점 일반고", "미술실 불이 늦게까지 켜져 있었다.", { happiness: 6, knowledge: 3 }, ["academic", "arts"]),
+      g("체육중점 일반고", "아침마다 운동장 열 바퀴로 하루를 시작했다.", { health: 7, knowledge: 2 }, ["academic", "athlete"]),
+      g("외국어중점 일반고", "영어 말하기 대회 포스터가 복도에 붙었다.", { knowledge: 5, bond: 2 }, ["academic"]),
+      g("AI·정보중점 일반고", "코딩 수업이 정규 시간표에 들어 있었다.", { knowledge: 6 }, ["academic", "coder"]),
+      g("자율형 공립고등학교", "지역 대학과 함께하는 수업이 열렸다.", { knowledge: 5, bond: 3 }, ["academic"]),
+      back,
+    ], pick("pickGeneral")),
+    e("hs_special", 17, "특목고는 시험과 면접이 있다. 어디에 도전할까?", [
+      a("과학고등학교", "합격. 진주의 기숙사로 짐을 옮겼다.", { knowledge: 9, health: -2 }, ["academic", "dorm", "science", "studious"], 38),
+      a("외국어고등학교", "합격. 전공어 수업이 하루 네 시간이었다.", { knowledge: 8, bond: 2 }, ["academic", "dorm", "studious"], 34),
+      a("국제고등학교", "합격. 토론 수업은 전부 영어였다.", { knowledge: 8, bond: 3 }, ["academic", "dorm", "studious"], 35),
+      a("예술고등학교", "합격. 실기실에서 밤을 새우는 게 일상이 됐다.", { happiness: 8, knowledge: 3 }, ["academic", "dorm", "arts"], 26, { happiness: 60 }),
+      a("체육고등학교", "합격. 새벽 훈련으로 손바닥이 단단해졌다.", { health: 9, knowledge: 1 }, ["academic", "dorm", "athlete"], 20, { health: 75 }),
+      a("마이스터고 (반도체·항공·기계)", "합격. 작업복을 입고 기숙사에 들어갔다.", { knowledge: 6, health: 2 }, ["other", "dorm", "license"], 30),
+      back,
+    ], pick("pickSpecial")),
+    e("hs_elite", 17, "자사고와 영재학교. 문이 좁다.", [
+      a("전국단위 자율형 사립고", "합격. 전국에서 모인 친구들 사이에서 처음으로 작아졌다.", { knowledge: 9, happiness: -2 }, ["academic", "dorm", "studious"], 37),
+      a("광역단위 자율형 사립고", "합격. 창원으로 통학 버스를 탔다.", { knowledge: 7 }, ["academic", "dorm", "studious"], 31),
+      a("과학영재학교", "합격. 고등학생인데 연구실이 생겼다.", { knowledge: 11, health: -3 }, ["academic", "dorm", "science", "studious"], 42),
+      a("과학예술영재학교", "합격. 실험과 작품을 함께 만들었다.", { knowledge: 10, happiness: 3 }, ["academic", "dorm", "science", "arts", "studious"], 41),
+      back,
+    ], pick("pickElite")),
+    e("hs_voc", 17, "특성화고. 어떤 기술을 배울까?", [
+      g("공업고등학교", "선반 앞에서 처음으로 쇠를 깎았다.", { knowledge: 4, health: 2 }, ["other", "fixer"]),
+      g("상업고등학교", "주산 대신 회계 프로그램을 배웠다.", { knowledge: 5 }, ["other"]),
+      g("농업생명산업고등학교", "학교 온실에서 녹차 묘목을 길렀다.", { health: 4, happiness: 3 }, ["other"]),
+      g("수산·해양고등학교", "실습선을 타고 남해로 나갔다.", { health: 5, knowledge: 2 }, ["other", "dorm"]),
+      g("조리·미용·가사 계열 고등학교", "첫 실기 시험에서 손이 떨렸다.", { happiness: 4, knowledge: 3 }, ["other"]),
+      g("대안교육 특성화고등학교", "시험 대신 농사와 여행으로 한 학기를 보냈다.", { happiness: 7, bond: 3 }, ["other", "dorm"]),
+      back,
+    ], pick("pickVoc")),
+    e("hs_alt", 17, "꼭 보통의 고등학교가 아니어도 된다.", [
+      g("인가 대안학교", "선생님을 이름으로 부르는 학교였다.", { happiness: 7, bond: 4, knowledge: 2 }, ["other"]),
+      g("방송통신고등학교", "낮에는 일하고 밤에는 온라인 수업을 들었다.", { knowledge: 4, money: 300 }, ["academic"]),
+      g("학력인정 평생교육시설", "나이가 제각각인 친구들과 같은 교실에 앉았다.", { bond: 5, knowledge: 3 }, ["other"]),
+      back,
+    ], pick("pickAlt")),
     e("contest", 17, "하고 싶은 게 생겼다. 간단한 프로젝트, 그리고 해커톤과 경진대회.", [
       c("나가 본다", { knowledge: 8, happiness: 6 }, "본선에 진출해 창의상을 받았다.", { real: true, sets: ["award"] }),
       c("아직 실력이 부족하다며 미룬다", { happiness: -4 }, "접수 마감일이 그냥 지나갔다."),
@@ -337,7 +391,7 @@
       c("잘하는 친구에게 도움을 청한다", { knowledge: 6, bond: 4 }, "모르는 걸 묻는 게 생각보다 쉬웠다."),
       c("성적은 두고 프로젝트에 집중한다", { knowledge: 4, happiness: 4 }, "점수 대신 깃허브 잔디가 쌓였다."),
     ], sw),
-    e("study", 17, "인문계의 밤. 야간 자율학습이 길다.", [
+    e("study", 17, "고등학교의 밤. 야간 자율학습이 길다.", [
       c("끝까지 앉아 있는다", { knowledge: 9, health: -4 }, "책상 위에 문제집이 쌓였다."),
       c("몰래 노트에 게임을 설계한다", { happiness: 6, knowledge: 3 }, "만들고 싶은 마음은 여기서도 자랐다."),
       c("야자를 빼고 운동한다", { health: 6, knowledge: -2 }, "운동장 조명 아래를 뛰었다."),
@@ -1170,7 +1224,7 @@
     m(12, 19, "선생님께 칭찬을 들었다.", { happiness: 2, knowledge: 1 }),
     m(13, 19, "부모님과 진로 문제로 다퉜다.", { bond: -3, happiness: -2 }),
     m(14, 19, "친구들과 하동 읍내 분식집에서 떡볶이를 먹었다.", { bond: 2, happiness: 2 }, inHadong),
-    m(17, 19, "기숙사에서 룸메이트와 새벽까지 이야기를 했다.", { bond: 2 }, (s) => s.flags.includes("sw")),
+    m(17, 19, "기숙사에서 룸메이트와 새벽까지 이야기를 했다.", { bond: 2 }, (s) => s.flags.includes("sw") || s.flags.includes("dorm")),
     m(20, 90, "오랜만에 하동 집에 내려가 엄마 밥을 먹었다.", { bond: 3, happiness: 2 }, (s) => away(s) && s.age < 62),
     m(20, 70, "야근이 이어져 몸살이 났다.", { health: -3, happiness: -2 }, (s) => Boolean(L(s).job)),
     m(20, 70, "일에서 칭찬을 받았다.", { happiness: 3, knowledge: 1 }, (s) => Boolean(L(s).job)),

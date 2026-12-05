@@ -55,7 +55,7 @@
   // 실제로 있었던 선택과 창업에는 확률이 없습니다.
   function odds(s, c) {
     const life = c.life || {};
-    if (c.real || !(life.major || (life.job && life.job !== "founder"))) return null;
+    if (c.real || !(life.major || c.admit || (life.job && life.job !== "founder"))) return null;
     const need = (c.need || {}).knowledge || 30, f = s.flags;
     // 선거는 실력만큼 사람들과의 관계(유대)가 표가 됩니다.
     const score = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 : s.stats.knowledge;
@@ -169,7 +169,7 @@
     const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
       text: raw.text, effects: { happiness: -6, knowledge: 1 },
       result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
-      sets: uni ? ["failedUni"] : [], clears: uni ? ["lowered"] : [],
+      sets: uni ? ["failedUni"] : raw.failSets || [], clears: uni ? ["lowered"] : raw.failClears || [], life: raw.failLife,
     };
     const stats = { ...s.stats }, fx = c.effects || {};
     KEYS.forEach((k) => { stats[k] = clamp(stats[k] + (fx[k] || 0)); });
@@ -322,8 +322,9 @@
   function story(s, birthPlace) {
     const l = s.life || {}, out = [`${birthPlace}에서 태어났습니다.`];
     if (has(s, "sw")) out.push("부산의 소프트웨어 고등학교를 다녔습니다.");
-    if (has(s, "academic")) out.push("인문계 고등학교를 다녔습니다.");
-    if (has(s, "other")) out.push("특성화 고등학교를 다녔습니다.");
+    else if (l.hs) out.push(`${l.hs}를 다녔습니다.`);
+    else if (has(s, "academic")) out.push("인문계 고등학교를 다녔습니다.");
+    else if (has(s, "other")) out.push("특성화 고등학교를 다녔습니다.");
     if (l.major) out.push(`대학에서 ${josa(l.major, "을", "를")} 공부했습니다.`);
     if (has(s, "served")) out.push("군 복무를 마쳤습니다.");
     const years = (l.worked || 0) + (l.job ? s.age - (l.since || s.age) : 0);
