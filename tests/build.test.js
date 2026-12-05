@@ -27,3 +27,10 @@ test("simulated event stats cover every event (run npm run stats after adding ev
   const M = require("../data/memories");
   expect(M.events.map((e) => e.id).filter((id) => !(id in stats))).toEqual([]);
 });
+
+test("the game is titled BtoD and shows forks from the real life", () => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "..", "play.html"), "utf8");
+  expect(html).toContain("<title>BtoD</title>");
+  expect(html).toContain('id="forks"');
+  expect(html).not.toContain("추억 앨범");
+});

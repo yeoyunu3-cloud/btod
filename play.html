@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>나의 추억 앨범</title>
+<title>BtoD</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root { --bg:#fbf7ef; --ink:#151515; --dim:#6f6d68; --soft:#ece6da;
@@ -105,8 +105,6 @@ textarea { width:min(100%,420px); background:transparent; color:#fff; border:1.5
 .fx.down { background:#fff; color:var(--c); box-shadow:inset 0 0 0 1.5px var(--c); }
 .choice small { opacity:1; color:var(--dim); }
 .choice:hover small, .choice:focus-visible small { color:#ddd; }
-.choice:nth-of-type(5n+1) em { background:var(--knowledge); } .choice:nth-of-type(5n+2) em { background:var(--bond); }
-.choice:nth-of-type(5n+3) em { background:var(--happiness); } .choice:nth-of-type(5n+4) em { background:var(--health); } .choice:nth-of-type(5n) em { background:var(--money); }
 .choice em { color:#fff; border-color:var(--ink); }
 .choice:disabled em { background:var(--soft); color:var(--dim); }
 .life { background:#fff; } .life i { background:linear-gradient(90deg, var(--health), var(--happiness), var(--bond)); }
@@ -131,7 +129,7 @@ aside .card:nth-child(4) h3::before { background:var(--bond); } aside .card:nth-
 #pause .over { color:var(--happiness); }
 #summary p:last-child { font-weight:800; color:var(--bond); }
 .pill:not(.ghost):not(.invert) { box-shadow:0 4px 0 var(--knowledge); } .pill:not(.ghost):not(.invert):active { box-shadow:0 1px 0 var(--knowledge); transform:translateY(3px); }
-.fx.happiness.up, .choice:nth-of-type(5n+3) em, #focus button[data-focus="play"][aria-pressed="true"], #focus button[data-focus="hobby"][aria-pressed="true"] { color:var(--ink); }
+.fx.happiness.up, #focus button[data-focus="play"][aria-pressed="true"], #focus button[data-focus="hobby"][aria-pressed="true"] { color:var(--ink); }
 
 /* 신원 기록 카드 */
 .idcard { border:1.5px solid var(--ink); border-radius:16px; overflow:hidden; background:#f4f1ea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' fill='none' stroke='%23b9b2a6' stroke-width='.6' opacity='.55'%3E%3Cpath d='M0 80 Q30 10 60 80 T120 80 T180 80 T240 80'/%3E%3Cpath d='M0 80 Q30 150 60 80 T120 80 T180 80 T240 80'/%3E%3Cpath d='M0 60 Q40 0 80 60 T160 60 T240 60'/%3E%3Cpath d='M0 100 Q40 160 80 100 T160 100 T240 100'/%3E%3C/svg%3E") right center / 240px repeat-y; text-align:left; }
@@ -261,16 +259,26 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   #game aside { display:contents; }
   #game .money { order:-1; }
 }
+/* 갈림길: 그때의 선택은 실선, 만약에는 점선 */
+.choice em { background:none; color:inherit; }
+.choice.real { border-style:solid; } .choice.real em { background:var(--ink); color:#fff; border-color:var(--ink); }
+.choice.whatif { border-style:dashed; } .choice.whatif em { border-style:dashed; }
+.fx.path { font-weight:800; } .fx.path.real { background:var(--ink); color:#fff; } .fx.path.whatif { background:none; color:inherit; border:1px dashed currentColor; }
+.grid i.fork { outline:1.5px dashed var(--ink); outline-offset:-1.5px; }
+.forks { margin:10px 0 14px; padding:12px 14px; border:1.5px dashed var(--ink); border-radius:14px; }
+.forks .forkhead { font-weight:900; font-size:16px; margin:0 0 6px; }
+.forks ol { margin:0; padding-left:18px; font-size:13px; line-height:1.7; }
+.choice.real:hover em, .choice.real:focus-visible em, .choice:hover .fx.path.real, .choice:focus-visible .fx.path.real { background:#fff; color:var(--ink); }
 </style>
 </head>
 <body>
 <main>
   <section id="title" class="phone">
-    <header class="center"><p class="over">MEMORY ALBUM</p><h1 id="coverTitle">나의 추억 앨범</h1><p class="sub">경상남도 하동에서 시작</p></header>
+    <header class="center"><p class="over">BIRTH TO DEATH</p><h1 id="coverTitle">BtoD</h1><p class="sub">그때 다른 선택을 했다면. 경상남도 하동에서 시작</p></header>
     <div class="hero"><span class="spark a">✦</span><span class="spark b">✦</span><span class="spark c">✦</span><canvas id="coverFace" class="face" width="24" height="26" aria-hidden="true"></canvas></div>
     <p class="slogan">눈은 바깥을 향하도록 빚어졌기에,<br>우리는 언제나 스스로에게 맹인이다.</p>
     <form id="nameForm">
-      <label for="heroName">앨범 주인의 이름</label>
+      <label for="heroName">주인공 이름</label>
       <input id="heroName" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off" required>
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
@@ -301,7 +309,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
-        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 테두리 칸은 앞으로의 해</p></div>
+        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
         <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
       </div>
       <aside>
@@ -348,6 +356,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <p class="recplace">경상남도 하동</p>
           <h1 id="endTitle"></h1>
           <p id="recMeta" class="recmeta"></p>
+          <div id="forks" class="forks"></div>
           <span id="recColor" class="colorchip"></span>
           <div id="summary" class="recstory"></div>
           <h3 id="recCause" class="cause"></h3>
@@ -1086,7 +1095,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     r("f_state", 0, 120, "정치·국가 기관. 나라 일을 해 볼까?", [
       c("장교 (학사장교·ROTC)", { health: 3, bond: 2 }, "소위 계급장을 단 날 엄마가 사진을 백 장 찍었다.", { need: { knowledge: 45, health: 60 }, life: hire("officer") }),
       c("부사관 (직업 군인)", { health: 3 }, "하사 계급장이 어깨에 무거웠다.", { need: { health: 65 }, life: hire("soldier") }),
-      c("5급 행정고시", { knowledge: 5, happiness: -5, health: -3 }, "신림동 고시원에서 세 번의 봄을 보냈다. 세종시로 첫 출근했다.", { need: { knowledge: 85 }, life: hire("senior"), skip: 3 }),
+      c("5급 행정고시", { knowledge: 5, happiness: -5, health: -3 }, "신림동 고시원에서 세 번의 봄을 보냈다. 세종시로 첫 출근했다.", { need: { knowledge: 68 }, life: hire("senior"), skip: 3 }),
       c("국가정보원", { knowledge: 3 }, "가족에게도 회사 이름을 말할 수 없게 됐다.", { need: { knowledge: 72 }, life: hire("spy") }),
       c("대통령실 행정관", { knowledge: 3, health: -3 }, "용산의 불은 밤에도 꺼지지 않았다.", { need: { knowledge: 78 }, life: hire("staffer") }),
       c("외교관", { knowledge: 5 }, "처음 받은 여권 색이 달랐다.", { need: { knowledge: 75 }, life: hire("diplomat") }),
@@ -1362,15 +1371,15 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       ...JOBS.officer.ranks.slice(1).map((t, k) => c(`${t} 진급 심사를 받는다`, { health: -2, knowledge: 1 }, t === "국방부 장관" ? "대통령이 직접 임명장을 건넸다. 국방부 장관이 되었다." : `${t} 계급장을 달았다.`,
         { ladder: true, need: { knowledge: 34 + k * 4 }, when: (s) => L(s).job === "officer" && rank(s) === k, life: hire("officer", { rank: k + 1 }), fails: PASSED })),
       ...JOBS.senior.ranks.slice(1).map((t, k) => c(`${t} 자리에 도전한다`, { health: -2, knowledge: 1 }, t === "장관" ? "국무회의 자리에 내 이름표가 놓였다. 장관이 되었다." : `${t} 자리에 올랐다.`,
-        { ladder: true, need: { knowledge: t === "장관" ? 100 : t === "차관" ? 92 : 60 + k * 6 }, when: (s) => L(s).job === "senior" && rank(s) === k, life: hire("senior", { rank: k + 1 }), fails: PASSED })),
+        { ladder: true, need: { knowledge: t === "장관" ? 80 : t === "차관" ? 72 : 50 + k * 4 }, when: (s) => L(s).job === "senior" && rank(s) === k, life: hire("senior", { rank: k + 1 }), fails: PASSED })),
       c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
     ], { weight: 15, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
-      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 45 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
-      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 52 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
-      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
-      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 66 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
-      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 74 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
+      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 42 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
+      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 48 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
+      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 55 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
+      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
+      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
     ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
@@ -1762,7 +1771,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":63.7,"craft":21.4,"memoir":100,"after":100,"military":100,"reunion":95.7,"blind":99.7,"old":90.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":91.2,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":25.9,"smoke":22.7,"parttime":17.3,"pcbang":26.4,"drink":12.7,"gamble":12.9,"nightcode":2.7,"crush":20.8,"burnout":16.2,"club":2.4,"grades":3.2,"exchange":2.3,"graduate":25.3,"phd":3.9,"latearmy":3.2,"retake":11.2,"jobhunt":77.8,"f_biz":17.9,"f_tech":19.7,"f_care":20.8,"f_public":20.9,"f_art":18.9,"f_service":19,"f_make":17.9,"f_state":19.4,"f_biz2":6.8,"f_tech2":6.8,"f_care2":5.2,"f_public2":3.6,"f_art2":3.3,"f_service2":2.7,"f_make2":2.4,"major":33,"m_tech":6.4,"m_med":5.9,"m_soc":6.7,"m_sci":6.1,"m_hum":7.6,"m_art":6.6,"college":9.2,"progamer":4.3,"switch":56.7,"viral":5.6,"stars":1.5,"election":1.3,"term":0,"scandal":0.7,"indicted":0.3,"promote":68.8,"overtime":64.8,"sideproject":45.5,"layoff":30.1,"invest":14.7,"exit":3.2,"fail":19.2,"retire":53.9,"closeshop":12.9,"meet":85.7,"fight":23.3,"propose":41.8,"ourwedding":18.2,"newlywed":3.4,"spouseJob":10.2,"anniversary":13.7,"baby":6.5,"kidschool":1.5,"crisis":6.5,"loss":8.2,"grandkid":1.8,"wedding":56.9,"sisjob":57.4,"homecall":53,"parents":89.9,"trip":88.8,"move":75.1,"house":63.9,"gohome":39.5,"checkup":90.2,"ill":68.8,"chronic":69.6,"quit":6.1,"hobby":94.7,"kidhobby":51.8,"market":82,"crash":25.1,"windfall":59,"passover":58.7,"credit":52.7,"fired":30.8,"bankrupt":20.4,"gapyear":13.7,"secondcall":14.4,"mentor":15.1,"scout":7.2,"station":6.3,"obituary":80.1,"knee":64.8,"scam":33.2,"classmates":69.9,"grandsit":0.5,"lonely":59.2,"will":49.9,"friendcall":92.9,"give":75.3,"volunteer":72.3};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":63.7,"craft":21.4,"memoir":100,"after":100,"military":100,"reunion":95.7,"blind":99.8,"old":91.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":90.8,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":25.9,"smoke":22.6,"parttime":17.3,"pcbang":26.3,"drink":12.7,"gamble":13,"nightcode":2.7,"crush":21.2,"burnout":16.5,"club":2.7,"grades":2.9,"exchange":2.5,"graduate":25.1,"phd":5.2,"latearmy":3.2,"retake":9.2,"jobhunt":73.5,"f_biz":17,"f_tech":18.7,"f_care":19.6,"f_public":18.7,"f_art":17.8,"f_service":17.9,"f_make":16.3,"f_state":16.8,"f_biz2":5.7,"f_tech2":6.1,"f_care2":5.1,"f_public2":3.3,"f_art2":3.3,"f_service2":2.5,"f_make2":1.9,"major":31.3,"m_tech":5.8,"m_med":5.6,"m_soc":6.3,"m_sci":5.5,"m_hum":7,"m_art":6.2,"college":9.3,"progamer":4.3,"switch":59,"viral":6.5,"stars":1.5,"election":1.6,"term":0,"scandal":0.7,"indicted":0.1,"promote":68.9,"overtime":66.2,"sideproject":46.5,"layoff":29,"invest":17.4,"exit":4.2,"fail":21.2,"retire":54.6,"closeshop":11.9,"meet":86.3,"fight":23.7,"propose":42.6,"ourwedding":18.6,"newlywed":3.4,"spouseJob":10.2,"anniversary":14.1,"baby":6.5,"kidschool":1.5,"crisis":6.9,"loss":8.4,"grandkid":1.9,"wedding":57.7,"sisjob":59.7,"homecall":52.1,"parents":89.3,"trip":87.8,"move":75.2,"house":62.5,"gohome":39.4,"checkup":89.9,"ill":78.7,"chronic":79.3,"quit":6.3,"hobby":95.5,"kidhobby":51.8,"market":82.8,"crash":24.5,"windfall":57.3,"passover":58.2,"credit":52.7,"fired":29.2,"bankrupt":19.3,"gapyear":12,"secondcall":12.8,"mentor":15.3,"scout":6.4,"station":6.5,"obituary":78.9,"knee":62.3,"scam":30.2,"classmates":69,"grandsit":0.7,"lonely":57,"will":48.5,"friendcall":92.9,"give":75.4,"volunteer":71};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -1795,17 +1804,30 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     const ills = (s.ills || []).length;
     return {
       health: 86 - Math.max(0, a - 30) * 0.6 - ills * 6 - (l.job && a < 60 ? 3 : 0),
-      happiness: 60 + (married ? 8 : 0) + (kids ? 4 : 0) + (pet ? 3 : 0) + Math.min(5, (s.hobbies || []).length * 2) + (l.owner ? 3 : 0) - (netWorth(s) < 0 ? 10 : 0) - (jobless ? 8 : 0) - ills * 3,
+      happiness: 58 + (married ? 10 : 0) + (kids ? 5 : 0) + (pet ? 3 : 0) + Math.min(6, (s.hobbies || []).length * 2) + (l.owner ? 4 : 0) - (netWorth(s) < 0 ? 16 : 0) - (jobless ? 14 : 0) - ills * 6 - (l.widowed && a - l.widowed < 4 ? 15 : 0),
       knowledge: a < 20 ? 12 + a * 2.6 : 40 + (l.major ? 10 : 0) + (l.grad ? 10 : 0) + (l.job ? 5 : 0) - Math.max(0, a - 65) * 0.8,
       bond: 55 + (married ? 10 : 0) + (kids ? 5 : 0) + (s.flags.includes("kept") ? 5 : 0) + (pet ? 2 : 0) - (l.home === "해외" ? 5 : 0),
     };
   }
 
+  // 수치가 높을수록 같은 좋은 일도 덜 오른다(이미 행복한 사람에게 떡볶이 한 그릇의 무게). 나쁜 일은 그대로 깎인다.
+  const gain = (cur, d) => clamp(cur + (d > 0 && cur > 50 ? d * Math.max(0.1, (100 - cur) / 35) : d));
+
+  // 지금 사는 곳. 정해 둔 집이 없으면 20~64세는 일과 공부가 있는 도시, 그 밖에는 하동으로 봅니다(배경 그림과 같은 기준).
+  function homeOf(s) {
+    const l = s.life || {}, a = s.age, f = s.flags;
+    if (l.home === "해외") return l.abroad || "해외";
+    if (l.home) return l.home === "하동" ? "경상남도 하동" : l.home;
+    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : "경상남도 하동";
+    if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
+    return "경상남도 하동";
+  }
+
   function drift(s, stats, rng) {
     const t = targets(s), out = { ...stats };
     KEYS.forEach((k) => {
-      const noise = rng ? (rng() - 0.5) * 5 : 0;
-      out[k] = clamp(out[k] + (t[k] - out[k]) * 0.08 + noise);
+      const noise = rng ? (rng() - 0.5) * 9 : 0;
+      out[k] = clamp(out[k] + (t[k] - out[k]) * 0.12 + noise);
     });
     return out;
   }
@@ -1880,7 +1902,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     return null;
   }
 
-  const bump = (stats, fx) => { const out = { ...stats }; Object.entries(fx || {}).forEach(([k, v]) => { if (k in out) out[k] = clamp(out[k] + v); }); return out; };
+  const bump = (stats, fx) => { const out = { ...stats }; Object.entries(fx || {}).forEach(([k, v]) => { if (k in out) out[k] = gain(out[k], v); }); return out; };
 
   function spend(s, key) {
     const why = spendBlock(s, key); if (why) throw new Error(why);
@@ -1960,7 +1982,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     return sign + [eok ? `${eok.toLocaleString("ko-KR")}억` : "", rest ? `${rest.toLocaleString("ko-KR")}만` : ""].filter(Boolean).join(" ") + "원";
   }
 
-  const api = { hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump };
+  const api = { hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);
@@ -2064,8 +2086,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   function setFocus(s, focus) {
     if (!FOCUS[focus]) throw new Error("없는 초점: " + focus);
-    return { ...s, focus };
+    return { ...s, focus, focusPicked: true };
   }
+  // 플레이어가 초점을 한 번도 고르지 않았다면, 어른이 되거나 일을 시작할 때 '놀기'에 머물러 있지 않게 합니다.
+  // 초점을 고르지 않은 사람은 지금 삶이 정한 곳에 시간을 씁니다: 학생은 공부, 일하면 일, 그 밖의 어른은 가족.
+  const autoFocus = (s) => { const l = s.life || {}; return s.age < 20 ? "play" : l.student ? "study" : l.job ? "work" : "family"; };
+  const grownFocus = (s) => (s.focusPicked ? s.focus : autoFocus(s));
 
   const pauseDue = (s) => (PAUSES[s.age] && !(s.paused || []).includes(s.age) ? PAUSES[s.age] : null);
 
@@ -2146,7 +2172,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       sets: uni ? ["failedUni"] : raw.failSets || [], clears: uni ? ["lowered"] : raw.failClears || [], life: raw.failLife,
     };
     const stats = { ...s.stats }, fx = c.effects || {};
-    KEYS.forEach((k) => { stats[k] = clamp(stats[k] + (fx[k] || 0)); });
+    KEYS.forEach((k) => { stats[k] = Life.gain(stats[k], fx[k] || 0); });
     const life = { ...(s.life || {}), ...(c.life || {}) };
     Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
     if (c.life && "job" in c.life) {
@@ -2175,7 +2201,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     let ills = s.ills || [];
     if (c.ill && !ills.includes(c.ill)) ills = ills.concat(c.ill);
     if (c.cure) ills = ills.slice(1);
-    let next = { ...s, stats, life, yearly, flags, people, pets, hobbies, ills, money: Math.round(s.money + (fx.money || 0)) };
+    let next = { ...s, focus: grownFocus({ ...s, life }), stats, life, yearly, flags, people, pets, hobbies, ills, money: Math.round(s.money + (fx.money || 0)) };
     if (c.buy && !Life.buyBlock(next, c.buy)) next = Life.buy(next, c.buy);
     // 집을 팔면 집값에서 남은 대출을 뺀 돈이 들어옵니다.
     if (c.sell && next.house) next = { ...next, money: next.money + next.house - (next.loan || 0), house: 0, loan: 0, owned: (next.owned || []).filter((k) => k !== "house"), life: { ...next.life, owner: false } };
@@ -2243,7 +2269,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     const boost = {};
     if (on) Object.entries(f.effects).forEach(([k, v]) => { boost[k] = v > 0 ? v * gain : v; });
     Object.entries(s.yearly || {}).forEach(([k, v]) => { boost[k] = (boost[k] || 0) + v; });
-    KEYS.forEach((k) => { if (boost[k]) stats[k] = clamp(stats[k] + boost[k]); });
+    KEYS.forEach((k) => { if (boost[k]) stats[k] = Life.gain(stats[k], boost[k]); });
     const small = Life.moments({ ...s, age }, moments, rng);
     small.forEach((m) => { stats = Life.bump(stats, m.effects); });
     const life = s.life || {};
@@ -2255,7 +2281,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     // 취미에 초점을 두면 해마다 2씩, 아니면 두 해에 1씩 늘고 99에서 멈춥니다.
     const hobbies = (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + (s.focus === "hobby" ? 2 : age % 2)) }));
     let next = {
-      ...s, age, stats, pending: null, hist, focusYears, pets, hobbies,
+      ...s, age, stats, pending: null, hist, focusYears, pets, hobbies, focus: grownFocus({ ...s, age }),
       money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
       moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
     };
@@ -2664,12 +2690,16 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   }
 
   // 인생 지도: 한 칸이 한 해. 진할수록 행복했던 해.
+  // 행복은 대부분 40~90 사이에 있어서, 그 구간이 진하기 차이로 잘 보이도록 펼칩니다.
+  const shade = (h) => (0.1 + Math.pow(Math.max(0, Math.min(1, (h - 35) / 60)), 1.3) * 0.9).toFixed(2);
   function renderGrid(box) {
     const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [];
+    const forkAges = new Set(state.log.filter((x) => x.whatIf).map((x) => x.age));
     box.replaceChildren(...Array.from({ length: max + 1 }, (_, age) => {
       const h = hist.find((x) => x.age === age), c = el("i");
-      if (h) { c.style.setProperty("--a", (0.15 + (h.happiness / 100) * 0.85).toFixed(2)); c.title = `${age}살 · 행복 ${h.happiness}`; }
-      else if (screen === "end" && age === state.age) c.style.setProperty("--a", (0.15 + (state.stats.happiness / 100) * 0.85).toFixed(2));
+      if (forkAges.has(age)) c.classList.add("fork");
+      if (h) { c.style.setProperty("--a", shade(h.happiness)); c.title = `${age}살 · 행복 ${h.happiness}`; }
+      else if (screen === "end" && age === state.age) c.style.setProperty("--a", shade(state.stats.happiness));
       else c.className = age === state.age ? "now" : "later";
       return c;
     }));
@@ -2738,6 +2768,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           const p = E.odds(state, c);
           if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
+        // 실제로 있었던 갈림길에서는 그때의 선택과 '만약에'를 구분해 보여 줍니다.
+        if (event.real) { b.classList.add(c.real ? "real" : "whatif"); small.prepend(el("span", c.real ? "그때의 나" : "만약에", `fx path ${c.real ? "real" : "whatif"}`)); }
         body.append(el("strong", c.text), small);
         b.disabled = Boolean(rule) || lack.length > 0;
         b.append(el("em", String(++n)), body);
@@ -2766,7 +2798,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   function idRows() {
     const l = state.life || {}, a = state.age, f = state.flags;
-    const live = l.home === "해외" ? l.abroad : l.home || (a >= 17 && a < 20 && f.includes("sw") ? "부산" : a >= 17 && a < 20 && f.includes("dorm") ? "학교 기숙사" : "경상남도 하동");
+    const live = L.homeOf(state);
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
@@ -2814,11 +2846,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     return { avg, rgb: `linear-gradient(135deg, ${tone(order[0])} 35%, ${tone(order[1])})`, name };
   }
 
-  const FOCUS_WORD = { play: "놀이", study: "공부", move: "운동", family: "가족", work: "일", hobby: "취미" };
+  const FOCUS_WORD = { play: "놀기", study: "공부", move: "운동", family: "가족", work: "일", hobby: "취미" };
   function endFacts() {
     const id = Object.fromEntries(idRows()), l = state.life || {}, pp = state.people || {}, kids = pp.kids || [];
     const best = (state.hist || []).slice().sort((p, q) => q.happiness - p.happiness)[0];
-    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, l.home, l.abroad].filter((x) => x && x !== "하동" && x !== "해외"))];
+    // 고향, 고교 시절, 어른이 되어 산 곳(정해 둔 집이 없으면 일하던 도시), 해외 순서.
+    const city = state.age >= 20 && (!l.home || l.home === "하동") ? L.homeOf({ ...state, age: 30, life: { ...l, home: null } }) : null;
+    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, city, l.home === "하동" ? "경상남도 하동" : l.home === "해외" ? null : l.home, l.abroad].filter(Boolean))];
     const grand = kids.reduce((t, k) => t + L.kidNow(k, state.age).kids, 0);
     const spouse = pp.spouse && !l.widowed ? pp.spouse.name : null;
     const farewell = spouse ? `${spouse}${kids.length ? `, 자녀 ${kids.length}명` : ""}` : kids.length ? `자녀 ${kids.length}명` : "누나와 여동생, 오랜 친구들";
@@ -2834,13 +2868,27 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     ];
   }
 
+  // 실제의 삶과 갈라진 지점들. 실제 선택이 있던 사건이면 "무엇 대신 무엇"으로 적습니다.
+  function renderForks() {
+    const forks = state.log.filter((x) => x.whatIf);
+    const head = el("p", forks.length ? `실제의 나와 ${forks.length}번 갈라졌다` : "처음부터 끝까지 실제로 걸어온 길을 따라갔다", "forkhead");
+    const list = el("ol");
+    forks.slice(0, 6).forEach((x) => {
+      const ev = M.events.find((e) => e.id === x.id), real = ev && ev.choices.find((c) => c.real);
+      list.append(el("li", real ? `${x.age}살 · "${real.text}" 대신 "${x.choice}"` : `${x.age}살 · "${x.choice}"`));
+    });
+    if (forks.length > 6) list.append(el("li", `그 밖에 ${forks.length - 6}번`));
+    $("forks").replaceChildren(head, ...(forks.length ? [list] : []));
+  }
+
   function renderEnd() {
     show("end");
     const col = lifeColor(), cause = E.causeOf(state), gap = state.age - 80;
     $("recNo").textContent = `No. ${String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e6)).padStart(6, "0")}`;
     $("endTitle").textContent = state.name;
     const l = state.life || {};
-    $("recMeta").textContent = `향년 ${state.age}세 · ${l.home === "해외" ? l.abroad : l.home || "경상남도 하동"}`;
+    $("recMeta").textContent = `향년 ${state.age}세 · ${L.homeOf(state)}`;
+    renderForks();
     $("recColor").textContent = col.name; $("recColor").style.setProperty("--c", col.rgb);
     $("summary").replaceChildren(...E.story(state, P.birthPlace).map((t) => el("p", t)));
     $("recCause").textContent = `사인: ${cause}`;
@@ -2889,7 +2937,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     }, "image/png");
   }
 
-  const nameCover = (name) => { $("coverTitle").textContent = `${name}의 추억 앨범`; document.title = `${name}의 추억 앨범`; };
+  const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
     state = E.createState(name); result = null; speed = 0; nameCover(state.name); save();

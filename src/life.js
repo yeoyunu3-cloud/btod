@@ -25,17 +25,30 @@
     const ills = (s.ills || []).length;
     return {
       health: 86 - Math.max(0, a - 30) * 0.6 - ills * 6 - (l.job && a < 60 ? 3 : 0),
-      happiness: 60 + (married ? 8 : 0) + (kids ? 4 : 0) + (pet ? 3 : 0) + Math.min(5, (s.hobbies || []).length * 2) + (l.owner ? 3 : 0) - (netWorth(s) < 0 ? 10 : 0) - (jobless ? 8 : 0) - ills * 3,
+      happiness: 58 + (married ? 10 : 0) + (kids ? 5 : 0) + (pet ? 3 : 0) + Math.min(6, (s.hobbies || []).length * 2) + (l.owner ? 4 : 0) - (netWorth(s) < 0 ? 16 : 0) - (jobless ? 14 : 0) - ills * 6 - (l.widowed && a - l.widowed < 4 ? 15 : 0),
       knowledge: a < 20 ? 12 + a * 2.6 : 40 + (l.major ? 10 : 0) + (l.grad ? 10 : 0) + (l.job ? 5 : 0) - Math.max(0, a - 65) * 0.8,
       bond: 55 + (married ? 10 : 0) + (kids ? 5 : 0) + (s.flags.includes("kept") ? 5 : 0) + (pet ? 2 : 0) - (l.home === "해외" ? 5 : 0),
     };
   }
 
+  // 수치가 높을수록 같은 좋은 일도 덜 오른다(이미 행복한 사람에게 떡볶이 한 그릇의 무게). 나쁜 일은 그대로 깎인다.
+  const gain = (cur, d) => clamp(cur + (d > 0 && cur > 50 ? d * Math.max(0.1, (100 - cur) / 35) : d));
+
+  // 지금 사는 곳. 정해 둔 집이 없으면 20~64세는 일과 공부가 있는 도시, 그 밖에는 하동으로 봅니다(배경 그림과 같은 기준).
+  function homeOf(s) {
+    const l = s.life || {}, a = s.age, f = s.flags;
+    if (l.home === "해외") return l.abroad || "해외";
+    if (l.home) return l.home === "하동" ? "경상남도 하동" : l.home;
+    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : "경상남도 하동";
+    if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
+    return "경상남도 하동";
+  }
+
   function drift(s, stats, rng) {
     const t = targets(s), out = { ...stats };
     KEYS.forEach((k) => {
-      const noise = rng ? (rng() - 0.5) * 5 : 0;
-      out[k] = clamp(out[k] + (t[k] - out[k]) * 0.08 + noise);
+      const noise = rng ? (rng() - 0.5) * 9 : 0;
+      out[k] = clamp(out[k] + (t[k] - out[k]) * 0.12 + noise);
     });
     return out;
   }
@@ -110,7 +123,7 @@
     return null;
   }
 
-  const bump = (stats, fx) => { const out = { ...stats }; Object.entries(fx || {}).forEach(([k, v]) => { if (k in out) out[k] = clamp(out[k] + v); }); return out; };
+  const bump = (stats, fx) => { const out = { ...stats }; Object.entries(fx || {}).forEach(([k, v]) => { if (k in out) out[k] = gain(out[k], v); }); return out; };
 
   function spend(s, key) {
     const why = spendBlock(s, key); if (why) throw new Error(why);
@@ -190,7 +203,7 @@
     return sign + [eok ? `${eok.toLocaleString("ko-KR")}억` : "", rest ? `${rest.toLocaleString("ko-KR")}만` : ""].filter(Boolean).join(" ") + "원";
   }
 
-  const api = { hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump };
+  const api = { hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);

@@ -167,12 +167,16 @@
   }
 
   // 인생 지도: 한 칸이 한 해. 진할수록 행복했던 해.
+  // 행복은 대부분 40~90 사이에 있어서, 그 구간이 진하기 차이로 잘 보이도록 펼칩니다.
+  const shade = (h) => (0.1 + Math.pow(Math.max(0, Math.min(1, (h - 35) / 60)), 1.3) * 0.9).toFixed(2);
   function renderGrid(box) {
     const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [];
+    const forkAges = new Set(state.log.filter((x) => x.whatIf).map((x) => x.age));
     box.replaceChildren(...Array.from({ length: max + 1 }, (_, age) => {
       const h = hist.find((x) => x.age === age), c = el("i");
-      if (h) { c.style.setProperty("--a", (0.15 + (h.happiness / 100) * 0.85).toFixed(2)); c.title = `${age}살 · 행복 ${h.happiness}`; }
-      else if (screen === "end" && age === state.age) c.style.setProperty("--a", (0.15 + (state.stats.happiness / 100) * 0.85).toFixed(2));
+      if (forkAges.has(age)) c.classList.add("fork");
+      if (h) { c.style.setProperty("--a", shade(h.happiness)); c.title = `${age}살 · 행복 ${h.happiness}`; }
+      else if (screen === "end" && age === state.age) c.style.setProperty("--a", shade(state.stats.happiness));
       else c.className = age === state.age ? "now" : "later";
       return c;
     }));
@@ -241,6 +245,8 @@
           const p = E.odds(state, c);
           if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
+        // 실제로 있었던 갈림길에서는 그때의 선택과 '만약에'를 구분해 보여 줍니다.
+        if (event.real) { b.classList.add(c.real ? "real" : "whatif"); small.prepend(el("span", c.real ? "그때의 나" : "만약에", `fx path ${c.real ? "real" : "whatif"}`)); }
         body.append(el("strong", c.text), small);
         b.disabled = Boolean(rule) || lack.length > 0;
         b.append(el("em", String(++n)), body);
@@ -269,7 +275,7 @@
 
   function idRows() {
     const l = state.life || {}, a = state.age, f = state.flags;
-    const live = l.home === "해외" ? l.abroad : l.home || (a >= 17 && a < 20 && f.includes("sw") ? "부산" : a >= 17 && a < 20 && f.includes("dorm") ? "학교 기숙사" : "경상남도 하동");
+    const live = L.homeOf(state);
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
@@ -317,11 +323,13 @@
     return { avg, rgb: `linear-gradient(135deg, ${tone(order[0])} 35%, ${tone(order[1])})`, name };
   }
 
-  const FOCUS_WORD = { play: "놀이", study: "공부", move: "운동", family: "가족", work: "일", hobby: "취미" };
+  const FOCUS_WORD = { play: "놀기", study: "공부", move: "운동", family: "가족", work: "일", hobby: "취미" };
   function endFacts() {
     const id = Object.fromEntries(idRows()), l = state.life || {}, pp = state.people || {}, kids = pp.kids || [];
     const best = (state.hist || []).slice().sort((p, q) => q.happiness - p.happiness)[0];
-    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, l.home, l.abroad].filter((x) => x && x !== "하동" && x !== "해외"))];
+    // 고향, 고교 시절, 어른이 되어 산 곳(정해 둔 집이 없으면 일하던 도시), 해외 순서.
+    const city = state.age >= 20 && (!l.home || l.home === "하동") ? L.homeOf({ ...state, age: 30, life: { ...l, home: null } }) : null;
+    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, city, l.home === "하동" ? "경상남도 하동" : l.home === "해외" ? null : l.home, l.abroad].filter(Boolean))];
     const grand = kids.reduce((t, k) => t + L.kidNow(k, state.age).kids, 0);
     const spouse = pp.spouse && !l.widowed ? pp.spouse.name : null;
     const farewell = spouse ? `${spouse}${kids.length ? `, 자녀 ${kids.length}명` : ""}` : kids.length ? `자녀 ${kids.length}명` : "누나와 여동생, 오랜 친구들";
@@ -337,13 +345,27 @@
     ];
   }
 
+  // 실제의 삶과 갈라진 지점들. 실제 선택이 있던 사건이면 "무엇 대신 무엇"으로 적습니다.
+  function renderForks() {
+    const forks = state.log.filter((x) => x.whatIf);
+    const head = el("p", forks.length ? `실제의 나와 ${forks.length}번 갈라졌다` : "처음부터 끝까지 실제로 걸어온 길을 따라갔다", "forkhead");
+    const list = el("ol");
+    forks.slice(0, 6).forEach((x) => {
+      const ev = M.events.find((e) => e.id === x.id), real = ev && ev.choices.find((c) => c.real);
+      list.append(el("li", real ? `${x.age}살 · "${real.text}" 대신 "${x.choice}"` : `${x.age}살 · "${x.choice}"`));
+    });
+    if (forks.length > 6) list.append(el("li", `그 밖에 ${forks.length - 6}번`));
+    $("forks").replaceChildren(head, ...(forks.length ? [list] : []));
+  }
+
   function renderEnd() {
     show("end");
     const col = lifeColor(), cause = E.causeOf(state), gap = state.age - 80;
     $("recNo").textContent = `No. ${String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e6)).padStart(6, "0")}`;
     $("endTitle").textContent = state.name;
     const l = state.life || {};
-    $("recMeta").textContent = `향년 ${state.age}세 · ${l.home === "해외" ? l.abroad : l.home || "경상남도 하동"}`;
+    $("recMeta").textContent = `향년 ${state.age}세 · ${L.homeOf(state)}`;
+    renderForks();
     $("recColor").textContent = col.name; $("recColor").style.setProperty("--c", col.rgb);
     $("summary").replaceChildren(...E.story(state, P.birthPlace).map((t) => el("p", t)));
     $("recCause").textContent = `사인: ${cause}`;
@@ -392,7 +414,7 @@
     }, "image/png");
   }
 
-  const nameCover = (name) => { $("coverTitle").textContent = `${name}의 추억 앨범`; document.title = `${name}의 추억 앨범`; };
+  const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
     state = E.createState(name); result = null; speed = 0; nameCover(state.name); save();

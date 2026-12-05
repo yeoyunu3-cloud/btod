@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>나의 추억 앨범</title>
+<title>BtoD</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,11 +13,11 @@
   <p id="broken">버튼이 눌리지 않으면 이 파일 대신 <b>play.html</b>을 열어 주세요.</p>
 <!-- /broken -->
   <section id="title" class="phone">
-    <header class="center"><p class="over">MEMORY ALBUM</p><h1 id="coverTitle">나의 추억 앨범</h1><p class="sub">경상남도 하동에서 시작</p></header>
+    <header class="center"><p class="over">BIRTH TO DEATH</p><h1 id="coverTitle">BtoD</h1><p class="sub">그때 다른 선택을 했다면. 경상남도 하동에서 시작</p></header>
     <div class="hero"><span class="spark a">✦</span><span class="spark b">✦</span><span class="spark c">✦</span><canvas id="coverFace" class="face" width="24" height="26" aria-hidden="true"></canvas></div>
     <p class="slogan">눈은 바깥을 향하도록 빚어졌기에,<br>우리는 언제나 스스로에게 맹인이다.</p>
     <form id="nameForm">
-      <label for="heroName">앨범 주인의 이름</label>
+      <label for="heroName">주인공 이름</label>
       <input id="heroName" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off" required>
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
@@ -48,7 +48,7 @@
           <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
-        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 테두리 칸은 앞으로의 해</p></div>
+        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
         <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
       </div>
       <aside>
@@ -95,6 +95,7 @@
           <p class="recplace">경상남도 하동</p>
           <h1 id="endTitle"></h1>
           <p id="recMeta" class="recmeta"></p>
+          <div id="forks" class="forks"></div>
           <span id="recColor" class="colorchip"></span>
           <div id="summary" class="recstory"></div>
           <h3 id="recCause" class="cause"></h3>

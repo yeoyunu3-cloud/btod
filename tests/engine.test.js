@@ -233,7 +233,7 @@ test("jobs pay every year, promote, and retire into the life story", () => {
   const job = { id: "j", age: 25, text: "j", choices: [{ text: "go", life: { job: "dev", ranks: ["주니어", "시니어"], pay: 4000 }, result: "r" }] };
   const up = { id: "u", age: 27, text: "u", choices: [{ text: "up", add: { rank: 1, pay: 1000 }, result: "r" }] };
   const out = { id: "x", age: 30, text: "x", choices: [{ text: "bye", life: { job: null, retired: true }, result: "r" }] };
-  let s = E.choose({ ...E.createState(), age: 25 }, job, 0);
+  let s = E.choose({ ...E.setFocus(E.createState(), "play"), age: 25 }, job, 0);
   expect(E.title(s)).toBe("주니어");
   s = E.advance(E.advance(s));
   expect(s.money).toBe(2000);
@@ -337,7 +337,7 @@ const L = require("../src/life");
 
 test("stats keep moving every year instead of freezing at the top", () => {
   const rng = seeded(5);
-  let s = { ...E.createState(), age: 20, stats: { health: 100, happiness: 100, knowledge: 100, bond: 100 } };
+  let s = { ...E.setFocus(E.createState(), "play"), age: 20, stats: { health: 100, happiness: 100, knowledge: 100, bond: 100 } };
   const seen = new Set();
   for (let i = 0; i < 15; i++) { s = E.advance(s, rng, [], M.moments); seen.add(E.KEYS.map((k) => Math.round(s.stats[k])).join(",")); }
   expect(seen.size).toBe(15);
@@ -438,7 +438,7 @@ test("applications can fail: no job, a cold result, and a retake path for univer
 });
 
 test("living by one focus grows its effect and unlocks perks at 3, 5, 10 years", () => {
-  let s = { ...E.createState("나"), age: 20, focus: "study", stats: { health: 80, happiness: 70, knowledge: 30, bond: 70 } };
+  let s = { ...E.setFocus(E.createState("나"), "study"), age: 20, stats: { health: 80, happiness: 70, knowledge: 30, bond: 70 } };
   for (let i = 0; i < 5; i++) s = E.advance(s);
   expect(s.streak).toBe(5);
   expect(s.flags).toContain("studious");
@@ -446,7 +446,7 @@ test("living by one focus grows its effect and unlocks perks at 3, 5, 10 years",
   expect(E.nextPerk(s).at).toBe(10);
   s = E.advance(E.setFocus(s, "move"));
   expect(s.streak).toBe(1);
-  let w = { ...E.createState("나"), age: 30, focus: "work", life: { job: "office", pay: 4000 } };
+  let w = { ...E.setFocus(E.createState("나"), "work"), age: 30, life: { job: "office", pay: 4000 } };
   for (let i = 0; i < 3; i++) w = E.advance(w);
   expect(w.life.pay).toBe(4200);
 });
@@ -570,4 +570,25 @@ test("you can keep several hobbies, pick them up as a child, and deepen the one 
   s = E.choose(s, kid, kid.choices.findIndex((c) => c.hobbyUp));
   expect(Math.max(...s.hobbies.map((h) => h.lv))).toBe(Math.max(...before) + 4);
   expect(E.story({ ...s, hobbies: [{ name: "축구", lv: 12 }, { name: "피아노", lv: 11 }], dead: true }, "하동").join(" ")).toContain("축구, 피아노에 오래 마음을 쏟았습니다.");
+});
+
+test("screens agree: where you live, what you spent adult years on, and stats that do not pin at 100", () => {
+  // 초점을 한 번도 고르지 않으면 일을 시작할 때 '일'로 바뀝니다. 직접 고른 초점은 그대로입니다.
+  const job = { id: "j", age: 25, text: "j", choices: [{ text: "go", life: { job: "dev", ranks: ["주니어"], pay: 3000 }, result: "r" }] };
+  expect(E.choose({ ...E.createState(), age: 25 }, job, 0).focus).toBe("work");
+  expect(E.choose({ ...E.setFocus(E.createState(), "play"), age: 25 }, job, 0).focus).toBe("play");
+  expect(E.advance({ ...E.createState(), age: 19, life: { student: true } }).focus).toBe("study");
+  expect(E.advance({ ...E.createState(), age: 40, life: { job: null } }).focus).toBe("family");
+  const retire = { id: "x", age: 62, text: "x", choices: [{ text: "bye", life: { job: null, retired: true }, result: "r" }] };
+  expect(E.choose({ ...E.choose({ ...E.createState(), age: 25 }, job, 0), age: 62 }, retire, 0).focus).toBe("family");
+  // 사는 곳은 배경 그림과 같은 기준입니다.
+  const worker = { ...E.createState("하늘"), age: 30, life: { job: "dev" } };
+  expect(E.sceneFor(worker)).toBe("city");
+  expect(L.homeOf(worker)).not.toMatch(/하동/);
+  expect(L.homeOf({ ...worker, life: { job: "dev", home: "하동" } })).toBe("경상남도 하동");
+  expect(L.homeOf({ ...worker, age: 18, flags: ["dorm"] })).toBe("학교 기숙사");
+  // 이미 높은 수치는 좋은 일로 덜 오르고, 나쁜 일은 그대로 깎입니다.
+  expect(L.gain(95, 10)).toBeLessThan(97);
+  expect(L.gain(40, 10)).toBe(50);
+  expect(L.gain(95, -10)).toBe(85);
 });

@@ -96,8 +96,12 @@
 
   function setFocus(s, focus) {
     if (!FOCUS[focus]) throw new Error("없는 초점: " + focus);
-    return { ...s, focus };
+    return { ...s, focus, focusPicked: true };
   }
+  // 플레이어가 초점을 한 번도 고르지 않았다면, 어른이 되거나 일을 시작할 때 '놀기'에 머물러 있지 않게 합니다.
+  // 초점을 고르지 않은 사람은 지금 삶이 정한 곳에 시간을 씁니다: 학생은 공부, 일하면 일, 그 밖의 어른은 가족.
+  const autoFocus = (s) => { const l = s.life || {}; return s.age < 20 ? "play" : l.student ? "study" : l.job ? "work" : "family"; };
+  const grownFocus = (s) => (s.focusPicked ? s.focus : autoFocus(s));
 
   const pauseDue = (s) => (PAUSES[s.age] && !(s.paused || []).includes(s.age) ? PAUSES[s.age] : null);
 
@@ -178,7 +182,7 @@
       sets: uni ? ["failedUni"] : raw.failSets || [], clears: uni ? ["lowered"] : raw.failClears || [], life: raw.failLife,
     };
     const stats = { ...s.stats }, fx = c.effects || {};
-    KEYS.forEach((k) => { stats[k] = clamp(stats[k] + (fx[k] || 0)); });
+    KEYS.forEach((k) => { stats[k] = Life.gain(stats[k], fx[k] || 0); });
     const life = { ...(s.life || {}), ...(c.life || {}) };
     Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
     if (c.life && "job" in c.life) {
@@ -207,7 +211,7 @@
     let ills = s.ills || [];
     if (c.ill && !ills.includes(c.ill)) ills = ills.concat(c.ill);
     if (c.cure) ills = ills.slice(1);
-    let next = { ...s, stats, life, yearly, flags, people, pets, hobbies, ills, money: Math.round(s.money + (fx.money || 0)) };
+    let next = { ...s, focus: grownFocus({ ...s, life }), stats, life, yearly, flags, people, pets, hobbies, ills, money: Math.round(s.money + (fx.money || 0)) };
     if (c.buy && !Life.buyBlock(next, c.buy)) next = Life.buy(next, c.buy);
     // 집을 팔면 집값에서 남은 대출을 뺀 돈이 들어옵니다.
     if (c.sell && next.house) next = { ...next, money: next.money + next.house - (next.loan || 0), house: 0, loan: 0, owned: (next.owned || []).filter((k) => k !== "house"), life: { ...next.life, owner: false } };
@@ -275,7 +279,7 @@
     const boost = {};
     if (on) Object.entries(f.effects).forEach(([k, v]) => { boost[k] = v > 0 ? v * gain : v; });
     Object.entries(s.yearly || {}).forEach(([k, v]) => { boost[k] = (boost[k] || 0) + v; });
-    KEYS.forEach((k) => { if (boost[k]) stats[k] = clamp(stats[k] + boost[k]); });
+    KEYS.forEach((k) => { if (boost[k]) stats[k] = Life.gain(stats[k], boost[k]); });
     const small = Life.moments({ ...s, age }, moments, rng);
     small.forEach((m) => { stats = Life.bump(stats, m.effects); });
     const life = s.life || {};
@@ -287,7 +291,7 @@
     // 취미에 초점을 두면 해마다 2씩, 아니면 두 해에 1씩 늘고 99에서 멈춥니다.
     const hobbies = (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + (s.focus === "hobby" ? 2 : age % 2)) }));
     let next = {
-      ...s, age, stats, pending: null, hist, focusYears, pets, hobbies,
+      ...s, age, stats, pending: null, hist, focusYears, pets, hobbies, focus: grownFocus({ ...s, age }),
       money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
       moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
     };
