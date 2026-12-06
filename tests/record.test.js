@@ -88,3 +88,9 @@ test("결혼하면 연인 표시가 지워져 이혼 뒤에 연인이 남지 않
   expect(L.dating(s)).toBe(false);
   expect(s.people.ex).toBeTruthy();
 });
+
+test("일하다 그만둬도 마지막 직업 키가 남는다 (삶 도감용)", () => {
+  const ev = { id: "q", age: 30, text: "t", choices: [{ text: "퇴사", result: "r", life: { job: null } }] };
+  const s = E.choose(base(30, { job: "doctor", since: 25 }), ev, 0);
+  expect(s.life.lastJob).toBe("doctor");
+});

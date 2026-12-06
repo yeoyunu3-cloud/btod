@@ -212,6 +212,16 @@
     }));
   }
 
+  // 한 장면씩 넘기기: 선택 뒤 결과에서 시간이 멈추고, 버튼을 눌러야 다음 이야기로 갑니다. (준비하거나 물건을 살 시간)
+  const PACED_KEY = "btod.paced.v1";
+  let paced = true;
+  try { paced = localStorage.getItem(PACED_KEY) !== "0"; } catch (_) {}
+  const holding = () => Boolean(result) && paced && !(auto && speed > 0);
+  function paintPaced() {
+    $("paced").textContent = paced ? "한 장면씩 넘기기: 켜짐 (끄면 저절로 넘어가요)" : "한 장면씩 넘기기: 꺼짐";
+    $("paced").setAttribute("aria-pressed", String(paced));
+  }
+
   const AUTO_MS = 1500;
   // 시간은 저절로 흐르고, 결정 앞에서는 멈춰 기다립니다.
   function schedule(kind) {
@@ -253,7 +263,8 @@
       if (result.failed) $("mark").textContent = "불합격";
       else if (state.age <= P.currentAge) $("mark").textContent = result.whatIf ? "만약에: 실제와 다른 길" : "실제의 기억";
       const more = E.nextEvent(state, M.events) || E.isOver(state) || E.pauseDue(state);
-      $("actions").replaceChildren(more ? button("계속", () => { result = null; render(); }, "pill") : next);
+      const go = more ? button(paced ? "다음 이야기로 ▶" : "계속", () => { result = null; render(); }, "pill") : next;
+      $("actions").replaceChildren(go, ...(holding() ? [el("span", "시간이 멈춰 있어요. 돈 쓰기나 정리를 마치고 준비되면 눌러 주세요.", "holdnote")] : []));
       kind = more ? "result" : "idle";
     } else if (event) {
       $("text").textContent = event.text;
@@ -293,7 +304,7 @@
       $("text").textContent = M.daily[state.age % M.daily.length];
       $("actions").replaceChildren(next);
     }
-    renderSide(); paint(); schedule(kind);
+    renderSide(); paint(); schedule(holding() ? "hold" : kind);
     if (event) $("choices").querySelector("button:not(:disabled)").focus({ preventScroll: true });
   }
 
@@ -392,6 +403,22 @@
     $("forks").replaceChildren(head, ...(forks.length ? [list] : []));
   }
 
+  // ── 삶 도감 ── 끝낸 삶을 모아 "아직 못 가 본 길"을 보여 준다
+  const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
+  let dexNow = { id: null, fresh: [] };
+  const dexStore = () => Dex.storage(window);
+  const dexTotals = () => ({ jobs: Object.keys(M.jobs).length, colors: COLOR_TOTAL });
+  function recordDex(col) {
+    const l = state.life || {}, id = String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e9));
+    if (dexNow.id !== id) { const r = Dex.record(Dex.load(dexStore()), { id, job: l.job || l.lastJob, title: l.lastTitle, cause: E.causeOf(state), color: col.name }); Dex.persist(dexStore(), r.dex); dexNow = { id, fresh: r.fresh }; }
+    return Dex.summary(Dex.load(dexStore()), dexTotals());
+  }
+  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
+  function renderDexTitle() {
+    const d = Dex.load(dexStore()); if (!d.lives) { $("dexTitle").hidden = true; return; }
+    $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
+  }
+
   function renderEnd() {
     show("end");
     const col = lifeColor(), cause = E.causeOf(state), gap = state.age - 80;
@@ -420,9 +447,13 @@
     $("last").value = state.last || "";
     $("notesBox").hidden = !(state.notes || []).length;
     $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
-    renderCardPreview();
+    const sum = recordDex(col);
+    $("dexBox").hidden = false; $("dexLine").textContent = dexText(sum);
+    $("dexNew").replaceChildren(...dexNow.fresh.map((f) => el("li", `새로 열림 · ${f.kind} ${f.label}`)));
+    $("dexHint").textContent = sum.colors < sum.colorsAll ? `아직 열지 못한 빛깔이 ${sum.colorsAll - sum.colors}개, 못 가 본 직업이 ${sum.jobsAll - sum.jobs}개 남았어요. 다른 선택을 하면 다른 삶이 열려요.` : "삶의 빛깔을 모두 모았어요.";
     renderAfter();
     paint();
+    renderCardPreview(); // 초상 그림이 그려진 뒤에 카드를 만든다
   }
 
   // ── 끝난 뒤: 방명록과 피드백 ── 설정(data/config.js)이 비어 있으면 숨깁니다.
@@ -464,20 +495,190 @@
     $("guestSend").disabled = false;
   }
 
+  // 결과 카드: 사망 기록 화면을 그대로 한 장의 이미지로. 왼쪽은 이야기, 오른쪽은 사실과 숫자.
+  // 긴 캔버스에 먼저 그려 보며 높이를 재고, 그 높이만큼 잘라서 돌려준다.
   function drawCard() {
-    const c = document.createElement("canvas"); c.width = 960; c.height = 1200;
-    const x = c.getContext("2d"); x.fillStyle = "#faf9f5"; x.fillRect(0, 0, 960, 1200);
-    x.drawImage($("endScene"), 40, 40, 880, 344);
-    x.imageSmoothingEnabled = false;
-    x.drawImage($("endFace"), 760, 880, 144, 156);
-    x.fillStyle = "#111111"; x.font = '800 56px "Pretendard Variable", Pretendard, sans-serif';
-    x.fillText(`${state.name}, 향년 ${state.age}세`, 60, 500);
-    x.font = '30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(summaryText(), 60, 570);
-    E.KEYS.forEach((k, i) => x.fillText(`${NAMES[k]} ${Math.round(state.stats[k])}`, 60 + i * 215, 680));
-    if (state.last) x.fillText(`“${state.last}”`, 60, 860);
-    x.font = '26px "Pretendard Variable", Pretendard, sans-serif'; x.fillStyle = "#6f6d68"; x.fillText("BtoD · yeoyunu3-cloud.github.io/btod", 60, 1130);
-    return c;
+    const W = 1200, PAD = 56, GAP = 48, CW = (W - PAD * 2 - GAP) / 2, LX = PAD, RX = PAD + CW + GAP;
+    const F = '"Pretendard Variable", Pretendard, sans-serif', INK = "#151515", DIM = "#6f6d68", SOFT = "#ece6da", SUN = "#ffb31f";
+    const c = document.createElement("canvas"); c.width = W; c.height = 4200;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fbf7ef"; x.fillRect(0, 0, W, 4200);
+    const cause = E.causeOf(state), gap = state.age - 80, col = lifeColor(), l = state.life || {};
+    const text = (t, px, py, size, o = {}) => { x.font = `${o.w || 400} ${size}px ${F}`; x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.fillText(t, px, py); };
+    const wrap = (t, px, py, max, size, lh, o = {}) => {
+      x.font = `${o.w || 400} ${size}px ${F}`; let line = "", y = py;
+      for (const ch of String(t)) { if (x.measureText(line + ch).width > max) { text(line, px, y, size, o); line = ch.trim() ? ch : ""; y += lh; } else line += ch; }
+      if (line) { text(line, px, y, size, o); y += lh; } return y;
+    };
+    const box = (px, py, w, h, o = {}) => { x.beginPath(); x.roundRect(px, py, w, h, o.r || 16); if (o.fill) { x.fillStyle = o.fill; x.fill(); } x.lineWidth = o.lw || 2; x.strokeStyle = INK; x.setLineDash(o.dash || []); x.stroke(); x.setLineDash([]); };
+
+    // 윗줄
+    x.fillStyle = "#111"; x.fillRect(0, 0, W, 64);
+    text("사망 기록 · RECORD OF DEATH", PAD, 41, 20, { w: 800, c: "#fff" });
+    text(`No. ${String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e6)).padStart(6, "0")}`, W - PAD, 41, 20, { w: 800, c: "#fff", a: "right" });
+
+    // ── 왼쪽: 이름과 이야기 ──
+    let ly = 116;
+    text(L.homeOf(state), LX, ly, 20, { c: DIM }); ly += 84;
+    text(state.name, LX, ly, 84, { w: 800 }); ly += 50;
+    text(`향년 ${state.age}세 · ${L.homeOf(state)}`, LX, ly, 26, { w: 800 }); ly += 44;
+    const forks = state.log.filter((q) => q.whatIf);
+    { // 갈림길 상자
+      const lines = [];
+      forks.slice(0, 6).forEach((q) => { const ev = M.events.find((e) => e.id === q.id), real = ev && ev.choices.find((cc) => cc.real); lines.push(real ? `${q.age}살 · "${real.text}" 대신 "${q.choice}"` : `${q.age}살 · "${q.choice}"`); });
+      if (forks.length > 6) lines.push(`그 밖에 ${forks.length - 6}번`);
+      x.save(); // 높이 재기: 먼저 보이지 않게 그려 본다
+      let yy = ly + 62; x.globalAlpha = 0; lines.forEach((t) => { yy = wrap(t, LX + 22, yy, CW - 44, 20, 30); }); x.globalAlpha = 1; x.restore();
+      const h = Math.max(70, yy - ly + 14);
+      box(LX, ly, CW, h, { dash: [8, 6] });
+      text(forks.length ? `실제의 나와 ${forks.length}번 갈라졌다` : "처음부터 끝까지 실제로 걸어온 길을 따라갔다", LX + 22, ly + 38, 24, { w: 800 });
+      let y2 = ly + 74; lines.forEach((t) => { y2 = wrap(t, LX + 22, y2, CW - 44, 20, 30); });
+      ly += h + 26;
+    }
+    { // 삶의 빛깔 칩
+      x.font = `800 22px ${F}`; const w = x.measureText(col.name).width + 64;
+      box(LX, ly, w, 44, { r: 22, fill: "#fff" }); x.beginPath(); x.arc(LX + 24, ly + 22, 9, 0, 7);
+      const best = col.avg.indexOf(Math.max(...col.avg)); x.fillStyle = `rgb(${AXES[best].rgb.join(",")})`; x.fill();
+      text(col.name, LX + 44, ly + 30, 22, { w: 800 }); ly += 84;
+    }
+    E.story(state, P.birthPlace).forEach((t) => { ly = wrap(t, LX, ly, CW, 23, 36); ly += 6; });
+    ly += 10; text(`사인: ${cause}`, LX, ly, 30, { w: 800 }); ly += 38;
+    text(gap === 0 ? "한국 남성 기대수명(약 80세)만큼 살았습니다." : `한국 남성 기대수명(약 80세)보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"} ${gap > 0 ? "살았습니다." : "떠났습니다."}`, LX, ly, 19, { c: DIM }); ly += 40;
+    // 초상과 장면
+    { const face = $("endFace"); x.imageSmoothingEnabled = false; const fh = 150, fw = Math.round(fh * face.width / face.height); x.fillStyle = "#fff"; x.fillRect(LX, ly, fw + 16, fh + 16); box(LX, ly, fw + 16, fh + 16, { r: 8, lw: 3 }); x.drawImage(face, LX + 8, ly + 8, fw, fh);
+      text(state.name, LX + fw + 40, ly + 60, 38, { w: 800 }); text(`${state.age}살 · ${L.companion(state)}`, LX + fw + 40, ly + 104, 22, { c: DIM }); ly += fh + 36; }
+    { const sc = $("endScene"), h = Math.round(CW * sc.height / sc.width); x.imageSmoothingEnabled = true; x.save(); x.beginPath(); x.roundRect(LX, ly, CW, h, 16); x.clip(); x.drawImage(sc, LX, ly, CW, h); x.restore(); box(LX, ly, CW, h, {}); ly += h; }
+
+    // ── 오른쪽: 사실과 숫자 ──
+    let ry = 100;
+    const facts = endFacts(), fw = CW / 2;
+    { // 사실 상자 (2열)
+      const rows = Math.ceil(facts.length / 2), cellH = (i) => { x.font = `800 24px ${F}`; let n = 1, line = ""; for (const ch of String(facts[i][1])) { if (x.measureText(line + ch).width > fw - 36) { n++; line = ch; } else line += ch; } return 30 + 32 * n + 18; };
+      const hs = Array.from({ length: rows }, (_, r) => Math.max(cellH(r * 2), facts[r * 2 + 1] ? cellH(r * 2 + 1) : 0));
+      const total = hs.reduce((t, v) => t + v, 0); box(RX, ry, CW, total, { fill: "#fff" });
+      let yy = ry; hs.forEach((h, r) => { if (r) { x.fillStyle = SOFT; x.fillRect(RX, yy, CW, 2); }
+        [0, 1].forEach((k) => { const f = facts[r * 2 + k]; if (!f) return; const px = RX + k * fw + 18; text(f[0], px, yy + 30, 18, { c: DIM }); wrap(f[1], px, yy + 62, fw - 36, 24, 32, { w: 800 }); });
+        yy += h; });
+      x.fillStyle = SOFT; x.fillRect(RX + fw, ry, 2, total); ry += total + 22;
+    }
+    { // 시간을 쓴 곳
+      const fy = Object.entries(state.focusYears || {}).sort((p, q) => q[1] - p[1]).map(([k, n]) => `${FOCUS_WORD[k] || k} ${n}년`).join(" · ") || "-";
+      box(RX, ry, CW, 82, { fill: "#fff" }); text("어른이 되어 시간을 쓴 곳", RX + 20, ry + 30, 18, { c: DIM }); wrap(fy, RX + 20, ry + 62, CW - 40, 24, 30, { w: 800 }); ry += 82 + 22;
+    }
+    { // 삶의 빛깔 + 네 갈래
+      const h = 340; box(RX, ry, CW, h, { fill: "#fff" });
+      text("이 삶의 빛깔", RX + 20, ry + 32, 18, { c: DIM });
+      const order = col.avg.map((v, i) => i).sort((p, q) => col.avg[q] - col.avg[p]), g = x.createLinearGradient(RX + 20, ry + 50, RX + CW - 20, ry + 120);
+      g.addColorStop(0.35, `rgb(${AXES[order[0]].rgb.join(",")})`); g.addColorStop(1, `rgb(${AXES[order[1]].rgb.join(",")})`);
+      x.beginPath(); x.roundRect(RX + 20, ry + 48, CW - 40, 76, 14); x.fillStyle = g; x.fill();
+      text(col.name, RX + 20, ry + 168, 34, { w: 800 });
+      AXES.forEach((a, i) => { const yy = ry + 214 + i * 30; text(a.label, RX + 20, yy, 18, { w: 800 }); x.fillStyle = SOFT; x.fillRect(RX + 70, yy - 14, CW - 150, 12); x.fillStyle = `rgb(${a.rgb.join(",")})`; x.fillRect(RX + 70, yy - 14, Math.round((CW - 150) * col.avg[i] / 100), 12); text(String(Math.round(col.avg[i])), RX + CW - 20, yy, 18, { w: 800, a: "right" }); });
+      ry += h + 22;
+    }
+    { // 인생 지도
+      const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [], fset = new Set(forks.map((q) => q.age)), cols = 20, cell = Math.floor((CW - 40 - (cols - 1) * 4) / cols), step = cell + 4, rows = Math.floor(max / cols) + 1, h = 96 + rows * step + 30;
+      box(RX, ry, CW, h, { fill: "#fff" }); text("인생 지도", RX + 20, ry + 36, 24, { w: 800 }); text("한 칸 = 1년 · 진할수록 행복 · 점선은 만약에를 고른 해", RX + 20, ry + 64, 16, { c: DIM });
+      for (let a = 0; a <= max; a++) {
+        const px = RX + 20 + (a % cols) * step, py = ry + 84 + Math.floor(a / cols) * step, hh = hist.find((q) => q.age === a);
+        x.beginPath(); x.roundRect(px, py, cell, cell, 3);
+        if (hh || a === state.age) { x.fillStyle = `rgba(255,179,31,${shade(hh ? hh.happiness : state.stats.happiness)})`; x.fill(); } else { x.fillStyle = SOFT; x.fill(); }
+        if (fset.has(a)) { x.setLineDash([4, 3]); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.setLineDash([]); }
+      }
+      ry += h + 22;
+    }
+    { // 네 가지 상태
+      box(RX, ry, CW, 150, { fill: "#fff" });
+      E.KEYS.forEach((k, i) => { const px = RX + 20 + i * ((CW - 40) / 4); text(NAMES[k], px, ry + 38, 18, { c: DIM }); text(String(Math.round(state.stats[k])), px, ry + 92, 46, { w: 800 });
+        x.fillStyle = SOFT; x.fillRect(px, ry + 108, 96, 10); x.fillStyle = INK; x.fillRect(px, ry + 108, Math.round(0.96 * Math.max(0, Math.min(100, state.stats[k]))), 10); });
+      ry += 150 + 22;
+    }
+    if (state.last) { text("이 삶에게 마지막 한마디", RX + 20, ry + 8, 18, { c: DIM }); ry = wrap(`“${state.last}”`, RX + 20, ry + 46, CW - 40, 28, 38, { w: 800 }) + 8; }
+
+    // 바닥
+    const bottom = Math.max(ly, ry) + 36;
+    x.fillStyle = INK; x.fillRect(PAD, bottom, W - PAD * 2, 3);
+    text("너는 어떤 삶을 살래?", PAD, bottom + 52, 28, { w: 800 }); text("yeoyunu3-cloud.github.io/btod", W - PAD, bottom + 50, 22, { c: DIM, a: "right" });
+    const out = document.createElement("canvas"); out.width = W; out.height = bottom + 96;
+    const o = out.getContext("2d"); o.drawImage(c, 0, 0, W, out.height, 0, 0, W, out.height);
+    void l; void SUN; return out;
   }
+
+  // ── 인생 다시보기: 갈림길과 기억을 한 편의 짧은 영상처럼 틀어 준다. 브라우저가 되면 영상 파일로도 저장 ──
+  const sprites = new Map();
+  function spriteImage(age) { // 인물을 도트 그대로 잘라 둔다 (여백 없이)
+    const k = Math.min(Math.max(age, 0), 90) >> 3; if (sprites.has(k)) return sprites.get(k);
+    const c = document.createElement("canvas"); c.width = 40; c.height = 44; const x = c.getContext("2d");
+    Scene.sprite(x, 4, 4, 1, k * 8, "#3d74f5");
+    const d = x.getImageData(0, 0, 40, 44).data; let x0 = 40, y0 = 44, x1 = 0, y1 = 0;
+    for (let j = 0; j < 44; j++) for (let i = 0; i < 40; i++) if (d[(j * 40 + i) * 4 + 3]) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+    const o = { c, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; sprites.set(k, o); return o;
+  }
+  const fade = (p, a, b, c, d) => (p < a ? 0 : p < b ? (p - a) / (b - a) : p < c ? 1 : p < d ? 1 - (p - c) / (d - c) : 0);
+  function drawRecap(ctx, list, tl, t) {
+    const W = 540, H = 960, INK = "#151515", DIM = "#6f6d68", SUN = "#ffb31f", F = '"Pretendard Variable", Pretendard, sans-serif', f = tl.at(Math.min(t, tl.total));
+    const say = (str, x, y, size, o = {}) => { ctx.font = `${o.w || 400} ${size}px ${F}`; ctx.fillStyle = o.c || INK; ctx.textAlign = o.a || "center"; ctx.globalAlpha = o.al === undefined ? 1 : o.al; ctx.fillText(str, x, y); ctx.globalAlpha = 1; };
+    const wrapText = (str, y, size, lh, o) => { ctx.font = `${o.w || 400} ${size}px ${F}`; let line = "", yy = y; for (const ch of String(str)) { if (ctx.measureText(line + ch).width > 440) { say(line, W / 2, yy, size, o); line = ch.trim() ? ch : ""; yy += lh; } else line += ch; } if (line) say(line, W / 2, yy, size, o); };
+    ctx.fillStyle = "#fbf7ef"; ctx.fillRect(0, 0, W, H);
+    say("BtoD", 36, 70, 26, { w: 800, a: "left" }); say(state.name, W - 36, 70, 24, { c: DIM, a: "right" });
+    ctx.fillStyle = INK; ctx.fillRect(36, 90, W - 72, 3);
+    const age = f.age, big = f.phase === "intro" ? 0 : age;
+    // 나이
+    ctx.font = `800 132px ${F}`; ctx.textAlign = "center"; ctx.fillStyle = SUN; ctx.fillText(`${big}살`, W / 2 + 7, 247); ctx.fillStyle = INK; ctx.fillText(`${big}살`, W / 2, 240);
+    // 인물
+    const sp = spriteImage(age), k = Math.min(12, Math.floor(230 / sp.h)), sw = sp.w * k, sh = sp.h * k;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - sw) / 2, 540 - sh, sw, sh);
+    ctx.fillStyle = INK; ctx.fillRect(150, 546, W - 300, 4);
+    // 인생 지도: 지난 해는 행복만큼 진하게, 갈림길은 점선
+    const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [], forks = new Set(state.log.filter((q) => q.whatIf).map((q) => q.age)), cols = 25, cell = 16, step = 20, gx = (W - cols * step + 4) / 2;
+    for (let a = 0; a <= max; a++) {
+      const px = gx + (a % cols) * step, py = 590 + Math.floor(a / cols) * step, h = hist.find((q) => q.age === a);
+      ctx.beginPath(); ctx.roundRect(px, py, cell, cell, 3);
+      ctx.fillStyle = a <= age && f.phase !== "intro" ? `rgba(255,179,31,${shade(h ? h.happiness : state.stats.happiness)})` : "#ece6da"; ctx.fill();
+      if (a <= age && forks.has(a)) { ctx.setLineDash([3, 2]); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.setLineDash([]); }
+    }
+    // 글
+    if (f.phase === "intro") { const al = fade(f.p, 0, .3, .8, 1); say(`${state.name}의 인생`, W / 2, 330, 40, { w: 800, al }); say("다시 보기", W / 2, 380, 28, { c: DIM, al }); }
+    else if (f.phase === "scene") {
+      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : "";
+      if (tag) say(tag, W / 2, 770, 22, { w: 800, c: b.kind === "fork" ? INK : DIM, al });
+      wrapText(b.title, 820, 32, 42, { w: 800, al }); if (b.body) wrapText(b.body, 905, 22, 30, { c: DIM, al });
+    } else {
+      const al = fade(f.p, 0, .35, 2, 3), col = lifeColor(), gap = state.age - 80;
+      ctx.fillStyle = "rgba(251,247,239,.93)"; ctx.fillRect(0, 100, W, 440); ctx.globalAlpha = al; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - sw) / 2, 540 - sh, sw, sh); ctx.globalAlpha = 1;
+      say(`향년 ${state.age}세`, W / 2, 250, 64, { w: 800, al }); say(`사인: ${E.causeOf(state)}`, W / 2, 310, 28, { c: DIM, al });
+      say(`삶의 빛깔 · ${col.name}`, W / 2, 370, 26, { al }); say(gap === 0 ? "기대수명만큼" : `기대수명보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"}`, W / 2, 415, 24, { c: DIM, al });
+      say("너는 어떤 삶을 살래?", W / 2, 840, 30, { w: 800, al }); say("yeoyunu3-cloud.github.io/btod", W / 2, 885, 20, { c: DIM, al });
+    }
+  }
+  let recapRun = null;
+  function playRecap(onDone) {
+    if (recapRun) cancelAnimationFrame(recapRun.raf);
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 10 }), tl = Recap.timeline(list), t0 = performance.now();
+    const run = { raf: 0 };
+    const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
+    recapRun = run; run.raf = requestAnimationFrame(frame);
+  }
+  const recMime = () => (typeof MediaRecorder === "undefined" ? "" : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) || "");
+  function openRecap() {
+    $("recap").hidden = false; $("recapMsg").textContent = ""; $("recapVideo").hidden = true; $("recapDl").hidden = true;
+    $("recapSave").hidden = !(recMime() && $("recapCv").captureStream);
+    playRecap();
+  }
+  function closeRecap() { if (recapRun) cancelAnimationFrame(recapRun.raf); recapRun = null; $("recap").hidden = true; }
+  function saveRecap() {
+    const mime = recMime(); if (!mime) return;
+    $("recapMsg").textContent = "영상을 만드는 중이에요. 끝날 때까지 이 화면을 그대로 두세요."; $("recapSave").disabled = true;
+    const chunks = [], rec = new MediaRecorder($("recapCv").captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      const ext = mime.startsWith("video/mp4") ? "mp4" : "webm", url = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
+      $("recapVideo").src = url; $("recapVideo").hidden = false; $("recapDl").href = url; $("recapDl").download = `my-life.${ext}`; $("recapDl").hidden = false; $("recapSave").disabled = false;
+      $("recapMsg").textContent = Share.isKakao(navigator.userAgent) ? "카카오톡에서는 받아지지 않을 수 있어요. 그러면 다른 브라우저로 열어 주세요." : "완성! 아래 영상을 확인하고 파일로 받으세요.";
+    };
+    rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
+  }
+  $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
+  $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
   // 결과 화면에 카드 이미지를 바로 보여 줍니다. 파일 저장이 막힌 앱(카카오톡 등)에서도 길게 눌러 저장할 수 있게.
   function renderCardPreview() {
@@ -529,8 +730,10 @@
 
   $("nameForm").onsubmit = (e) => { e.preventDefault(); born($("heroName").value); };
   $("heroName").oninput = () => nameCover($("heroName").value.trim() || "나");
-  $("again").onclick = () => { speed = 0; show("title"); paint(); $("heroName").focus(); };
+  $("again").onclick = () => { speed = 0; show("title"); renderDexTitle(); paint(); $("heroName").focus(); };
   $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); renderCardPreview(); };
+  $("paced").onclick = () => { paced = !paced; try { localStorage.setItem(PACED_KEY, paced ? "1" : "0"); } catch (_) {} paintPaced(); render(); };
+  paintPaced();
   $("auto").onclick = () => { auto = !auto; if (auto && !speed) speed = 1; render(); };
   $("autoOnce").onclick = () => { auto = !(auto && speed > 0); if (auto && !speed) speed = 1; render(); };
   // 안내가 떠 있는 동안은 시간을 멈추고 갈림길 창을 잠시 숨깁니다.
@@ -543,7 +746,7 @@
   $("help").onclick = startTour;
   $("saveCard").onclick = saveCard;
   $("guestForm").onsubmit = sendGuest;
-  $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
+  $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("copyLink2").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
   $("jump").onclick = () => {
     if (!result && E.nextEvent(state, M.events)) return;
     result = null;
@@ -566,10 +769,33 @@
   const fb = Board.config().feedbackUrl;
   document.querySelectorAll(".feedLink").forEach((a) => { a.hidden = !fb; if (fb) a.href = fb; });
 
+  // ── 이어하기 코드: 다른 브라우저로 옮겨도 진행을 가져갈 수 있게 ──
+  const progress = () => (state && state.stats ? state : load());
+  async function copyLink(msgEl) {
+    const cur = progress(); if (!cur) return;
+    const url = Resume.link(location.origin + location.pathname, await Resume.encode(cur));
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch (_) {
+      const t = $("codeIn"); t.value = url; t.select(); try { ok = document.execCommand("copy"); } catch (__) {}
+    }
+    msgEl.textContent = ok ? "복사했어요. 이어서 할 브라우저 주소창에 붙여 넣으세요." : "복사가 막혀 있어요. 아래 칸의 글을 직접 복사해 주세요.";
+    if (!ok) { const d = $("codeBox"); d.open = true; $("codeIn").value = url; }
+  }
+  async function takeCode(code) {
+    try { const s = await Resume.decode(code); if (!s.hobbies) s.hobbies = s.hobby ? [s.hobby] : []; state = s; result = null; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) {} nameCover(s.name); render(); return true; }
+    catch (e) { $("codeMsg").textContent = e.message; return false; }
+  }
+  $("copyLink").onclick = () => copyLink($("copyMsg"));
+  $("copyLink2").onclick = () => { $("codeBox").open = true; copyLink($("codeMsg")); };
+  $("codeGo").onclick = () => takeCode($("codeIn").value);
+
+  renderDexTitle();
   const saved = load();
+  const incoming = Resume.fromHash(location.hash);
+  if (incoming) { history.replaceState(null, "", location.pathname + location.search); takeCode(incoming); }
   if (saved && saved.stats) {
     $("heroName").value = saved.name; nameCover(saved.name);
-    $("resume").hidden = false;
+    $("resume").hidden = false; $("copyLink2").hidden = false;
     $("resume").onclick = () => { state = saved; result = null; render(); };
   }
   paint();

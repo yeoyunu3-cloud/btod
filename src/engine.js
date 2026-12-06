@@ -57,6 +57,28 @@
   }
   const nextPerk = (s) => (PERKS[s.focus] || []).find((p) => p.at > (s.lastFocus === s.focus ? s.streak || 0 : 0)) || null;
 
+  // 전공과 이어지는 직업은 합격이 조금 더 쉽습니다. (예: 법학 → 판사·검사·변호사, 국회의원·대통령 선거)
+  const FIT = [
+    [["법학"], ["lawyer", "judge", "prosecutor", "patent", "scrivener", "court", "investigator", "politician", "senior", "staffer", "aide", "diplomat", "civil"]],
+    [["정치외교학", "행정학", "국제학"], ["politician", "senior", "staffer", "aide", "diplomat", "civil", "intl", "public", "spy"]],
+    [["경영학", "경제학", "회계학", "무역학", "부동산학"], ["consultant", "accountant", "tax", "banker", "fund", "actuary", "quant", "analyst", "adjuster", "customs", "appraiser", "vc", "cfp", "purchase", "strategy", "md", "trade", "founder", "office"]],
+    [["컴퓨터공학", "소프트웨어학", "인공지능학", "데이터사이언스", "정보보안", "통계학", "수학"], ["dev", "ai", "data", "security", "cloud", "devops", "embedded", "blockchain", "autonomous", "game", "quant"]],
+    [["기계공학", "전자공학", "화학공학", "신소재공학", "반도체공학", "로봇공학", "항공우주공학", "원자력공학", "산업공학", "조선해양공학"], ["mech", "elec", "chem", "robot", "chip", "materials", "aerospace", "autonomous", "embedded", "research", "qc", "machinist"]],
+    [["토목공학", "건축학", "도시공학", "환경공학", "실내디자인"], ["civilEng", "architect", "urban", "disaster", "building", "landscape"]],
+    [["의학", "치의학", "한의학", "약학", "간호학", "수의학"], ["doctor", "dentist", "oriental", "pharmacist", "nurse", "lab", "radiology"]],
+    [["물리치료학", "작업치료학", "언어치료학", "방사선학", "임상병리학", "치위생학", "응급구조학", "보건행정학", "식품영양학"], ["physio", "lab", "speech", "radiology", "hygienist", "dentalTech", "emt", "healthEdu", "dietitian", "nurseAide"]],
+    [["교육학", "국어교육", "수학교육", "영어교육", "유아교육", "특수교육", "체육교육"], ["teacher", "special", "schoolLib", "eduPlan", "professor"]],
+    [["사회복지학", "사회학", "심리학"], ["social", "counselor", "youth", "jobCounsel", "familyCare", "caregiver"]],
+    [["미디어·언론", "문예창작", "국어국문학", "광고홍보학", "사학", "철학"], ["writer", "reporter", "pd", "announcer", "editor", "copy", "curator"]],
+    [["시각디자인", "산업디자인", "영상디자인", "패션디자인", "게임 디자인", "애니메이션", "사진", "공예"], ["designer", "uxd", "product", "motion", "webtoon", "photo", "camera", "game"]],
+    [["음악", "실용음악", "연극영화", "무용"], ["musician", "composer", "actor", "voice", "sound", "dancer"]],
+    [["체육", "스포츠과학", "e스포츠"], ["athlete", "coach", "referee", "esports", "progamer"]],
+    [["호텔관광", "항공서비스", "조리·외식", "뷰티·미용"], ["hotelier", "attendant", "travel", "chef", "patissier", "barista", "sommelier", "guide", "makeup", "nail", "hair", "wedding"]],
+    [["경찰행정학", "군사학"], ["police", "officer", "coastGuard", "corrections", "guard", "investigator", "firefighter", "soldier"]],
+    [["생명공학", "생명과학", "화학", "물리학", "지구과학·천문학", "해양학", "농생명과학", "산림·조경학"], ["research", "bio", "bioinfo", "physchem", "smartfarm", "forest", "aqua", "farmer"]],
+  ];
+  const fits = (major, job) => Boolean(major && job) && FIT.some(([ms, js]) => ms.includes(major) && js.includes(job));
+
   // 지원(입시·취업)의 합격 확률. 실력이 기준을 넘을수록 높지만 운과 나이, 인맥도 섞입니다.
   // 실제로 있었던 선택과 창업에는 확률이 없습니다.
   function odds(s, c) {
@@ -73,6 +95,8 @@
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
+    // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
+    if (fits((s.life || {}).major, life.job)) p += 0.12;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
@@ -190,7 +214,7 @@
     const life = { ...(s.life || {}), ...(c.life || {}) };
     Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
     if (c.life && "job" in c.life) {
-      if ((s.life || {}).job) { life.lastTitle = title(s); life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
+      if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
@@ -379,7 +403,7 @@
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

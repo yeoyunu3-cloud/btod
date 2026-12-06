@@ -21,6 +21,15 @@
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
+    <p id="dexTitle" class="cardhint dexline" hidden></p>
+    <details id="codeBox" class="codebox">
+      <summary>다른 브라우저·기기에서 이어서 하기</summary>
+      <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
+      <button id="copyLink2" type="button" class="pill ghost" hidden>이어하기 링크 복사</button>
+      <textarea id="codeIn" rows="3" placeholder="복사한 링크나 코드를 붙여 넣기" spellcheck="false"></textarea>
+      <button id="codeGo" type="button" class="pill ghost">이 코드로 이어서 하기</button>
+      <p id="codeMsg" class="cardhint" role="status"></p>
+    </details>
     <a class="link feedLink" target="_blank" rel="noopener noreferrer" hidden>피드백 보내기</a>
   </section>
 
@@ -35,12 +44,7 @@
   <section id="game" hidden>
     <div class="columns">
       <div class="main">
-        <header class="idcard" id="idCard">
-          <div class="idtop"><span>신원 기록 · KOR</span><b id="age"></b><button id="help" aria-label="안내 다시 보기" title="안내 다시 보기">?</button><button id="quit" aria-label="나가기" title="나가기">✕</button></div>
-          <div class="idbody"><canvas id="avatar" class="badge" width="56" height="64" aria-hidden="true"></canvas>
-            <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
-          <p class="mrz" aria-hidden="true"></p>
-        </header>
+        <div class="stage">
         <div class="life"><i id="progress"></i></div>
         <div class="frame"><canvas id="scene" width="768" height="300" aria-hidden="true"></canvas><span id="where"></span></div>
         <article class="story" aria-live="polite"><p id="mark"></p><p id="text"></p><div id="actions"></div></article>
@@ -48,10 +52,18 @@
           <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
+        <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
+        </div>
         <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
         <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
       </div>
       <aside>
+        <header class="idcard" id="idCard">
+          <div class="idtop"><span>신원 기록 · KOR</span><b id="age"></b><button id="help" aria-label="안내 다시 보기" title="안내 다시 보기">?</button><button id="quit" aria-label="나가기" title="나가기">✕</button></div>
+          <div class="idbody"><canvas id="avatar" class="badge" width="56" height="64" aria-hidden="true"></canvas>
+            <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
+          <p class="mrz" aria-hidden="true"></p>
+        </header>
         <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
         <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
@@ -88,6 +100,16 @@
     <button id="keep" class="pill invert">다시 흐르기</button>
   </section>
 
+  <div id="recap" class="overlay" hidden>
+    <div class="dialog recapbox" role="dialog" aria-modal="true" aria-label="내 인생 다시보기">
+      <canvas id="recapCv" width="540" height="960"></canvas>
+      <div class="recapbtns"><button id="recapAgain" type="button" class="pill ghost">다시 보기</button><button id="recapSave" type="button" class="pill" hidden>영상으로 저장</button><button id="recapClose" type="button" class="link">닫기</button></div>
+      <p id="recapMsg" class="cardhint" role="status"></p>
+      <video id="recapVideo" controls playsinline hidden></video>
+      <a id="recapDl" class="link" hidden download="my-life.webm">영상 파일 받기</a>
+    </div>
+  </div>
+
   <section id="end" hidden>
     <article class="record">
       <div class="rectop"><span>사망 기록 · RECORD OF DEATH</span><span id="recNo"></span></div>
@@ -122,12 +144,21 @@
           <ul id="endStats" class="bars"></ul>
           <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
           <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <div id="dexBox" class="dexbox" hidden>
+            <h3>삶 도감</h3>
+            <p id="dexLine"></p>
+            <ul id="dexNew"></ul>
+            <p id="dexHint" class="cardhint"></p>
+          </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">
             <p class="cardhint">휴대폰에서는 이 카드를 <b>길게 눌러 ‘이미지 저장’</b> 하세요.<br>컴퓨터는 아래 버튼으로 받을 수 있어요.</p>
             <a id="cardExt" class="link" hidden>카카오톡에서 저장이 안 되면, 다른 브라우저로 열기</a>
           </div>
+          <button id="recapOpen" class="pill">▶ 내 인생 다시보기</button>
           <button id="saveCard" class="pill">결과 카드 저장</button>
+          <button id="copyLink" type="button" class="pill ghost">이어하기 링크 복사</button>
+          <p id="copyMsg" class="cardhint" role="status"></p>
           <button id="again" class="pill ghost">다시 태어나기</button>
         </div>
       </div>
@@ -161,6 +192,9 @@
 <script src="src/board.js"></script>
 <script src="src/tour.js"></script>
 <script src="src/share.js"></script>
+<script src="src/resume.js"></script>
+<script src="src/dex.js"></script>
+<script src="src/recap.js"></script>
 <script src="src/ui.js"></script>
 </body>
 </html>

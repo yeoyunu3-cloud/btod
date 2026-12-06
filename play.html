@@ -41,8 +41,8 @@ label { font-size:12px; font-weight:700; text-align:center; }
 .frame { position:relative; border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; } .frame canvas { width:100%; }
 #where { position:absolute; left:10px; top:10px; background:var(--ink); color:#fff; border-radius:99px; padding:3px 12px; font-size:12px; font-weight:700; }
 
-#game { max-width:900px; margin:0 auto; padding:20px 18px 60px; }
-.columns { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:22px; align-items:start; }
+#game { max-width:1180px; margin:0 auto; padding:20px 18px 60px; }
+.columns { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:22px; align-items:start; }
 .main { display:flex; flex-direction:column; gap:14px; }
 .hud { display:flex; align-items:center; gap:14px; } .hud div { flex:1; }
 .avatar { width:60px; height:65px; border:2px solid var(--ink); border-radius:16px; background:#fff; padding:3px 4px 0; }
@@ -131,8 +131,8 @@ textarea { width:min(100%,420px); background:transparent; color:#fff; border:1.5
 #focus button { border-color:var(--c); color:var(--ink); }
 #focus button[aria-pressed="true"] { background:var(--c); color:#fff; border-color:var(--ink); }
 .card h3::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; background:var(--knowledge); vertical-align:1px; }
-aside .card:nth-child(2) h3::before { background:var(--money); } aside .card:nth-child(3) h3::before { background:var(--happiness); }
-aside .card:nth-child(4) h3::before { background:var(--bond); } aside .card:nth-child(5) h3::before { background:var(--happiness); } aside .card:nth-child(6) h3::before { background:var(--health); }
+aside .card:nth-child(3) h3::before { background:var(--money); } aside .card:nth-child(4) h3::before { background:var(--happiness); }
+aside .card:nth-child(5) h3::before { background:var(--bond); } aside .card:nth-child(6) h3::before { background:var(--happiness); } aside .card:nth-child(7) h3::before { background:var(--health); }
 .years time { color:var(--knowledge); }
 #family li:nth-child(4n+1) { background:#e4edff; } #family li:nth-child(4n+2) { background:#ffe3ec; } #family li:nth-child(4n+3) { background:#fff1cc; } #family li:nth-child(4n) { background:#dcf5e7; }
 .album li:not(.if) b { color:var(--knowledge); } .album li.if b { color:var(--dim); }
@@ -303,12 +303,47 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion:reduce) { .tour-hole { transition:none; } }
 /* 결과 카드 미리보기: 길게 눌러 저장 */
 .cardbox { display:flex; flex-direction:column; gap:10px; text-align:center; border-radius:16px; padding:10px; }
-.cardbox img { width:100%; height:auto; aspect-ratio:4/5; object-fit:contain; border:1.5px solid var(--ink); border-radius:12px; background:#faf9f5; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto; }
+.cardbox img { width:100%; height:auto; object-fit:contain; border:1.5px solid var(--ink); border-radius:12px; background:#faf9f5; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto; }
 .cardhint { font-size:14px; line-height:1.5; } .cardhint b { font-weight:800; }
 .cardbox.pulse { animation:cardpulse 1.2s ease 2; }
 @keyframes cardpulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,179,31,0); } 50% { box-shadow:0 0 0 6px rgba(255,179,31,.8); } }
 @media (prefers-reduced-motion:reduce) { .cardbox.pulse { animation:none; box-shadow:0 0 0 4px rgba(255,179,31,.8); } }
 #waiting.auto { color:var(--ink); font-weight:800; }
+
+.codebox { margin-top:14px; text-align:left; font-size:14px; }
+.codebox summary { cursor:pointer; text-align:center; color:var(--dim); text-decoration:underline; padding:6px; }
+.codebox[open] { display:flex; flex-direction:column; gap:8px; }
+.codebox textarea { width:100%; font:inherit; font-size:13px; border:1.5px solid var(--ink); border-radius:12px; padding:10px; background:#fff; resize:vertical; word-break:break-all; }
+#copyMsg:empty, #codeMsg:empty { display:none; }
+.dexbox { border:1.5px solid var(--ink); border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; background:#fff; }
+.dexbox h3 { font-size:16px; } .dexbox p { font-size:15px; } .dexbox ul { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:6px; }
+.dexbox li { font-size:13px; font-weight:800; background:var(--sun, #ffb31f); border-radius:99px; padding:3px 10px; }
+.dexline { text-align:center; margin-top:8px; }
+.pacedbtn { display:block; margin:6px auto 0; font-size:14px; }
+.holdnote { display:block; margin-top:8px; font-size:14px; color:var(--dim); }
+
+/* 플레이 화면(장면·이야기·버튼)을 왼쪽 메인으로. 신원·상태·돈은 오른쪽 */
+.stage { display:flex; flex-direction:column; gap:14px; }
+@media (min-width:761px) and (min-height:760px) { .stage { position:sticky; top:12px; } }
+@media (max-width:760px) { #idCard { order:-2; } }
+/* 휴대폰 가로 화면: 왼쪽은 플레이 화면, 오른쪽은 정보. 두 쪽이 따로 스크롤된다 */
+@media (orientation:landscape) and (max-height:560px) {
+  #game { max-width:none; padding:8px 10px; }
+  #game .columns { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; align-items:stretch; height:calc(100dvh - 16px); }
+  #game .main, #game aside { display:flex; flex-direction:column; gap:10px; min-height:0; max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; padding-bottom:12px; }
+  #game .stage { position:static; }
+  #game .money, #idCard { order:0; }
+  #text { font-size:16px; }
+  .story { min-height:0; }
+  .dialog { padding:14px 16px; } #decisionText { font-size:16px; margin:8px 0; }
+  .choice { padding:8px 12px; }
+  .tour-box { max-height:calc(100dvh - 24px); overflow:auto; }
+}
+.recapbox { width:min(100%,420px); display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px; }
+.recapbox canvas { width:100%; max-height:calc(100dvh - 190px); aspect-ratio:540/960; object-fit:contain; border:1.5px solid var(--ink); border-radius:14px; background:#fbf7ef; }
+.recapbox video { width:100%; border-radius:12px; }
+.recapbtns { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; } .recapbtns .pill { width:auto; padding:10px 18px; font-size:14px; }
+#recapMsg:empty { display:none; }
 </style>
 </head>
 <body>
@@ -322,6 +357,15 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
+    <p id="dexTitle" class="cardhint dexline" hidden></p>
+    <details id="codeBox" class="codebox">
+      <summary>다른 브라우저·기기에서 이어서 하기</summary>
+      <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
+      <button id="copyLink2" type="button" class="pill ghost" hidden>이어하기 링크 복사</button>
+      <textarea id="codeIn" rows="3" placeholder="복사한 링크나 코드를 붙여 넣기" spellcheck="false"></textarea>
+      <button id="codeGo" type="button" class="pill ghost">이 코드로 이어서 하기</button>
+      <p id="codeMsg" class="cardhint" role="status"></p>
+    </details>
     <a class="link feedLink" target="_blank" rel="noopener noreferrer" hidden>피드백 보내기</a>
   </section>
 
@@ -336,12 +380,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   <section id="game" hidden>
     <div class="columns">
       <div class="main">
-        <header class="idcard" id="idCard">
-          <div class="idtop"><span>신원 기록 · KOR</span><b id="age"></b><button id="help" aria-label="안내 다시 보기" title="안내 다시 보기">?</button><button id="quit" aria-label="나가기" title="나가기">✕</button></div>
-          <div class="idbody"><canvas id="avatar" class="badge" width="56" height="64" aria-hidden="true"></canvas>
-            <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
-          <p class="mrz" aria-hidden="true"></p>
-        </header>
+        <div class="stage">
         <div class="life"><i id="progress"></i></div>
         <div class="frame"><canvas id="scene" width="768" height="300" aria-hidden="true"></canvas><span id="where"></span></div>
         <article class="story" aria-live="polite"><p id="mark"></p><p id="text"></p><div id="actions"></div></article>
@@ -349,10 +388,18 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
+        <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
+        </div>
         <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
         <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
       </div>
       <aside>
+        <header class="idcard" id="idCard">
+          <div class="idtop"><span>신원 기록 · KOR</span><b id="age"></b><button id="help" aria-label="안내 다시 보기" title="안내 다시 보기">?</button><button id="quit" aria-label="나가기" title="나가기">✕</button></div>
+          <div class="idbody"><canvas id="avatar" class="badge" width="56" height="64" aria-hidden="true"></canvas>
+            <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
+          <p class="mrz" aria-hidden="true"></p>
+        </header>
         <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
         <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
@@ -389,6 +436,16 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     <button id="keep" class="pill invert">다시 흐르기</button>
   </section>
 
+  <div id="recap" class="overlay" hidden>
+    <div class="dialog recapbox" role="dialog" aria-modal="true" aria-label="내 인생 다시보기">
+      <canvas id="recapCv" width="540" height="960"></canvas>
+      <div class="recapbtns"><button id="recapAgain" type="button" class="pill ghost">다시 보기</button><button id="recapSave" type="button" class="pill" hidden>영상으로 저장</button><button id="recapClose" type="button" class="link">닫기</button></div>
+      <p id="recapMsg" class="cardhint" role="status"></p>
+      <video id="recapVideo" controls playsinline hidden></video>
+      <a id="recapDl" class="link" hidden download="my-life.webm">영상 파일 받기</a>
+    </div>
+  </div>
+
   <section id="end" hidden>
     <article class="record">
       <div class="rectop"><span>사망 기록 · RECORD OF DEATH</span><span id="recNo"></span></div>
@@ -423,12 +480,21 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <ul id="endStats" class="bars"></ul>
           <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
           <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <div id="dexBox" class="dexbox" hidden>
+            <h3>삶 도감</h3>
+            <p id="dexLine"></p>
+            <ul id="dexNew"></ul>
+            <p id="dexHint" class="cardhint"></p>
+          </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">
             <p class="cardhint">휴대폰에서는 이 카드를 <b>길게 눌러 ‘이미지 저장’</b> 하세요.<br>컴퓨터는 아래 버튼으로 받을 수 있어요.</p>
             <a id="cardExt" class="link" hidden>카카오톡에서 저장이 안 되면, 다른 브라우저로 열기</a>
           </div>
+          <button id="recapOpen" class="pill">▶ 내 인생 다시보기</button>
           <button id="saveCard" class="pill">결과 카드 저장</button>
+          <button id="copyLink" type="button" class="pill ghost">이어하기 링크 복사</button>
+          <p id="copyMsg" class="cardhint" role="status"></p>
           <button id="again" class="pill ghost">다시 태어나기</button>
         </div>
       </div>
@@ -1841,7 +1907,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
 
-  const api = { profile, events, daily, moments };
+  const api = { profile, events, daily, moments, jobs: JOBS };
   if (typeof module !== "undefined") module.exports = api;
   else root.Memories = api;
 })(this);
@@ -2158,6 +2224,28 @@ this.BTOD_CONFIG = {
   }
   const nextPerk = (s) => (PERKS[s.focus] || []).find((p) => p.at > (s.lastFocus === s.focus ? s.streak || 0 : 0)) || null;
 
+  // 전공과 이어지는 직업은 합격이 조금 더 쉽습니다. (예: 법학 → 판사·검사·변호사, 국회의원·대통령 선거)
+  const FIT = [
+    [["법학"], ["lawyer", "judge", "prosecutor", "patent", "scrivener", "court", "investigator", "politician", "senior", "staffer", "aide", "diplomat", "civil"]],
+    [["정치외교학", "행정학", "국제학"], ["politician", "senior", "staffer", "aide", "diplomat", "civil", "intl", "public", "spy"]],
+    [["경영학", "경제학", "회계학", "무역학", "부동산학"], ["consultant", "accountant", "tax", "banker", "fund", "actuary", "quant", "analyst", "adjuster", "customs", "appraiser", "vc", "cfp", "purchase", "strategy", "md", "trade", "founder", "office"]],
+    [["컴퓨터공학", "소프트웨어학", "인공지능학", "데이터사이언스", "정보보안", "통계학", "수학"], ["dev", "ai", "data", "security", "cloud", "devops", "embedded", "blockchain", "autonomous", "game", "quant"]],
+    [["기계공학", "전자공학", "화학공학", "신소재공학", "반도체공학", "로봇공학", "항공우주공학", "원자력공학", "산업공학", "조선해양공학"], ["mech", "elec", "chem", "robot", "chip", "materials", "aerospace", "autonomous", "embedded", "research", "qc", "machinist"]],
+    [["토목공학", "건축학", "도시공학", "환경공학", "실내디자인"], ["civilEng", "architect", "urban", "disaster", "building", "landscape"]],
+    [["의학", "치의학", "한의학", "약학", "간호학", "수의학"], ["doctor", "dentist", "oriental", "pharmacist", "nurse", "lab", "radiology"]],
+    [["물리치료학", "작업치료학", "언어치료학", "방사선학", "임상병리학", "치위생학", "응급구조학", "보건행정학", "식품영양학"], ["physio", "lab", "speech", "radiology", "hygienist", "dentalTech", "emt", "healthEdu", "dietitian", "nurseAide"]],
+    [["교육학", "국어교육", "수학교육", "영어교육", "유아교육", "특수교육", "체육교육"], ["teacher", "special", "schoolLib", "eduPlan", "professor"]],
+    [["사회복지학", "사회학", "심리학"], ["social", "counselor", "youth", "jobCounsel", "familyCare", "caregiver"]],
+    [["미디어·언론", "문예창작", "국어국문학", "광고홍보학", "사학", "철학"], ["writer", "reporter", "pd", "announcer", "editor", "copy", "curator"]],
+    [["시각디자인", "산업디자인", "영상디자인", "패션디자인", "게임 디자인", "애니메이션", "사진", "공예"], ["designer", "uxd", "product", "motion", "webtoon", "photo", "camera", "game"]],
+    [["음악", "실용음악", "연극영화", "무용"], ["musician", "composer", "actor", "voice", "sound", "dancer"]],
+    [["체육", "스포츠과학", "e스포츠"], ["athlete", "coach", "referee", "esports", "progamer"]],
+    [["호텔관광", "항공서비스", "조리·외식", "뷰티·미용"], ["hotelier", "attendant", "travel", "chef", "patissier", "barista", "sommelier", "guide", "makeup", "nail", "hair", "wedding"]],
+    [["경찰행정학", "군사학"], ["police", "officer", "coastGuard", "corrections", "guard", "investigator", "firefighter", "soldier"]],
+    [["생명공학", "생명과학", "화학", "물리학", "지구과학·천문학", "해양학", "농생명과학", "산림·조경학"], ["research", "bio", "bioinfo", "physchem", "smartfarm", "forest", "aqua", "farmer"]],
+  ];
+  const fits = (major, job) => Boolean(major && job) && FIT.some(([ms, js]) => ms.includes(major) && js.includes(job));
+
   // 지원(입시·취업)의 합격 확률. 실력이 기준을 넘을수록 높지만 운과 나이, 인맥도 섞입니다.
   // 실제로 있었던 선택과 창업에는 확률이 없습니다.
   function odds(s, c) {
@@ -2174,6 +2262,8 @@ this.BTOD_CONFIG = {
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
+    // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
+    if (fits((s.life || {}).major, life.job)) p += 0.12;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
@@ -2291,7 +2381,7 @@ this.BTOD_CONFIG = {
     const life = { ...(s.life || {}), ...(c.life || {}) };
     Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
     if (c.life && "job" in c.life) {
-      if ((s.life || {}).job) { life.lastTitle = title(s); life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
+      if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
@@ -2480,7 +2570,7 @@ this.BTOD_CONFIG = {
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);
@@ -2813,6 +2903,124 @@ this.BTOD_CONFIG = {
 })(this);
 </script>
 <script>
+// 이어하기 코드. 카카오톡 같은 앱 안 브라우저는 저장소가 따로라서, 다른 브라우저로 옮기면 진행이 사라집니다.
+// 그래서 진행 상황을 주소에 담을 수 있는 짧은 글자로 바꿨다가, 다른 곳에서 다시 풀 수 있게 합니다. (서버에는 아무것도 보내지 않습니다)
+(function (root) {
+  const PREFIX = "#r=";
+  const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64 = (t) => { const s = atob(t.replace(/-/g, "+").replace(/_/g, "/")); const o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; };
+  const pipe = async (bytes, stream) => { const w = stream.writable.getWriter(); w.write(bytes).catch(() => {}); w.close().catch(() => {}); return new Uint8Array(await new Response(stream.readable).arrayBuffer()); };
+  const canZip = () => typeof CompressionStream === "function" && typeof DecompressionStream === "function";
+
+  async function encode(state) {
+    const raw = new TextEncoder().encode(JSON.stringify(state));
+    return canZip() ? "g." + b64(await pipe(raw, new CompressionStream("gzip"))) : "j." + b64(raw);
+  }
+  function valid(s) { return Boolean(s) && typeof s === "object" && typeof s.name === "string" && typeof s.age === "number" && Boolean(s.stats) && typeof s.stats === "object"; }
+  async function decode(code) {
+    const t = String(code || "").trim().replace(/^.*#r=/, "").replace(/\s+/g, "");
+    const kind = t.slice(0, 2), body = t.slice(2);
+    if ((kind !== "g." && kind !== "j.") || !body) throw new Error("이어하기 코드가 아니에요.");
+    try {
+      let bytes = unb64(body);
+      if (kind === "g.") { if (!canZip()) throw new Error("zip"); bytes = await pipe(bytes, new DecompressionStream("gzip")); }
+      const s = JSON.parse(new TextDecoder().decode(bytes));
+      if (!valid(s)) throw new Error("bad");
+      return s;
+    } catch (_) { throw new Error("코드를 읽지 못했어요. 끝까지 복사했는지 확인해 주세요."); }
+  }
+  const link = (base, code) => `${String(base).replace(/#.*$/, "")}${PREFIX}${code}`;
+  const fromHash = (hash) => (String(hash || "").startsWith(PREFIX) ? String(hash).slice(PREFIX.length) : null);
+
+  const api = { encode, decode, link, fromHash, valid };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.Resume = api;
+})(this);
+</script>
+<script>
+// 삶 도감. 끝낸 삶마다 마지막 직업·사인·삶의 빛깔을 모아서, 아직 못 가 본 길이 얼마나 남았는지 보여 줍니다.
+// 이 브라우저에만 저장되고 어디로도 보내지 않습니다.
+(function (root) {
+  const KEY = "btod.dex.v1";
+  const empty = () => ({ lives: 0, jobs: {}, causes: {}, colors: {}, ids: [] });
+
+  function clean(d) {
+    const o = empty();
+    if (d && typeof d === "object") {
+      o.lives = Number.isFinite(d.lives) ? d.lives : 0;
+      ["jobs", "causes", "colors"].forEach((k) => { if (d[k] && typeof d[k] === "object") o[k] = { ...d[k] }; });
+      if (Array.isArray(d.ids)) o.ids = d.ids.slice(-200);
+    }
+    return o;
+  }
+  const storage = (win) => { try { return win.localStorage; } catch (_) { return null; } };
+  const load = (store) => { try { return clean(JSON.parse(store.getItem(KEY))); } catch (_) { return empty(); } };
+  const persist = (store, d) => { try { if (store) store.setItem(KEY, JSON.stringify(d)); } catch (_) {} };
+
+  // 한 삶을 기록한다. 같은 삶(id)을 두 번 세지 않고, 새로 열린 칸을 알려 준다.
+  // life: { id, job(직업 키), title(직업 이름), cause, color(삶의 빛깔 이름) }
+  function record(dex, life) {
+    const d = clean(dex), fresh = [];
+    if (life.id && d.ids.includes(life.id)) return { dex: d, fresh };
+    if (life.id) d.ids.push(life.id);
+    d.lives += 1;
+    const add = (bag, key, label, kind) => { if (!key) return; if (!d[bag][key]) fresh.push({ kind, label: label || key }); d[bag][key] = (d[bag][key] || 0) + 1; };
+    add("jobs", life.job, life.title, "직업");
+    add("causes", life.cause, life.cause, "사인");
+    add("colors", life.color, life.color, "빛깔");
+    return { dex: d, fresh };
+  }
+
+  const count = (d, bag) => Object.keys((d || {})[bag] || {}).length;
+  function summary(d, totals) {
+    const jobsAll = (totals && totals.jobs) || 0, colorsAll = (totals && totals.colors) || 0;
+    return { lives: d.lives, jobs: count(d, "jobs"), jobsAll, causes: count(d, "causes"), colors: count(d, "colors"), colorsAll };
+  }
+
+  const api = { KEY, empty, clean, storage, load, persist, record, summary };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.Dex = api;
+})(this);
+</script>
+<script>
+// 인생 다시보기. 끝난 삶에서 갈림길과 기억을 골라 한 편의 짧은 영상 순서로 엮습니다.
+(function (root) {
+  const clip = (t, n) => { const a = [...String(t || "")]; return a.length > n ? a.slice(0, n - 1).join("") + "…" : a.join(""); };
+
+  // 장면 고르기: 시작 + (만약에 갈림길 우선, 나머지는 나이에 고르게) + 끝. 같은 나이는 한 번만.
+  function beats(state, o = {}) {
+    const max = o.max || 10, birth = o.birthPlace || "하동";
+    const log = (state.log || []).filter((x) => x && x.choice && x.age > 0);
+    const byAge = new Map(); log.forEach((x) => { const p = byAge.get(x.age); if (!p || (x.whatIf && !p.whatIf)) byAge.set(x.age, x); });
+    const pool = [...byAge.values()].sort((a, b) => a.age - b.age);
+    const room = Math.max(0, max - 2), forks = pool.filter((x) => x.whatIf), rest = pool.filter((x) => !x.whatIf);
+    const spread = (arr, n) => (n <= 0 || !arr.length ? [] : arr.length <= n ? arr.slice() : Array.from({ length: n }, (_, i) => arr[Math.floor(((i + 0.5) * arr.length) / n)]));
+    const takeForks = spread(forks, Math.min(forks.length, Math.ceil(room * 0.6)));
+    const chosen = takeForks.concat(spread(rest, room - takeForks.length)).sort((a, b) => a.age - b.age);
+    const mid = chosen.map((x) => ({ age: x.age, kind: x.failed ? "fail" : x.whatIf ? "fork" : "real", title: clip(x.choice, 26), body: clip(x.result, 44) }));
+    return [{ age: 0, kind: "birth", title: `${birth}에서 태어났다`, body: "" }, ...mid, { age: state.age, kind: "end", title: `${state.age}살, ${state.cause || "노환"}`, body: "" }];
+  }
+
+  // 시간표: 시작 화면, 장면마다 per초, 끝 화면. t초일 때 무엇을 보여 줄지.
+  function timeline(list, o = {}) {
+    const per = o.per || 3, intro = o.intro || 1.6, outro = o.outro || 4;
+    const body = Math.max(0, list.length - 1) * per, total = intro + body + outro;
+    function at(t) {
+      if (t < intro) return { phase: "intro", i: 0, p: t / intro, age: 0 };
+      if (t >= intro + body) return { phase: "outro", i: list.length - 1, p: Math.min(1, (t - intro - body) / outro), age: list[list.length - 1].age };
+      const k = (t - intro) / per, i = Math.min(list.length - 2, Math.floor(k)), p = k - i;
+      const a = list[i].age, b = list[i + 1].age;
+      return { phase: "scene", i: i + 1, p, age: Math.round(a + (b - a) * Math.min(1, p * 1.6)) };
+    }
+    return { total, at };
+  }
+
+  const api = { beats, timeline, clip };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.Recap = api;
+})(this);
+</script>
+<script>
 (function () {
   const E = Engine, L = Life, M = Memories, P = M.profile, KEY = "mylife.save.v10";
   const NAMES = { health: "건강", happiness: "행복", knowledge: "지식", bond: "관계", money: "재산" };
@@ -3027,6 +3235,16 @@ this.BTOD_CONFIG = {
     }));
   }
 
+  // 한 장면씩 넘기기: 선택 뒤 결과에서 시간이 멈추고, 버튼을 눌러야 다음 이야기로 갑니다. (준비하거나 물건을 살 시간)
+  const PACED_KEY = "btod.paced.v1";
+  let paced = true;
+  try { paced = localStorage.getItem(PACED_KEY) !== "0"; } catch (_) {}
+  const holding = () => Boolean(result) && paced && !(auto && speed > 0);
+  function paintPaced() {
+    $("paced").textContent = paced ? "한 장면씩 넘기기: 켜짐 (끄면 저절로 넘어가요)" : "한 장면씩 넘기기: 꺼짐";
+    $("paced").setAttribute("aria-pressed", String(paced));
+  }
+
   const AUTO_MS = 1500;
   // 시간은 저절로 흐르고, 결정 앞에서는 멈춰 기다립니다.
   function schedule(kind) {
@@ -3068,7 +3286,8 @@ this.BTOD_CONFIG = {
       if (result.failed) $("mark").textContent = "불합격";
       else if (state.age <= P.currentAge) $("mark").textContent = result.whatIf ? "만약에: 실제와 다른 길" : "실제의 기억";
       const more = E.nextEvent(state, M.events) || E.isOver(state) || E.pauseDue(state);
-      $("actions").replaceChildren(more ? button("계속", () => { result = null; render(); }, "pill") : next);
+      const go = more ? button(paced ? "다음 이야기로 ▶" : "계속", () => { result = null; render(); }, "pill") : next;
+      $("actions").replaceChildren(go, ...(holding() ? [el("span", "시간이 멈춰 있어요. 돈 쓰기나 정리를 마치고 준비되면 눌러 주세요.", "holdnote")] : []));
       kind = more ? "result" : "idle";
     } else if (event) {
       $("text").textContent = event.text;
@@ -3108,7 +3327,7 @@ this.BTOD_CONFIG = {
       $("text").textContent = M.daily[state.age % M.daily.length];
       $("actions").replaceChildren(next);
     }
-    renderSide(); paint(); schedule(kind);
+    renderSide(); paint(); schedule(holding() ? "hold" : kind);
     if (event) $("choices").querySelector("button:not(:disabled)").focus({ preventScroll: true });
   }
 
@@ -3207,6 +3426,22 @@ this.BTOD_CONFIG = {
     $("forks").replaceChildren(head, ...(forks.length ? [list] : []));
   }
 
+  // ── 삶 도감 ── 끝낸 삶을 모아 "아직 못 가 본 길"을 보여 준다
+  const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
+  let dexNow = { id: null, fresh: [] };
+  const dexStore = () => Dex.storage(window);
+  const dexTotals = () => ({ jobs: Object.keys(M.jobs).length, colors: COLOR_TOTAL });
+  function recordDex(col) {
+    const l = state.life || {}, id = String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e9));
+    if (dexNow.id !== id) { const r = Dex.record(Dex.load(dexStore()), { id, job: l.job || l.lastJob, title: l.lastTitle, cause: E.causeOf(state), color: col.name }); Dex.persist(dexStore(), r.dex); dexNow = { id, fresh: r.fresh }; }
+    return Dex.summary(Dex.load(dexStore()), dexTotals());
+  }
+  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
+  function renderDexTitle() {
+    const d = Dex.load(dexStore()); if (!d.lives) { $("dexTitle").hidden = true; return; }
+    $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
+  }
+
   function renderEnd() {
     show("end");
     const col = lifeColor(), cause = E.causeOf(state), gap = state.age - 80;
@@ -3235,9 +3470,13 @@ this.BTOD_CONFIG = {
     $("last").value = state.last || "";
     $("notesBox").hidden = !(state.notes || []).length;
     $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
-    renderCardPreview();
+    const sum = recordDex(col);
+    $("dexBox").hidden = false; $("dexLine").textContent = dexText(sum);
+    $("dexNew").replaceChildren(...dexNow.fresh.map((f) => el("li", `새로 열림 · ${f.kind} ${f.label}`)));
+    $("dexHint").textContent = sum.colors < sum.colorsAll ? `아직 열지 못한 빛깔이 ${sum.colorsAll - sum.colors}개, 못 가 본 직업이 ${sum.jobsAll - sum.jobs}개 남았어요. 다른 선택을 하면 다른 삶이 열려요.` : "삶의 빛깔을 모두 모았어요.";
     renderAfter();
     paint();
+    renderCardPreview(); // 초상 그림이 그려진 뒤에 카드를 만든다
   }
 
   // ── 끝난 뒤: 방명록과 피드백 ── 설정(data/config.js)이 비어 있으면 숨깁니다.
@@ -3279,20 +3518,190 @@ this.BTOD_CONFIG = {
     $("guestSend").disabled = false;
   }
 
+  // 결과 카드: 사망 기록 화면을 그대로 한 장의 이미지로. 왼쪽은 이야기, 오른쪽은 사실과 숫자.
+  // 긴 캔버스에 먼저 그려 보며 높이를 재고, 그 높이만큼 잘라서 돌려준다.
   function drawCard() {
-    const c = document.createElement("canvas"); c.width = 960; c.height = 1200;
-    const x = c.getContext("2d"); x.fillStyle = "#faf9f5"; x.fillRect(0, 0, 960, 1200);
-    x.drawImage($("endScene"), 40, 40, 880, 344);
-    x.imageSmoothingEnabled = false;
-    x.drawImage($("endFace"), 760, 880, 144, 156);
-    x.fillStyle = "#111111"; x.font = '800 56px "Pretendard Variable", Pretendard, sans-serif';
-    x.fillText(`${state.name}, 향년 ${state.age}세`, 60, 500);
-    x.font = '30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(summaryText(), 60, 570);
-    E.KEYS.forEach((k, i) => x.fillText(`${NAMES[k]} ${Math.round(state.stats[k])}`, 60 + i * 215, 680));
-    if (state.last) x.fillText(`“${state.last}”`, 60, 860);
-    x.font = '26px "Pretendard Variable", Pretendard, sans-serif'; x.fillStyle = "#6f6d68"; x.fillText("BtoD · yeoyunu3-cloud.github.io/btod", 60, 1130);
-    return c;
+    const W = 1200, PAD = 56, GAP = 48, CW = (W - PAD * 2 - GAP) / 2, LX = PAD, RX = PAD + CW + GAP;
+    const F = '"Pretendard Variable", Pretendard, sans-serif', INK = "#151515", DIM = "#6f6d68", SOFT = "#ece6da", SUN = "#ffb31f";
+    const c = document.createElement("canvas"); c.width = W; c.height = 4200;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fbf7ef"; x.fillRect(0, 0, W, 4200);
+    const cause = E.causeOf(state), gap = state.age - 80, col = lifeColor(), l = state.life || {};
+    const text = (t, px, py, size, o = {}) => { x.font = `${o.w || 400} ${size}px ${F}`; x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.fillText(t, px, py); };
+    const wrap = (t, px, py, max, size, lh, o = {}) => {
+      x.font = `${o.w || 400} ${size}px ${F}`; let line = "", y = py;
+      for (const ch of String(t)) { if (x.measureText(line + ch).width > max) { text(line, px, y, size, o); line = ch.trim() ? ch : ""; y += lh; } else line += ch; }
+      if (line) { text(line, px, y, size, o); y += lh; } return y;
+    };
+    const box = (px, py, w, h, o = {}) => { x.beginPath(); x.roundRect(px, py, w, h, o.r || 16); if (o.fill) { x.fillStyle = o.fill; x.fill(); } x.lineWidth = o.lw || 2; x.strokeStyle = INK; x.setLineDash(o.dash || []); x.stroke(); x.setLineDash([]); };
+
+    // 윗줄
+    x.fillStyle = "#111"; x.fillRect(0, 0, W, 64);
+    text("사망 기록 · RECORD OF DEATH", PAD, 41, 20, { w: 800, c: "#fff" });
+    text(`No. ${String(Math.floor(L.hash(state.name + state.age + state.log.length) * 1e6)).padStart(6, "0")}`, W - PAD, 41, 20, { w: 800, c: "#fff", a: "right" });
+
+    // ── 왼쪽: 이름과 이야기 ──
+    let ly = 116;
+    text(L.homeOf(state), LX, ly, 20, { c: DIM }); ly += 84;
+    text(state.name, LX, ly, 84, { w: 800 }); ly += 50;
+    text(`향년 ${state.age}세 · ${L.homeOf(state)}`, LX, ly, 26, { w: 800 }); ly += 44;
+    const forks = state.log.filter((q) => q.whatIf);
+    { // 갈림길 상자
+      const lines = [];
+      forks.slice(0, 6).forEach((q) => { const ev = M.events.find((e) => e.id === q.id), real = ev && ev.choices.find((cc) => cc.real); lines.push(real ? `${q.age}살 · "${real.text}" 대신 "${q.choice}"` : `${q.age}살 · "${q.choice}"`); });
+      if (forks.length > 6) lines.push(`그 밖에 ${forks.length - 6}번`);
+      x.save(); // 높이 재기: 먼저 보이지 않게 그려 본다
+      let yy = ly + 62; x.globalAlpha = 0; lines.forEach((t) => { yy = wrap(t, LX + 22, yy, CW - 44, 20, 30); }); x.globalAlpha = 1; x.restore();
+      const h = Math.max(70, yy - ly + 14);
+      box(LX, ly, CW, h, { dash: [8, 6] });
+      text(forks.length ? `실제의 나와 ${forks.length}번 갈라졌다` : "처음부터 끝까지 실제로 걸어온 길을 따라갔다", LX + 22, ly + 38, 24, { w: 800 });
+      let y2 = ly + 74; lines.forEach((t) => { y2 = wrap(t, LX + 22, y2, CW - 44, 20, 30); });
+      ly += h + 26;
+    }
+    { // 삶의 빛깔 칩
+      x.font = `800 22px ${F}`; const w = x.measureText(col.name).width + 64;
+      box(LX, ly, w, 44, { r: 22, fill: "#fff" }); x.beginPath(); x.arc(LX + 24, ly + 22, 9, 0, 7);
+      const best = col.avg.indexOf(Math.max(...col.avg)); x.fillStyle = `rgb(${AXES[best].rgb.join(",")})`; x.fill();
+      text(col.name, LX + 44, ly + 30, 22, { w: 800 }); ly += 84;
+    }
+    E.story(state, P.birthPlace).forEach((t) => { ly = wrap(t, LX, ly, CW, 23, 36); ly += 6; });
+    ly += 10; text(`사인: ${cause}`, LX, ly, 30, { w: 800 }); ly += 38;
+    text(gap === 0 ? "한국 남성 기대수명(약 80세)만큼 살았습니다." : `한국 남성 기대수명(약 80세)보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"} ${gap > 0 ? "살았습니다." : "떠났습니다."}`, LX, ly, 19, { c: DIM }); ly += 40;
+    // 초상과 장면
+    { const face = $("endFace"); x.imageSmoothingEnabled = false; const fh = 150, fw = Math.round(fh * face.width / face.height); x.fillStyle = "#fff"; x.fillRect(LX, ly, fw + 16, fh + 16); box(LX, ly, fw + 16, fh + 16, { r: 8, lw: 3 }); x.drawImage(face, LX + 8, ly + 8, fw, fh);
+      text(state.name, LX + fw + 40, ly + 60, 38, { w: 800 }); text(`${state.age}살 · ${L.companion(state)}`, LX + fw + 40, ly + 104, 22, { c: DIM }); ly += fh + 36; }
+    { const sc = $("endScene"), h = Math.round(CW * sc.height / sc.width); x.imageSmoothingEnabled = true; x.save(); x.beginPath(); x.roundRect(LX, ly, CW, h, 16); x.clip(); x.drawImage(sc, LX, ly, CW, h); x.restore(); box(LX, ly, CW, h, {}); ly += h; }
+
+    // ── 오른쪽: 사실과 숫자 ──
+    let ry = 100;
+    const facts = endFacts(), fw = CW / 2;
+    { // 사실 상자 (2열)
+      const rows = Math.ceil(facts.length / 2), cellH = (i) => { x.font = `800 24px ${F}`; let n = 1, line = ""; for (const ch of String(facts[i][1])) { if (x.measureText(line + ch).width > fw - 36) { n++; line = ch; } else line += ch; } return 30 + 32 * n + 18; };
+      const hs = Array.from({ length: rows }, (_, r) => Math.max(cellH(r * 2), facts[r * 2 + 1] ? cellH(r * 2 + 1) : 0));
+      const total = hs.reduce((t, v) => t + v, 0); box(RX, ry, CW, total, { fill: "#fff" });
+      let yy = ry; hs.forEach((h, r) => { if (r) { x.fillStyle = SOFT; x.fillRect(RX, yy, CW, 2); }
+        [0, 1].forEach((k) => { const f = facts[r * 2 + k]; if (!f) return; const px = RX + k * fw + 18; text(f[0], px, yy + 30, 18, { c: DIM }); wrap(f[1], px, yy + 62, fw - 36, 24, 32, { w: 800 }); });
+        yy += h; });
+      x.fillStyle = SOFT; x.fillRect(RX + fw, ry, 2, total); ry += total + 22;
+    }
+    { // 시간을 쓴 곳
+      const fy = Object.entries(state.focusYears || {}).sort((p, q) => q[1] - p[1]).map(([k, n]) => `${FOCUS_WORD[k] || k} ${n}년`).join(" · ") || "-";
+      box(RX, ry, CW, 82, { fill: "#fff" }); text("어른이 되어 시간을 쓴 곳", RX + 20, ry + 30, 18, { c: DIM }); wrap(fy, RX + 20, ry + 62, CW - 40, 24, 30, { w: 800 }); ry += 82 + 22;
+    }
+    { // 삶의 빛깔 + 네 갈래
+      const h = 340; box(RX, ry, CW, h, { fill: "#fff" });
+      text("이 삶의 빛깔", RX + 20, ry + 32, 18, { c: DIM });
+      const order = col.avg.map((v, i) => i).sort((p, q) => col.avg[q] - col.avg[p]), g = x.createLinearGradient(RX + 20, ry + 50, RX + CW - 20, ry + 120);
+      g.addColorStop(0.35, `rgb(${AXES[order[0]].rgb.join(",")})`); g.addColorStop(1, `rgb(${AXES[order[1]].rgb.join(",")})`);
+      x.beginPath(); x.roundRect(RX + 20, ry + 48, CW - 40, 76, 14); x.fillStyle = g; x.fill();
+      text(col.name, RX + 20, ry + 168, 34, { w: 800 });
+      AXES.forEach((a, i) => { const yy = ry + 214 + i * 30; text(a.label, RX + 20, yy, 18, { w: 800 }); x.fillStyle = SOFT; x.fillRect(RX + 70, yy - 14, CW - 150, 12); x.fillStyle = `rgb(${a.rgb.join(",")})`; x.fillRect(RX + 70, yy - 14, Math.round((CW - 150) * col.avg[i] / 100), 12); text(String(Math.round(col.avg[i])), RX + CW - 20, yy, 18, { w: 800, a: "right" }); });
+      ry += h + 22;
+    }
+    { // 인생 지도
+      const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [], fset = new Set(forks.map((q) => q.age)), cols = 20, cell = Math.floor((CW - 40 - (cols - 1) * 4) / cols), step = cell + 4, rows = Math.floor(max / cols) + 1, h = 96 + rows * step + 30;
+      box(RX, ry, CW, h, { fill: "#fff" }); text("인생 지도", RX + 20, ry + 36, 24, { w: 800 }); text("한 칸 = 1년 · 진할수록 행복 · 점선은 만약에를 고른 해", RX + 20, ry + 64, 16, { c: DIM });
+      for (let a = 0; a <= max; a++) {
+        const px = RX + 20 + (a % cols) * step, py = ry + 84 + Math.floor(a / cols) * step, hh = hist.find((q) => q.age === a);
+        x.beginPath(); x.roundRect(px, py, cell, cell, 3);
+        if (hh || a === state.age) { x.fillStyle = `rgba(255,179,31,${shade(hh ? hh.happiness : state.stats.happiness)})`; x.fill(); } else { x.fillStyle = SOFT; x.fill(); }
+        if (fset.has(a)) { x.setLineDash([4, 3]); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.setLineDash([]); }
+      }
+      ry += h + 22;
+    }
+    { // 네 가지 상태
+      box(RX, ry, CW, 150, { fill: "#fff" });
+      E.KEYS.forEach((k, i) => { const px = RX + 20 + i * ((CW - 40) / 4); text(NAMES[k], px, ry + 38, 18, { c: DIM }); text(String(Math.round(state.stats[k])), px, ry + 92, 46, { w: 800 });
+        x.fillStyle = SOFT; x.fillRect(px, ry + 108, 96, 10); x.fillStyle = INK; x.fillRect(px, ry + 108, Math.round(0.96 * Math.max(0, Math.min(100, state.stats[k]))), 10); });
+      ry += 150 + 22;
+    }
+    if (state.last) { text("이 삶에게 마지막 한마디", RX + 20, ry + 8, 18, { c: DIM }); ry = wrap(`“${state.last}”`, RX + 20, ry + 46, CW - 40, 28, 38, { w: 800 }) + 8; }
+
+    // 바닥
+    const bottom = Math.max(ly, ry) + 36;
+    x.fillStyle = INK; x.fillRect(PAD, bottom, W - PAD * 2, 3);
+    text("너는 어떤 삶을 살래?", PAD, bottom + 52, 28, { w: 800 }); text("yeoyunu3-cloud.github.io/btod", W - PAD, bottom + 50, 22, { c: DIM, a: "right" });
+    const out = document.createElement("canvas"); out.width = W; out.height = bottom + 96;
+    const o = out.getContext("2d"); o.drawImage(c, 0, 0, W, out.height, 0, 0, W, out.height);
+    void l; void SUN; return out;
   }
+
+  // ── 인생 다시보기: 갈림길과 기억을 한 편의 짧은 영상처럼 틀어 준다. 브라우저가 되면 영상 파일로도 저장 ──
+  const sprites = new Map();
+  function spriteImage(age) { // 인물을 도트 그대로 잘라 둔다 (여백 없이)
+    const k = Math.min(Math.max(age, 0), 90) >> 3; if (sprites.has(k)) return sprites.get(k);
+    const c = document.createElement("canvas"); c.width = 40; c.height = 44; const x = c.getContext("2d");
+    Scene.sprite(x, 4, 4, 1, k * 8, "#3d74f5");
+    const d = x.getImageData(0, 0, 40, 44).data; let x0 = 40, y0 = 44, x1 = 0, y1 = 0;
+    for (let j = 0; j < 44; j++) for (let i = 0; i < 40; i++) if (d[(j * 40 + i) * 4 + 3]) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+    const o = { c, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; sprites.set(k, o); return o;
+  }
+  const fade = (p, a, b, c, d) => (p < a ? 0 : p < b ? (p - a) / (b - a) : p < c ? 1 : p < d ? 1 - (p - c) / (d - c) : 0);
+  function drawRecap(ctx, list, tl, t) {
+    const W = 540, H = 960, INK = "#151515", DIM = "#6f6d68", SUN = "#ffb31f", F = '"Pretendard Variable", Pretendard, sans-serif', f = tl.at(Math.min(t, tl.total));
+    const say = (str, x, y, size, o = {}) => { ctx.font = `${o.w || 400} ${size}px ${F}`; ctx.fillStyle = o.c || INK; ctx.textAlign = o.a || "center"; ctx.globalAlpha = o.al === undefined ? 1 : o.al; ctx.fillText(str, x, y); ctx.globalAlpha = 1; };
+    const wrapText = (str, y, size, lh, o) => { ctx.font = `${o.w || 400} ${size}px ${F}`; let line = "", yy = y; for (const ch of String(str)) { if (ctx.measureText(line + ch).width > 440) { say(line, W / 2, yy, size, o); line = ch.trim() ? ch : ""; yy += lh; } else line += ch; } if (line) say(line, W / 2, yy, size, o); };
+    ctx.fillStyle = "#fbf7ef"; ctx.fillRect(0, 0, W, H);
+    say("BtoD", 36, 70, 26, { w: 800, a: "left" }); say(state.name, W - 36, 70, 24, { c: DIM, a: "right" });
+    ctx.fillStyle = INK; ctx.fillRect(36, 90, W - 72, 3);
+    const age = f.age, big = f.phase === "intro" ? 0 : age;
+    // 나이
+    ctx.font = `800 132px ${F}`; ctx.textAlign = "center"; ctx.fillStyle = SUN; ctx.fillText(`${big}살`, W / 2 + 7, 247); ctx.fillStyle = INK; ctx.fillText(`${big}살`, W / 2, 240);
+    // 인물
+    const sp = spriteImage(age), k = Math.min(12, Math.floor(230 / sp.h)), sw = sp.w * k, sh = sp.h * k;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - sw) / 2, 540 - sh, sw, sh);
+    ctx.fillStyle = INK; ctx.fillRect(150, 546, W - 300, 4);
+    // 인생 지도: 지난 해는 행복만큼 진하게, 갈림길은 점선
+    const max = Math.max(E.maxAge(state), state.age), hist = state.hist || [], forks = new Set(state.log.filter((q) => q.whatIf).map((q) => q.age)), cols = 25, cell = 16, step = 20, gx = (W - cols * step + 4) / 2;
+    for (let a = 0; a <= max; a++) {
+      const px = gx + (a % cols) * step, py = 590 + Math.floor(a / cols) * step, h = hist.find((q) => q.age === a);
+      ctx.beginPath(); ctx.roundRect(px, py, cell, cell, 3);
+      ctx.fillStyle = a <= age && f.phase !== "intro" ? `rgba(255,179,31,${shade(h ? h.happiness : state.stats.happiness)})` : "#ece6da"; ctx.fill();
+      if (a <= age && forks.has(a)) { ctx.setLineDash([3, 2]); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.setLineDash([]); }
+    }
+    // 글
+    if (f.phase === "intro") { const al = fade(f.p, 0, .3, .8, 1); say(`${state.name}의 인생`, W / 2, 330, 40, { w: 800, al }); say("다시 보기", W / 2, 380, 28, { c: DIM, al }); }
+    else if (f.phase === "scene") {
+      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : "";
+      if (tag) say(tag, W / 2, 770, 22, { w: 800, c: b.kind === "fork" ? INK : DIM, al });
+      wrapText(b.title, 820, 32, 42, { w: 800, al }); if (b.body) wrapText(b.body, 905, 22, 30, { c: DIM, al });
+    } else {
+      const al = fade(f.p, 0, .35, 2, 3), col = lifeColor(), gap = state.age - 80;
+      ctx.fillStyle = "rgba(251,247,239,.93)"; ctx.fillRect(0, 100, W, 440); ctx.globalAlpha = al; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - sw) / 2, 540 - sh, sw, sh); ctx.globalAlpha = 1;
+      say(`향년 ${state.age}세`, W / 2, 250, 64, { w: 800, al }); say(`사인: ${E.causeOf(state)}`, W / 2, 310, 28, { c: DIM, al });
+      say(`삶의 빛깔 · ${col.name}`, W / 2, 370, 26, { al }); say(gap === 0 ? "기대수명만큼" : `기대수명보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"}`, W / 2, 415, 24, { c: DIM, al });
+      say("너는 어떤 삶을 살래?", W / 2, 840, 30, { w: 800, al }); say("yeoyunu3-cloud.github.io/btod", W / 2, 885, 20, { c: DIM, al });
+    }
+  }
+  let recapRun = null;
+  function playRecap(onDone) {
+    if (recapRun) cancelAnimationFrame(recapRun.raf);
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 10 }), tl = Recap.timeline(list), t0 = performance.now();
+    const run = { raf: 0 };
+    const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
+    recapRun = run; run.raf = requestAnimationFrame(frame);
+  }
+  const recMime = () => (typeof MediaRecorder === "undefined" ? "" : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) || "");
+  function openRecap() {
+    $("recap").hidden = false; $("recapMsg").textContent = ""; $("recapVideo").hidden = true; $("recapDl").hidden = true;
+    $("recapSave").hidden = !(recMime() && $("recapCv").captureStream);
+    playRecap();
+  }
+  function closeRecap() { if (recapRun) cancelAnimationFrame(recapRun.raf); recapRun = null; $("recap").hidden = true; }
+  function saveRecap() {
+    const mime = recMime(); if (!mime) return;
+    $("recapMsg").textContent = "영상을 만드는 중이에요. 끝날 때까지 이 화면을 그대로 두세요."; $("recapSave").disabled = true;
+    const chunks = [], rec = new MediaRecorder($("recapCv").captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      const ext = mime.startsWith("video/mp4") ? "mp4" : "webm", url = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
+      $("recapVideo").src = url; $("recapVideo").hidden = false; $("recapDl").href = url; $("recapDl").download = `my-life.${ext}`; $("recapDl").hidden = false; $("recapSave").disabled = false;
+      $("recapMsg").textContent = Share.isKakao(navigator.userAgent) ? "카카오톡에서는 받아지지 않을 수 있어요. 그러면 다른 브라우저로 열어 주세요." : "완성! 아래 영상을 확인하고 파일로 받으세요.";
+    };
+    rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
+  }
+  $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
+  $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
   // 결과 화면에 카드 이미지를 바로 보여 줍니다. 파일 저장이 막힌 앱(카카오톡 등)에서도 길게 눌러 저장할 수 있게.
   function renderCardPreview() {
@@ -3344,8 +3753,10 @@ this.BTOD_CONFIG = {
 
   $("nameForm").onsubmit = (e) => { e.preventDefault(); born($("heroName").value); };
   $("heroName").oninput = () => nameCover($("heroName").value.trim() || "나");
-  $("again").onclick = () => { speed = 0; show("title"); paint(); $("heroName").focus(); };
+  $("again").onclick = () => { speed = 0; show("title"); renderDexTitle(); paint(); $("heroName").focus(); };
   $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); renderCardPreview(); };
+  $("paced").onclick = () => { paced = !paced; try { localStorage.setItem(PACED_KEY, paced ? "1" : "0"); } catch (_) {} paintPaced(); render(); };
+  paintPaced();
   $("auto").onclick = () => { auto = !auto; if (auto && !speed) speed = 1; render(); };
   $("autoOnce").onclick = () => { auto = !(auto && speed > 0); if (auto && !speed) speed = 1; render(); };
   // 안내가 떠 있는 동안은 시간을 멈추고 갈림길 창을 잠시 숨깁니다.
@@ -3358,7 +3769,7 @@ this.BTOD_CONFIG = {
   $("help").onclick = startTour;
   $("saveCard").onclick = saveCard;
   $("guestForm").onsubmit = sendGuest;
-  $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
+  $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("copyLink2").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
   $("jump").onclick = () => {
     if (!result && E.nextEvent(state, M.events)) return;
     result = null;
@@ -3381,10 +3792,33 @@ this.BTOD_CONFIG = {
   const fb = Board.config().feedbackUrl;
   document.querySelectorAll(".feedLink").forEach((a) => { a.hidden = !fb; if (fb) a.href = fb; });
 
+  // ── 이어하기 코드: 다른 브라우저로 옮겨도 진행을 가져갈 수 있게 ──
+  const progress = () => (state && state.stats ? state : load());
+  async function copyLink(msgEl) {
+    const cur = progress(); if (!cur) return;
+    const url = Resume.link(location.origin + location.pathname, await Resume.encode(cur));
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch (_) {
+      const t = $("codeIn"); t.value = url; t.select(); try { ok = document.execCommand("copy"); } catch (__) {}
+    }
+    msgEl.textContent = ok ? "복사했어요. 이어서 할 브라우저 주소창에 붙여 넣으세요." : "복사가 막혀 있어요. 아래 칸의 글을 직접 복사해 주세요.";
+    if (!ok) { const d = $("codeBox"); d.open = true; $("codeIn").value = url; }
+  }
+  async function takeCode(code) {
+    try { const s = await Resume.decode(code); if (!s.hobbies) s.hobbies = s.hobby ? [s.hobby] : []; state = s; result = null; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) {} nameCover(s.name); render(); return true; }
+    catch (e) { $("codeMsg").textContent = e.message; return false; }
+  }
+  $("copyLink").onclick = () => copyLink($("copyMsg"));
+  $("copyLink2").onclick = () => { $("codeBox").open = true; copyLink($("codeMsg")); };
+  $("codeGo").onclick = () => takeCode($("codeIn").value);
+
+  renderDexTitle();
   const saved = load();
+  const incoming = Resume.fromHash(location.hash);
+  if (incoming) { history.replaceState(null, "", location.pathname + location.search); takeCode(incoming); }
   if (saved && saved.stats) {
     $("heroName").value = saved.name; nameCover(saved.name);
-    $("resume").hidden = false;
+    $("resume").hidden = false; $("copyLink2").hidden = false;
     $("resume").onclick = () => { state = saved; result = null; render(); };
   }
   paint();

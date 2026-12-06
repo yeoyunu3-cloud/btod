@@ -1385,7 +1385,7 @@
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
 
-  const api = { profile, events, daily, moments };
+  const api = { profile, events, daily, moments, jobs: JOBS };
   if (typeof module !== "undefined") module.exports = api;
   else root.Memories = api;
 })(this);
