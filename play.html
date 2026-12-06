@@ -37,7 +37,7 @@ button { cursor:pointer; background:var(--bg); border:1.5px solid var(--ink); }
 .slogan { text-align:center; font-weight:600; font-size:14px; }
 #nameForm { display:flex; flex-direction:column; gap:10px; }
 label { font-size:12px; font-weight:700; text-align:center; }
-#heroName, #last { width:100%; border:1.5px solid var(--ink); border-radius:99px; background:#fff; text-align:center; padding:12px 18px; font-weight:700; }
+#heroName, #last, .guestform input { width:100%; border:1.5px solid var(--ink); border-radius:99px; background:#fff; text-align:center; padding:12px 18px; font-weight:700; }
 
 .frame { position:relative; border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#fff; } .frame canvas { width:100%; }
 #where { position:absolute; left:10px; top:10px; background:var(--ink); color:#fff; border-radius:99px; padding:3px 12px; font-size:12px; font-weight:700; }
@@ -90,6 +90,18 @@ textarea { width:min(100%,420px); background:transparent; color:#fff; border:1.5
 #pause .pill { max-width:420px; }
 #end { max-width:900px; margin:0 auto; padding-bottom:50px; } #end .album { padding:0 18px; }
 #lastBox { display:flex; flex-direction:column; gap:8px; }
+.after { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-top:20px; }
+.after .card h3 { margin-top:0; }
+.guestform { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+.guestform input { flex:1 1 140px; min-width:0; width:auto; text-align:left; padding:10px 16px; }
+#guestNick { flex:0 1 130px; }
+.guestlist { list-style:none; margin:10px 0 0; padding:0; max-height:320px; overflow:auto; }
+.guestlist li { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:9px 0; border-top:1px solid var(--soft); }
+.guestlist li b { font-weight:800; }
+.guestlist li small { color:var(--dim); font-size:12px; margin-left:auto; }
+.guestlist li.empty { color:var(--dim); }
+.feedback .pill { margin-top:8px; text-decoration:none; text-align:center; border:1.5px solid var(--ink); box-sizing:border-box; }
+@media (max-width:760px) { .after { grid-template-columns:1fr; } }
 
 @media (max-width:760px) { .columns { grid-template-columns:minmax(0,1fr); } .album { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion:reduce) { .pill, .bar i, .life i { transition:none; } }
@@ -180,10 +192,14 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
 /* ── 돈, 가게 ── */
 .money .info { margin-bottom:10px; }
+.quick { margin-bottom:12px; }
+#quickInvest .row { flex-direction:column; align-items:stretch; gap:6px; padding:8px 0; }
+#quickInvest .acts { justify-content:flex-start; }
+.quick:empty { display:none; }
 .hint { margin:8px 0 0; font-size:12px; color:var(--dim); }
 .overlay { position:fixed; inset:0; background:rgba(17,17,17,.55); display:flex; align-items:center; justify-content:center; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); z-index:6; }
 .overlay[hidden] { display:none; }
-.dialog.shop { width:min(100%,520px); max-height:calc(100dvh - 24px); box-shadow:0 8px 0 var(--money); }
+.dialog.shop { width:min(100%,940px); max-height:calc(100dvh - 24px); box-shadow:0 8px 0 var(--money); }
 .shop .sub { margin:10px 0 0; font-size:12px; color:var(--dim); }
 .shop .cash { margin:0; font-size:30px; font-weight:900; color:var(--money); }
 .shop h4 { margin:18px 0 6px; font-size:14px; } .shop h4 small { font-weight:500; color:var(--dim); }
@@ -231,7 +247,11 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 @media (max-width:760px) { .recbody { grid-template-columns:minmax(0,1fr); padding:16px; } .record { margin:12px; } }
 @media (max-width:430px) { .facts { grid-template-columns:1fr; } .rows .row { flex-direction:column; align-items:stretch; } .acts { justify-content:flex-start; } }
 .facts div:last-child:nth-child(odd) { grid-column:1 / -1; }
-.shop header .link { margin-left:auto; padding:0; }
+.shop header .link { margin:0 0 0 auto; padding:0; }
+/* 가게 항목은 가로로 늘어선 작은 카드: 한눈에 다 보이게 */
+.rows.tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:8px; }
+.rows.tiles .row { flex-direction:column; align-items:stretch; justify-content:space-between; gap:8px; padding:10px; border:1px solid var(--soft); border-radius:12px; }
+.rows.tiles .acts { justify-content:flex-start; }
 .swatch { background:var(--c); }
 /* ── 7차: 초점, 합격 확률, 촘촘한 지도 ── */
 .grid { grid-template-columns:repeat(20,1fr); gap:2px; }
@@ -314,19 +334,19 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       </div>
       <aside>
         <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
-        <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><button id="openShop" class="pill ghost">돈 쓰기 · 투자</button></div>
+        <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
+        <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
         <div class="card"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
         <div class="card"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
       </aside>
     </div>
     <div id="shop" class="overlay" hidden>
       <div class="dialog shop" role="dialog" aria-labelledby="shopTitle">
-        <header><span id="shopTitle">돈 쓰기 · 투자</span><button id="closeShop" class="link">닫기</button></header>
+        <header><span id="shopTitle">돈 쓰기</span><button id="closeShop" class="link">닫기</button></header>
         <p class="sub">모은 돈</p><p id="shopCash" class="cash"></p>
         <p class="sub">쓰는 만큼 행복·관계·건강·미래가 바뀝니다. 고르는 동안 시간은 멈춰 있어요.</p>
-        <h4>쓰기 <small>해마다 한 번씩</small></h4><div id="shopSpend" class="rows"></div>
-        <h4>사기</h4><div id="shopGoods" class="rows"></div>
-        <h4>투자</h4><div id="shopInvest" class="rows"></div>
+        <h4>쓰기 <small>해마다 한 번씩</small></h4><div id="shopSpend" class="rows tiles"></div>
+        <h4>사기</h4><div id="shopGoods" class="rows tiles"></div>
       </div>
     </div>
     <div id="modal" hidden>
@@ -385,6 +405,24 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <button id="saveCard" class="pill">결과 카드 저장</button>
           <button id="again" class="pill ghost">다시 태어나기</button>
         </div>
+      </div>
+      <div id="after" class="after" hidden>
+        <section id="guestBox" class="card guest" hidden>
+          <h3>방명록</h3>
+          <p class="sub">누구나 볼 수 있어요. 실명·연락처 대신 닉네임으로 남겨 주세요.</p>
+          <form id="guestForm" class="guestform">
+            <input id="guestNick" maxlength="12" placeholder="닉네임" autocomplete="off" aria-label="닉네임">
+            <input id="guestText" maxlength="80" placeholder="이 삶을 살아 본 한 줄" autocomplete="off" aria-label="한 줄">
+            <button id="guestSend" class="pill" type="submit">남기기</button>
+          </form>
+          <p id="guestStatus" class="sub" role="status"></p>
+          <ul id="guestList" class="guestlist"></ul>
+        </section>
+        <section id="feedbackBox" class="card feedback" hidden>
+          <h3>만든 사람에게</h3>
+          <p class="sub">이상한 점, 넣고 싶은 사건, 아무 말이나 좋아요. 만든 사람만 봅니다.</p>
+          <a id="feedbackLink" class="pill ghost" target="_blank" rel="noopener noreferrer">피드백 보내기</a>
+        </section>
       </div>
     </article>
   </section>
@@ -734,12 +772,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     // 고교 유형별 두 번째 목록. 선발하는 학교는 떨어질 수 있고, 떨어지면 하동의 인문계 고등학교로 배정됩니다.
     e("hs_general", 17, "일반고에도 여러 학교가 있다.", [
       g("종합고등학교", "읍내 종합고에 들어갔다. 옆 반은 자동차과였다.", { knowledge: 4, bond: 4 }, ["academic"]),
-      g("과학중점 일반고", "실험 수업이 일주일에 세 번 있었다.", { knowledge: 6 }, ["academic", "science"]),
-      g("예술중점 일반고", "미술실 불이 늦게까지 켜져 있었다.", { happiness: 6, knowledge: 3 }, ["academic", "arts"]),
-      g("체육중점 일반고", "아침마다 운동장 열 바퀴로 하루를 시작했다.", { health: 7, knowledge: 2 }, ["academic", "athlete"]),
-      g("외국어중점 일반고", "영어 말하기 대회 포스터가 복도에 붙었다.", { knowledge: 5, bond: 2 }, ["academic"]),
-      g("AI·정보중점 일반고", "코딩 수업이 정규 시간표에 들어 있었다.", { knowledge: 6 }, ["academic", "coder"]),
-      g("자율형 공립고등학교", "지역 대학과 함께하는 수업이 열렸다.", { knowledge: 5, bond: 3 }, ["academic"]),
+      a("과학중점 일반고", "합격. 실험 수업이 일주일에 세 번 있었다.", { knowledge: 6 }, ["academic", "science"], 26),
+      a("예술중점 일반고", "합격. 미술실 불이 늦게까지 켜져 있었다.", { happiness: 6, knowledge: 3 }, ["academic", "arts"], 14, { happiness: 50 }),
+      a("체육중점 일반고", "합격. 아침마다 운동장 열 바퀴로 하루를 시작했다.", { health: 7, knowledge: 2 }, ["academic", "athlete"], 10, { health: 60 }),
+      a("외국어중점 일반고", "합격. 영어 말하기 대회 포스터가 복도에 붙었다.", { knowledge: 5, bond: 2 }, ["academic"], 24),
+      a("AI·정보중점 일반고", "합격. 코딩 수업이 정규 시간표에 들어 있었다.", { knowledge: 6 }, ["academic", "coder"], 25),
+      a("자율형 공립고등학교", "합격. 지역 대학과 함께하는 수업이 열렸다.", { knowledge: 5, bond: 3 }, ["academic"], 20),
       back,
     ], pick("pickGeneral")),
     e("hs_special", 17, "특목고는 시험과 면접이 있다. 어디에 도전할까?", [
@@ -759,11 +797,11 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       back,
     ], pick("pickElite")),
     e("hs_voc", 17, "특성화고. 어떤 기술을 배울까?", [
-      g("공업고등학교", "선반 앞에서 처음으로 쇠를 깎았다.", { knowledge: 4, health: 2 }, ["other", "fixer"]),
-      g("상업고등학교", "주산 대신 회계 프로그램을 배웠다.", { knowledge: 5 }, ["other"]),
-      g("농업생명산업고등학교", "학교 온실에서 녹차 묘목을 길렀다.", { health: 4, happiness: 3 }, ["other"]),
-      g("수산·해양고등학교", "실습선을 타고 남해로 나갔다.", { health: 5, knowledge: 2 }, ["other", "dorm"]),
-      g("조리·미용·가사 계열 고등학교", "첫 실기 시험에서 손이 떨렸다.", { happiness: 4, knowledge: 3 }, ["other"]),
+      a("공업고등학교", "합격. 선반 앞에서 처음으로 쇠를 깎았다.", { knowledge: 4, health: 2 }, ["other", "fixer"], 14),
+      a("상업고등학교", "합격. 주산 대신 회계 프로그램을 배웠다.", { knowledge: 5 }, ["other"], 16),
+      a("농업생명산업고등학교", "합격. 학교 온실에서 녹차 묘목을 길렀다.", { health: 4, happiness: 3 }, ["other"], 8, { health: 40 }),
+      a("수산·해양고등학교", "합격. 실습선을 타고 남해로 나갔다.", { health: 5, knowledge: 2 }, ["other", "dorm"], 8, { health: 50 }),
+      a("조리·미용·가사 계열 고등학교", "합격. 첫 실기 시험에서 손이 떨렸다.", { happiness: 4, knowledge: 3 }, ["other"], 12, { happiness: 40 }),
       g("대안교육 특성화고등학교", "시험 대신 농사와 여행으로 한 학기를 보냈다.", { happiness: 7, bond: 3 }, ["other", "dorm"]),
       back,
     ], pick("pickVoc")),
@@ -1343,11 +1381,11 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("스포츠과학", { health: 5, knowledge: 2 }, "운동선수들의 심박수를 기록했다.", { life: { student: true, major: "스포츠과학" }, need: { knowledge: 35 } }),
       c("e스포츠", { happiness: 5 }, "학교 대표로 대학 리그에 나갔다.", { life: { student: true, major: "e스포츠" } }),
     ], { chained: true }),
-    r("college", 22, 40, "마이스터고를 졸업한 지 3년이 지났다. 이제 대학에 갈 수 있다.", [
+    r("college", 22, 24, "마이스터고를 졸업한 지 3년이 지났다. 이제 대학에 갈 수 있다.", [
       c("재직자 특별전형으로 야간 대학에 다닌다", { knowledge: 8, health: -3, money: -800 }, "퇴근하고 강의실로 향했다.", { when: (s) => working(s) && s.age - (L(s).since || s.age) >= 3, life: { major: "컴퓨터공학" } }),
       c("일을 그만두고 대학에 간다", { knowledge: 6, money: -500 }, "스무 살들 사이에서 새내기가 되었다.", { life: { job: null }, then: "major" }),
       c("지금 하는 일에 집중한다", { knowledge: 2 }, "학위 대신 경력이 쌓였다."),
-    ], { requires: ["sw"], excludes: ["dropout"], repeat: 4, weight: 2, when: (s) => !L(s).major && !L(s).student }),
+    ], { requires: ["sw"], excludes: ["dropout"], repeat: 4, weight: 60, when: (s) => !L(s).major && !L(s).student }),
     r("progamer", 17, 23, "프로게임단에서 테스트를 보자는 연락이 왔다.", [
       c("프로게이머가 된다", { happiness: 8, health: -3 }, "대회 무대의 조명이 눈부셨다.", { need: { happiness: 50 }, life: hire("progamer") }),
       c("취미로 남긴다", { knowledge: 2 }, "랭크 게임은 주말에만 했다."),
@@ -1382,6 +1420,20 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
     ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
+    // ── 직접 도전 ── 화면의 '도전' 칸 버튼으로만 열립니다(chained).
+    // 지역구 국회의원: 피선거권은 만 18세, 기탁금 1500만 원. 표는 실력과 유대에서 나옵니다(bar가 기준선).
+    r("act_assembly", 18, 100, "지역구 국회의원 선거에 나가기로 했다. 기탁금 1500만 원을 맡겨야 한다.", [
+      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("이번에는 접는다", { health: 1 }, "선거 사무실 계약을 취소했다."),
+    ], { chained: true, when: (s) => s.age >= 18 && !(L(s).job === "politician" && rank(s) >= 3) }),
+    // 창업: 회사가 어떻게 될지는 그 뒤 투자·위기·매각 사건이 정합니다.
+    r("act_startup", 19, 100, "내 일을 해 보기로 했다. 무엇으로 시작할까?", [
+      c("앱 서비스 스타트업을 차린다", { knowledge: 4, happiness: 4, health: -3, money: -2000 }, "공유 오피스 한 칸에 간판 없는 회사를 차렸다.", { need: { knowledge: 45, money: 2000 }, life: hire("founder") }),
+      c("하동 녹차 브랜드를 만든다", { happiness: 5, bond: 3, money: -1500 }, "녹차밭 사진으로 첫 상세 페이지를 만들었다.", { need: { knowledge: 30, money: 1500 }, life: hire("founder") }),
+      c("동네에 가게를 연다", { happiness: 4, bond: 4, health: -2, money: -3000 }, "개업 떡을 돌렸다. 첫 손님은 옆집 할머니였다.", { need: { money: 3000 }, life: hire("founder") }),
+      c("아직은 때가 아니다", {}, "사업 계획서를 서랍에 넣어 두었다."),
+    ], { chained: true, when: (s) => s.age >= 19 && L(s).job !== "founder" && !L(s).student }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
       c("고향 하동으로 내려간다", { happiness: 6, health: 4, bond: 4 }, "평사리 들판을 걷는 전직 대통령을 동네 사람들이 반겼다.", { life: { job: null, pay: 0, retired: true } }),
       c("회고록을 쓴다", { knowledge: 4, money: 2000 }, "첫 장을 하동 녹차밭 이야기로 시작했다.", { life: { job: null, pay: 0, retired: true } }),
@@ -1771,10 +1823,21 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":63.7,"craft":21.4,"memoir":100,"after":100,"military":100,"reunion":95.7,"blind":99.8,"old":91.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":90.8,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":25.9,"smoke":22.6,"parttime":17.3,"pcbang":26.3,"drink":12.7,"gamble":13,"nightcode":2.7,"crush":21.2,"burnout":16.5,"club":2.7,"grades":2.9,"exchange":2.5,"graduate":25.1,"phd":5.2,"latearmy":3.2,"retake":9.2,"jobhunt":73.5,"f_biz":17,"f_tech":18.7,"f_care":19.6,"f_public":18.7,"f_art":17.8,"f_service":17.9,"f_make":16.3,"f_state":16.8,"f_biz2":5.7,"f_tech2":6.1,"f_care2":5.1,"f_public2":3.3,"f_art2":3.3,"f_service2":2.5,"f_make2":1.9,"major":31.3,"m_tech":5.8,"m_med":5.6,"m_soc":6.3,"m_sci":5.5,"m_hum":7,"m_art":6.2,"college":9.3,"progamer":4.3,"switch":59,"viral":6.5,"stars":1.5,"election":1.6,"term":0,"scandal":0.7,"indicted":0.1,"promote":68.9,"overtime":66.2,"sideproject":46.5,"layoff":29,"invest":17.4,"exit":4.2,"fail":21.2,"retire":54.6,"closeshop":11.9,"meet":86.3,"fight":23.7,"propose":42.6,"ourwedding":18.6,"newlywed":3.4,"spouseJob":10.2,"anniversary":14.1,"baby":6.5,"kidschool":1.5,"crisis":6.9,"loss":8.4,"grandkid":1.9,"wedding":57.7,"sisjob":59.7,"homecall":52.1,"parents":89.3,"trip":87.8,"move":75.2,"house":62.5,"gohome":39.4,"checkup":89.9,"ill":78.7,"chronic":79.3,"quit":6.3,"hobby":95.5,"kidhobby":51.8,"market":82.8,"crash":24.5,"windfall":57.3,"passover":58.2,"credit":52.7,"fired":29.2,"bankrupt":19.3,"gapyear":12,"secondcall":12.8,"mentor":15.3,"scout":6.4,"station":6.5,"obituary":78.9,"knee":62.3,"scam":30.2,"classmates":69,"grandsit":0.7,"lonely":57,"will":48.5,"friendcall":92.9,"give":75.4,"volunteer":71};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.7,"blind":99.6,"old":90.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":91.2,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.5,"grades":3.3,"exchange":2.5,"graduate":26.7,"phd":5.7,"latearmy":3.3,"retake":9.9,"jobhunt":73.2,"f_biz":17,"f_tech":18.5,"f_care":19,"f_public":18,"f_art":17.9,"f_service":17.9,"f_make":15.4,"f_state":17.5,"f_biz2":6.2,"f_tech2":6.3,"f_care2":5.1,"f_public2":3.4,"f_art2":3.4,"f_service2":2.3,"f_make2":1.8,"major":31.6,"m_tech":5.9,"m_med":6.4,"m_soc":6.1,"m_sci":5.5,"m_hum":7.1,"m_art":6.2,"college":8.9,"progamer":3.9,"switch":57.3,"viral":6,"stars":1.4,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.1,"promote":67.7,"overtime":66.3,"sideproject":47.2,"layoff":27.1,"invest":18.4,"exit":4.4,"fail":21.8,"retire":55.2,"closeshop":13.1,"meet":85.5,"fight":23.9,"propose":42.1,"ourwedding":18.4,"newlywed":3.6,"spouseJob":10.3,"anniversary":13.7,"baby":6.1,"kidschool":1.5,"crisis":6.9,"loss":8.4,"grandkid":1.9,"wedding":57.8,"sisjob":60.1,"homecall":52,"parents":88.6,"trip":88.3,"move":74.5,"house":62.6,"gohome":39.4,"checkup":89.8,"ill":79.5,"chronic":79.8,"quit":6.6,"hobby":95.3,"kidhobby":51.8,"market":83.1,"crash":24.7,"windfall":55.6,"passover":57.9,"credit":52,"fired":29.3,"bankrupt":19.1,"gapyear":12.8,"secondcall":12.4,"mentor":16.1,"scout":6.3,"station":6.5,"obituary":78,"knee":61.8,"scam":30.1,"classmates":68.9,"grandsit":0.8,"lonely":56.3,"will":47.9,"friendcall":92.5,"give":74.7,"volunteer":70.8};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
+</script>
+<script>
+// 게임이 끝난 뒤 나오는 피드백·방명록 설정. 비워 두면 그 기능은 화면에 나오지 않습니다.
+// feedbackUrl: Google 폼 링크 (https://forms.gle/...)
+// supabaseUrl / supabaseKey: Supabase 프로젝트 URL과 anon(public) 키.
+//   anon 키는 원래 공개용입니다. 대신 docs/supabase-guestbook.sql 의 보안 규칙(RLS)을 꼭 적용하세요.
+this.BTOD_CONFIG = {
+  feedbackUrl: "https://forms.gle/C4LrP8aFz5dLdfoR9",
+  supabaseUrl: "",
+  supabaseKey: "",
+};
 </script>
 <script>
 // 삶의 살림: 해마다 변하는 수치, 돈 쓰기와 투자, 가진 것, 가족과 사람들.
@@ -2052,10 +2115,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   function odds(s, c) {
     const life = c.life || {};
     if (c.real || !(life.major || c.admit || (life.job && life.job !== "founder"))) return null;
-    const need = (c.need || {}).knowledge || 30, f = s.flags;
+    const f = s.flags;
     // 선거는 실력만큼 사람들과의 관계(유대)가 표가 됩니다.
-    const score = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 : s.stats.knowledge;
-    let p = 0.35 + (score - need) / 60;
+    // 그 밖에는 요구하는 능력치(예고는 행복, 체고는 건강) 가운데 가장 빠듯한 것이 합격을 가릅니다.
+    const needs = Object.entries(c.need || {}).filter(([k]) => k !== "money");
+    const margin = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 - (c.bar || (c.need || {}).knowledge || 30)
+      : needs.length ? Math.min(...needs.map(([k, v]) => s.stats[k] - v)) : s.stats.knowledge - 30;
+    let p = 0.35 + margin / 60;
     if (f.includes("studious")) p += 0.08;
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
@@ -2167,7 +2233,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     const p = odds(s, raw), failed = Boolean(rng) && p !== null && rng() >= p;
     const uni = Boolean((raw.life || {}).major);
     const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
-      text: raw.text, effects: { happiness: -6, knowledge: 1 },
+      // failFx: 떨어져도 드는 비용(예: 선거 기탁금).
+      text: raw.text, effects: raw.failFx || { happiness: -6, knowledge: 1 },
       result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
       sets: uni ? ["failedUni"] : raw.failSets || [], clears: uni ? ["lowered"] : raw.failClears || [], life: raw.failLife,
     };
@@ -2465,6 +2532,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const crib = (x) => { rect(x, GROUND - 30, 80, 24, "#c89b6d", 5); [6, 26, 46, 66].forEach((d) => rect(x + d, GROUND - 48, 6, 22, "#c89b6d", 2)); };
   const crew = (age, xs) => xs.map((x, i) => [x, age, ["#d3a13b", "#6a5c94", "#2f6b64", "#c46a86", "#8c1d3c"][i % 5]]);
   const MOMENTS = {
+    empty: () => [], // 사람 없는 풍경 (공유 포스터용)
     birth: () => { crib(300); return [[318, 1, "#fffdf8"], [220, 40, "#8c1d3c"], [420, 35, "#6a5c94"], [476, 7, "#c46a86"]]; },
     sister: () => { crib(380); return [[398, 1, "#c46a86"], [290, 4, "#f7f7f2"], [190, 40, "#8c1d3c"], [500, 35, "#6a5c94"]]; },
     tall: () => { [[330, 10, "#b3392c"], [362, 14, "#274690"], [398, 8, "#e3b23c"]].forEach(([x, y, c]) => tile(x, y, c)); tile(366, 52, "#2f6b64"); return [[270, 9, "#f7f7f2"], ...crew(6, [450, 520])]; },
@@ -2517,7 +2585,59 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     person(296, age, "#f7f7f2");
   }
 
-  root.Scene = { draw, portrait, badge };
+  root.Scene = { draw, portrait, badge, sprite };
+})(this);
+</script>
+<script>
+// 게임이 끝난 뒤의 방명록(Supabase)과 피드백(Google 폼 링크).
+// 설정은 data/config.js. 값이 비어 있으면 해당 기능을 숨깁니다.
+(function (root) {
+  const LIMIT = { nick: 12, text: 80, life: 40 };
+  const COOLDOWN_MS = 60 * 1000; // 한 사람이 너무 자주 쓰지 않게 (서버 쪽에도 제한이 있습니다)
+  const BAD = ["시발", "씨발", "ㅅㅂ", "병신", "ㅂㅅ", "좆", "개새", "니애미", "fuck", "shit"];
+
+  const config = (cfg) => {
+    const c = cfg || root.BTOD_CONFIG || {};
+    return {
+      feedbackUrl: /^https:\/\//.test(c.feedbackUrl || "") ? c.feedbackUrl : "",
+      supabaseUrl: /^https:\/\//.test(c.supabaseUrl || "") ? c.supabaseUrl.replace(/\/+$/, "") : "",
+      supabaseKey: c.supabaseKey || "",
+    };
+  };
+  const hasBoard = (c) => Boolean(c.supabaseUrl && c.supabaseKey);
+
+  // 보이지 않는 글자와 줄바꿈을 지우고 앞뒤 공백을 정리합니다.
+  const tidy = (s, max) => String(s || "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
+  // 방명록 한 줄을 검사합니다. 문제가 있으면 { error }, 괜찮으면 { entry }.
+  function cleanEntry(input) {
+    const entry = { nick: tidy(input.nick, LIMIT.nick), text: tidy(input.text, LIMIT.text), life: tidy(input.life, LIMIT.life) };
+    if (!entry.nick) return { error: "닉네임을 적어 주세요." };
+    if (!entry.text) return { error: "한 줄을 적어 주세요." };
+    const flat = (entry.nick + entry.text).replace(/[\s.\-_*]/g, "").toLowerCase();
+    if (BAD.some((w) => flat.includes(w))) return { error: "고운 말로 다시 적어 주세요." };
+    if (/https?:\/\/|www\.|\.(com|net|kr|io)\b/i.test(entry.nick + " " + entry.text)) return { error: "링크는 남길 수 없어요." };
+    if (/\d{2,3}[-\s]?\d{3,4}[-\s]?\d{4}/.test(entry.text)) return { error: "전화번호 같은 개인정보는 적지 말아 주세요." };
+    return { entry };
+  }
+
+  const waitLeft = (lastAt, now) => Math.max(0, (lastAt || 0) + COOLDOWN_MS - now);
+
+  const headers = (c) => ({ apikey: c.supabaseKey, Authorization: `Bearer ${c.supabaseKey}`, "Content-Type": "application/json" });
+
+  async function list(c, fetchFn = root.fetch) {
+    const res = await fetchFn(`${c.supabaseUrl}/rest/v1/guestbook?select=nick,text,life,created_at&order=created_at.desc&limit=30`, { headers: headers(c) });
+    if (!res.ok) throw new Error(`방명록을 불러오지 못했어요 (${res.status})`);
+    return res.json();
+  }
+
+  async function post(c, entry, fetchFn = root.fetch) {
+    const res = await fetchFn(`${c.supabaseUrl}/rest/v1/guestbook`, { method: "POST", headers: { ...headers(c), Prefer: "return=minimal" }, body: JSON.stringify(entry) });
+    if (!res.ok) throw new Error(res.status === 429 || res.status === 400 ? "잠시 뒤에 다시 남겨 주세요." : `남기지 못했어요 (${res.status})`);
+  }
+
+  root.Board = { LIMIT, COOLDOWN_MS, config, hasBoard, cleanEntry, waitLeft, list, post };
+  if (typeof module !== "undefined") module.exports = root.Board;
 })(this);
 </script>
 <script>
@@ -2592,6 +2712,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     statList($("stats"));
     fillCard($("idCard"));
     renderMoney();
+    renderActs();
     renderFamily();
     renderGrid($("lifeGrid"));
     renderFocusNow();
@@ -2622,8 +2743,34 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     if (inv) rows.push(["투자", L.wealth(inv)]);
     if (state.house) rows.push(["집", L.wealth(state.house)]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
-    rows.push(["연 소득", l.pay ? L.wealth(l.pay) : "없음"]);
+    // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
+    rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
+    if (l.pay) rows.push(["월 수입", L.wealth(Math.round(l.pay / 12))]);
     info($("moneyInfo"), rows);
+    // 예금·주식·코인은 해마다 사고팔게 되니 창을 열지 않아도 돈 칸에서 바로 할 수 있게 둡니다.
+    $("quickInvest").replaceChildren(...QUICK.filter((k) => state.age >= L.ASSETS[k].from).map((k) => investRow(k)));
+  }
+  const QUICK = ["deposit", "stock", "coin"];
+
+  // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }];
+  function actBlock(a) {
+    const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
+    if (state.age < ev.min) return `${ev.min}살부터`;
+    if (last !== undefined && state.age - last < a.gap) return `${last + a.gap}살에 다시`;
+    const open = E.nextEvent({ ...state, pending: a.id }, M.events);
+    if (!open || open.id !== a.id) return "지금은 못 해요";
+    // 마지막 선택지는 '그만두기'라서, 실제로 할 수 있는 길이 하나도 없으면 가장 가까운 조건을 알려 줍니다.
+    const real = ev.choices.slice(0, -1).filter((c) => E.shown(state, c));
+    if (real.some((c) => E.available(state, c))) return null;
+    const lack = real.map((c) => E.lacks(state, c)).sort((x, y) => x.length - y.length)[0] || [];
+    return lack.map((l) => `${NAMES[l.key]} ${l.key === "money" ? E.wealth(l.min) : l.min}`).join(", ") + " 필요";
+  }
+  function renderActs() {
+    $("acts").replaceChildren(...ACTS.map((a) => {
+      const why = actBlock(a), b = button(why ? `${a.label} · ${why}` : a.label, () => { state = { ...state, pending: a.id }; result = null; save(); render(); }, "pill ghost");
+      b.disabled = Boolean(why); return b;
+    }));
   }
 
   const fxTags = (fx) => Object.entries(fx || {}).filter(([k]) => NAMES[k]).map(([k, v]) => el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`));
@@ -2638,6 +2785,19 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   }
   const act = (text, why, run) => { const b = button(why ? why : text, () => { state = run(state); save(); renderShop(); renderSide(); }, why ? "mini" : "mini on"); b.disabled = Boolean(why); return b; };
 
+  // 돈 칸에 들어가는 투자 한 줄: 가진 것과 지난해 수익.
+  function investRow(k) {
+    const x = L.ASSETS[k], have = (state.assets || {})[k] || 0, r = (state.lastReturn || {})[k];
+    const last = r !== undefined ? ` · 지난해 ${r >= 0 ? "+" : ""}${Math.round(r * 100)}%` : "";
+    const note = `가진 것 ${L.wealth(have)}${last}`;
+    const tooYoung = state.age < x.from ? `${x.from}살부터` : null;
+    return shopRow(x.label, note, [], tooYoung ? [act("", tooYoung, (s) => s)] : [
+      act("+100만", L.investBlock(state, k, 100), (s) => L.invest(s, k, 100)),
+      act("+1000만", L.investBlock(state, k, 1000), (s) => L.invest(s, k, 1000)),
+      act("모두 팔기", have > 0 ? null : "판 것이 없음", (s) => L.invest(s, k, -have)),
+    ]);
+  }
+
   function renderShop() {
     $("shopCash").textContent = L.wealth(state.money);
     $("shopSpend").replaceChildren(...Object.entries(L.SPEND).map(([k, x]) =>
@@ -2646,16 +2806,6 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       const house = k === "house", price = house ? L.housePrice(state) : x.cost;
       const note = house ? `${L.wealth(price)} · 계약금 ${L.wealth(Math.round(price * L.DOWN))}, 나머지는 대출` : L.wealth(price) + (x.upkeep ? ` · 해마다 유지비 ${L.wealth(x.upkeep)}` : "");
       return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))]);
-    }));
-    $("shopInvest").replaceChildren(...Object.entries(L.ASSETS).map(([k, x]) => {
-      const have = (state.assets || {})[k] || 0, r = (state.lastReturn || {})[k];
-      const note = `${x.note} · 가진 것 ${L.wealth(have)}${r !== undefined ? ` · 지난해 ${r >= 0 ? "+" : ""}${Math.round(r * 100)}%` : ""}`;
-      const tooYoung = state.age < x.from ? `${x.from}살부터` : null;
-      return shopRow(x.label, note, [], tooYoung ? [act("", tooYoung, (s) => s)] : [
-        act("+100만", L.investBlock(state, k, 100), (s) => L.invest(s, k, 100)),
-        act("+1000만", L.investBlock(state, k, 1000), (s) => L.invest(s, k, 1000)),
-        act("모두 팔기", have > 0 ? null : "판 것이 없음", (s) => L.invest(s, k, -have)),
-      ]);
     }));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }
@@ -2766,7 +2916,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           if (!fx.length) small.textContent = c.then ? "더 골라 보기 ›" : "시간이 흐른다";
           fx.forEach(([k, v]) => small.append(el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`)));
           const p = E.odds(state, c);
-          if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
+          if (p !== null) small.append(el("span", `${c.vote ? "당선" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
         // 실제로 있었던 갈림길에서는 실제와 다른 선택에 '만약에'를 붙입니다.
         if (event.real) { b.classList.add(c.real ? "real" : "whatif"); if (!c.real) small.prepend(el("span", "만약에", "fx path whatif")); }
@@ -2909,7 +3059,47 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     $("last").value = state.last || "";
     $("notesBox").hidden = !(state.notes || []).length;
     $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
+    renderAfter();
     paint();
+  }
+
+  // ── 끝난 뒤: 방명록과 피드백 ── 설정(data/config.js)이 비어 있으면 숨깁니다.
+  const GUEST_KEY = "btod.guest.lastAt";
+  let guestAt = 0; // 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서 쓰는 대신 값
+  function renderAfter() {
+    const c = Board.config(), board = Board.hasBoard(c);
+    $("guestBox").hidden = !board; $("feedbackBox").hidden = !c.feedbackUrl;
+    $("after").hidden = !board && !c.feedbackUrl;
+    if (c.feedbackUrl) $("feedbackLink").href = c.feedbackUrl;
+    if (board) loadGuests(c);
+  }
+  async function loadGuests(c) {
+    try {
+      const rows = await Board.list(c);
+      $("guestList").replaceChildren(...rows.map((r) => {
+        const li = el("li"); li.append(el("b", r.nick), el("span", r.text));
+        if (r.life) li.append(el("small", r.life));
+        return li;
+      }));
+      if (!rows.length) $("guestList").replaceChildren(el("li", "아직 아무도 남기지 않았어요. 첫 줄을 남겨 주세요.", "empty"));
+    } catch (e) { $("guestStatus").textContent = e.message; }
+  }
+  async function sendGuest(ev) {
+    ev.preventDefault();
+    let lastAt = 0; try { lastAt = +localStorage.getItem(GUEST_KEY) || 0; } catch (_) { lastAt = guestAt; }
+    const c = Board.config(), wait = Board.waitLeft(lastAt, Date.now());
+    if (wait) { $("guestStatus").textContent = `${Math.ceil(wait / 1000)}초 뒤에 다시 남길 수 있어요.`; return; }
+    const forks = state.log.filter((x) => x.whatIf).length;
+    const { entry, error } = Board.cleanEntry({ nick: $("guestNick").value, text: $("guestText").value, life: `향년 ${state.age}세 · 갈림길 ${forks}번` });
+    if (error) { $("guestStatus").textContent = error; return; }
+    $("guestSend").disabled = true; $("guestStatus").textContent = "남기는 중…";
+    try {
+      await Board.post(c, entry);
+      guestAt = Date.now(); try { localStorage.setItem(GUEST_KEY, String(guestAt)); } catch (_) {}
+      $("guestText").value = ""; $("guestStatus").textContent = "남겼어요.";
+      await loadGuests(c);
+    } catch (e) { $("guestStatus").textContent = e.message; }
+    $("guestSend").disabled = false;
   }
 
   function saveCard() {
@@ -2954,6 +3144,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   $("autoOnce").onclick = () => { auto = true; if (!speed) speed = 1; render(); };
   $("live").onclick = () => { speed = 1; render(); };
   $("saveCard").onclick = saveCard;
+  $("guestForm").onsubmit = sendGuest;
   $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
   $("jump").onclick = () => {
     if (!result && E.nextEvent(state, M.events)) return;

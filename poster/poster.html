@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BtoD 공유 포스터</title>
+<!-- 1080×1920 세로 공유용 포스터. 게임의 도트 그림(src/scene.js)을 그대로 씁니다.
+     PNG 뽑기: Chrome --headless --screenshot=btod-poster.png --window-size=1080,1920 poster.html -->
+<style>
+  @font-face { font-family: P; src: local("Pretendard Variable"), local("Pretendard"); font-weight: 100 900; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body { position: relative; font-family: P, "Apple SD Gothic Neo", sans-serif; color: #1d2752;
+    background: linear-gradient(#eaf6fb 0%, #cfe8f5 45%, #a9d3e8 64%); }
+  .top { position: absolute; top: 64px; left: 80px; right: 80px; display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; }
+  .top b { font-size: 44px; letter-spacing: -.02em; }
+  .top span { font-size: 28px; font-weight: 600; opacity: .7; }
+  h1 { position: absolute; top: 170px; left: 64px; font-size: 300px; line-height: 1; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; }
+  h1 i { display: inline-block; font-style: normal; text-shadow: 10px 10px 0 #f2b33d; }
+  .sub { position: absolute; top: 520px; left: 84px; font-size: 92px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; }
+  .note { position: absolute; top: 760px; left: 88px; font-size: 34px; line-height: 1.5; font-weight: 500; color: #3c4670; }
+  svg.deco { position: absolute; inset: 0; pointer-events: none; }
+  #scene { position: absolute; left: 0; top: 1248px; width: 1080px; height: 422px; image-rendering: pixelated;
+    -webkit-mask-image: linear-gradient(transparent 0, #000 22%); mask-image: linear-gradient(transparent 0, #000 22%); }
+  #fore { position: absolute; left: 0; top: 948px; width: 1080px; height: 800px; image-rendering: pixelated; }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 250px; background: #1d2752; color: #fff; padding: 52px 80px 0; }
+  .band p { font-size: 44px; font-weight: 700; letter-spacing: -.02em; }
+  .band a { display: block; margin-top: 22px; font-size: 34px; font-weight: 600; color: #f2b33d; text-decoration: none; }
+</style>
+</head>
+<body>
+  <div class="top"><b>BtoD</b><span>Birth to Death</span></div>
+  <h1><i style="transform:rotate(-5deg) translateY(6px)">만</i><i style="transform:rotate(3deg) translateY(-10px)">약</i><i style="transform:rotate(-2deg) translateY(14px)">에</i></h1>
+  <div class="sub">그때 다른 길로<br>갔다면?</div>
+  <div class="note">경상남도 하동에서 태어나, 한 번뿐인 삶을<br>갈림길마다 다시 골라 보는 인생 시뮬레이터</div>
+
+  <!-- 갈림길 표시: 노란 별표와 갈라지는 선 -->
+  <svg class="deco" viewBox="0 0 1080 1920" fill="none" stroke="#f2b33d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(905 250)"><path d="M0 -58V58M-50 -29L50 29M-50 29L50 -29"/></g>
+    <g transform="translate(985 520) scale(.55)"><path d="M0 -58V58M-50 -29L50 29M-50 29L50 -29"/></g>
+    <path d="M900 820V730M900 730c0 -40 -30 -70 -70 -90M900 730c0 -40 30 -70 70 -90" />
+    <path d="M70 1020c30 -40 70 -40 100 0s70 40 100 0" />
+  </svg>
+
+  <canvas id="scene" width="768" height="300"></canvas>
+  <canvas id="fore" width="1080" height="800"></canvas>
+
+  <div class="band">
+    <p>태어나서 죽을 때까지, 갈림길마다 다시 골라 보세요.</p>
+    <a>yeoyunu3-cloud.github.io/btod</a>
+  </div>
+
+<script src="../src/scene.js"></script>
+<script>
+  Scene.draw(document.getElementById("scene"), { place: "yard", moment: "empty", tick: 40 });
+
+  // 앞쪽 큰 도트 주인공과 갈림길 표지판. 장면 땅(GROUND 236/300)이 이 캔버스의 y=632에 옵니다.
+  const fore = document.getElementById("fore"), c = fore.getContext("2d");
+  const ground = 300 + 236 * (422 / 300); // 장면 top(1248) − fore top(948) = 300
+  const z = 22;
+  Scene.sprite(c, 120, ground - 18 * z + 8, z, 24, "#f7f7f2");
+
+  // 도트 표지판: 기둥 하나, 판 두 개 (왼쪽 실제의 나, 오른쪽 만약에)
+  const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const pole = 760;
+  px(pole - 14, ground - 360, 28, 368, "#17120f"); px(pole - 8, ground - 356, 16, 360, "#7a5844");
+  const board = (y, left, text, dashed) => {
+    const w = 300, h = 96, x = left ? pole - w + 40 : pole - 40, tip = left ? x - 40 : x + w + 40;
+    c.fillStyle = "#17120f"; c.beginPath();
+    if (left) { c.moveTo(tip - 8, y + h / 2); c.lineTo(x, y - 8); c.lineTo(x + w + 8, y - 8); c.lineTo(x + w + 8, y + h + 8); c.lineTo(x, y + h + 8); }
+    else { c.moveTo(tip + 8, y + h / 2); c.lineTo(x + w, y - 8); c.lineTo(x - 8, y - 8); c.lineTo(x - 8, y + h + 8); c.lineTo(x + w, y + h + 8); }
+    c.fill();
+    c.fillStyle = dashed ? "#f2b33d" : "#fffdf6"; c.beginPath();
+    if (left) { c.moveTo(tip + 6, y + h / 2); c.lineTo(x + 6, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x + 6, y + h); }
+    else { c.moveTo(tip - 6, y + h / 2); c.lineTo(x + w - 6, y); c.lineTo(x, y); c.lineTo(x, y + h); c.lineTo(x + w - 6, y + h); }
+    c.fill();
+    if (dashed) { c.setLineDash([16, 12]); c.lineWidth = 5; c.strokeStyle = "#1d2752"; c.strokeRect(x + 14, y + 14, w - 40, h - 28); c.setLineDash([]); }
+    c.fillStyle = "#1d2752"; c.font = "800 46px P, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, x + w / 2 + (left ? 10 : -10), y + h / 2 + 2);
+  };
+  board(ground - 340, true, "실제의 나", false);
+  board(ground - 210, false, "만약에", true);
+</script>
+</body>
+</html>

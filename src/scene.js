@@ -104,6 +104,7 @@
   const crib = (x) => { rect(x, GROUND - 30, 80, 24, "#c89b6d", 5); [6, 26, 46, 66].forEach((d) => rect(x + d, GROUND - 48, 6, 22, "#c89b6d", 2)); };
   const crew = (age, xs) => xs.map((x, i) => [x, age, ["#d3a13b", "#6a5c94", "#2f6b64", "#c46a86", "#8c1d3c"][i % 5]]);
   const MOMENTS = {
+    empty: () => [], // 사람 없는 풍경 (공유 포스터용)
     birth: () => { crib(300); return [[318, 1, "#fffdf8"], [220, 40, "#8c1d3c"], [420, 35, "#6a5c94"], [476, 7, "#c46a86"]]; },
     sister: () => { crib(380); return [[398, 1, "#c46a86"], [290, 4, "#f7f7f2"], [190, 40, "#8c1d3c"], [500, 35, "#6a5c94"]]; },
     tall: () => { [[330, 10, "#b3392c"], [362, 14, "#274690"], [398, 8, "#e3b23c"]].forEach(([x, y, c]) => tile(x, y, c)); tile(366, 52, "#2f6b64"); return [[270, 9, "#f7f7f2"], ...crew(6, [450, 520])]; },
@@ -156,5 +157,5 @@
     person(296, age, "#f7f7f2");
   }
 
-  root.Scene = { draw, portrait, badge };
+  root.Scene = { draw, portrait, badge, sprite };
 })(this);

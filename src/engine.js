@@ -62,10 +62,13 @@
   function odds(s, c) {
     const life = c.life || {};
     if (c.real || !(life.major || c.admit || (life.job && life.job !== "founder"))) return null;
-    const need = (c.need || {}).knowledge || 30, f = s.flags;
+    const f = s.flags;
     // 선거는 실력만큼 사람들과의 관계(유대)가 표가 됩니다.
-    const score = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 : s.stats.knowledge;
-    let p = 0.35 + (score - need) / 60;
+    // 그 밖에는 요구하는 능력치(예고는 행복, 체고는 건강) 가운데 가장 빠듯한 것이 합격을 가릅니다.
+    const needs = Object.entries(c.need || {}).filter(([k]) => k !== "money");
+    const margin = c.vote ? (s.stats.knowledge + s.stats.bond) / 2 - (c.bar || (c.need || {}).knowledge || 30)
+      : needs.length ? Math.min(...needs.map(([k, v]) => s.stats[k] - v)) : s.stats.knowledge - 30;
+    let p = 0.35 + margin / 60;
     if (f.includes("studious")) p += 0.08;
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
@@ -177,7 +180,8 @@
     const p = odds(s, raw), failed = Boolean(rng) && p !== null && rng() >= p;
     const uni = Boolean((raw.life || {}).major);
     const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
-      text: raw.text, effects: { happiness: -6, knowledge: 1 },
+      // failFx: 떨어져도 드는 비용(예: 선거 기탁금).
+      text: raw.text, effects: raw.failFx || { happiness: -6, knowledge: 1 },
       result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
       sets: uni ? ["failedUni"] : raw.failSets || [], clears: uni ? ["lowered"] : raw.failClears || [], life: raw.failLife,
     };

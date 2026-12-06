@@ -34,3 +34,19 @@ test("the game is titled BtoD and shows forks from the real life", () => {
   expect(html).toContain('id="forks"');
   expect(html).not.toContain("추억 앨범");
 });
+
+test("deposits, stocks and coins can be traded right from the money card", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const ui = fs.readFileSync(path.join(__dirname, "..", "src", "ui.js"), "utf8");
+  expect(html).toMatch(/id="moneyInfo"[^]*id="quickInvest"[^]*id="openShop"/);
+  expect(ui).toContain('const QUICK = ["deposit", "stock", "coin"]');
+});
+
+test("the end screen has a guestbook and a feedback link, off until configured", () => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+  expect(html).toMatch(/id="after" class="after" hidden/);
+  expect(html).toContain('id="guestForm"');
+  expect(html).toContain('id="feedbackLink"');
+  expect(html).toContain('<script src="data/config.js"></script>');
+});

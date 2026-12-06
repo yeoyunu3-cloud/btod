@@ -592,3 +592,90 @@ test("screens agree: where you live, what you spent adult years on, and stats th
   expect(L.gain(40, 10)).toBe(50);
   expect(L.gain(95, -10)).toBe(85);
 });
+
+describe("guestbook after the game", () => {
+  const Board = require("../src/board");
+  const cfg = { supabaseUrl: "https://abc.supabase.co/", supabaseKey: "anon", feedbackUrl: "https://forms.gle/x" };
+
+  test("config keeps only https links and hides features when empty", () => {
+    expect(Board.config({})).toEqual({ feedbackUrl: "", supabaseUrl: "", supabaseKey: "" });
+    expect(Board.hasBoard(Board.config({}))).toBe(false);
+    expect(Board.config({ feedbackUrl: "javascript:alert(1)" }).feedbackUrl).toBe("");
+    expect(Board.config(cfg).supabaseUrl).toBe("https://abc.supabase.co");
+    expect(Board.hasBoard(Board.config(cfg))).toBe(true);
+  });
+
+  test("entries are trimmed, limited and screened", () => {
+    expect(Board.cleanEntry({ nick: "  킁킁이  ", text: "재밌다\n또 할래" }).entry).toEqual({ nick: "킁킁이", text: "재밌다 또 할래", life: "" });
+    expect(Board.cleanEntry({ nick: "가".repeat(30), text: "나".repeat(200) }).entry.text.length).toBe(Board.LIMIT.text);
+    expect(Board.cleanEntry({ nick: "\u200b", text: "hi" }).error).toBeTruthy();
+    expect(Board.cleanEntry({ nick: "a", text: "" }).error).toBeTruthy();
+    expect(Board.cleanEntry({ nick: "a", text: "씨 발" }).error).toBeTruthy();
+    expect(Board.cleanEntry({ nick: "a", text: "여기로 와 https://x.com" }).error).toBeTruthy();
+    expect(Board.cleanEntry({ nick: "a", text: "010-1234-5678 연락줘" }).error).toBeTruthy();
+  });
+
+  test("a person waits a minute between posts", () => {
+    expect(Board.waitLeft(0, Date.now())).toBe(0);
+    expect(Board.waitLeft(1000, 1000 + 30000)).toBe(30000);
+  });
+
+  test("list and post talk to the Supabase REST table with the anon key", async () => {
+    const calls = [];
+    const fake = async (url, opt) => { calls.push([url, opt]); return { ok: true, status: 200, json: async () => [{ nick: "a", text: "b" }] }; };
+    const c = Board.config(cfg);
+    expect(await Board.list(c, fake)).toEqual([{ nick: "a", text: "b" }]);
+    await Board.post(c, { nick: "a", text: "b", life: "" }, fake);
+    expect(calls[0][0]).toMatch(/^https:\/\/abc\.supabase\.co\/rest\/v1\/guestbook\?select=/);
+    expect(calls[0][1].headers.apikey).toBe("anon");
+    expect(calls[1][1].method).toBe("POST");
+    expect(JSON.parse(calls[1][1].body)).toEqual({ nick: "a", text: "b", life: "" });
+    await expect(Board.post(c, {}, async () => ({ ok: false, status: 400 }))).rejects.toThrow("잠시 뒤에");
+  });
+});
+
+test("meister graduates get the college offer around 22-24, not in their thirties", () => {
+  const ev = M.events.find((e) => e.id === "college");
+  expect(ev.min).toBe(22);
+  expect(ev.max).toBeLessThanOrEqual(24);
+});
+
+test("high school admission odds follow the stat each school asks for", () => {
+  const art = M.events.find((e) => e.id === "hs_special").choices.find((c) => c.text === "예술고등학교");
+  const base = { ...E.createState("나"), age: 17, stats: { health: 60, happiness: 60, knowledge: 40, bond: 50 } };
+  const happier = { ...base, stats: { ...base.stats, happiness: 90 } };
+  expect(E.odds(happier, art)).toBeGreaterThan(E.odds(base, art));
+  // 일반고 중점학교와 특성화고도 이제 선발하므로 확률이 보입니다.
+  const voc = M.events.find((e) => e.id === "hs_voc").choices.find((c) => c.text === "공업고등학교");
+  expect(E.odds(base, voc)).toBeGreaterThan(0);
+  const smart = { ...base, stats: { ...base.stats, knowledge: 70 } };
+  expect(E.odds(smart, voc)).toBeGreaterThan(E.odds(base, voc));
+});
+
+test("running for the National Assembly: deposit is lost on a loss, a win makes you a lawmaker", () => {
+  const ev = M.events.find((e) => e.id === "act_assembly");
+  const s = { ...E.createState("나"), age: 30, money: 5000, stats: { health: 80, happiness: 70, knowledge: 60, bond: 70 }, pending: "act_assembly" };
+  expect(E.nextEvent(s, M.events).id).toBe("act_assembly");
+  const party = ev.choices[0], indie = ev.choices[1];
+  expect(E.odds(s, party)).toBeGreaterThan(E.odds(s, indie));
+  const lost = E.choose(s, ev, 0, () => 0.99);
+  expect(lost.money).toBe(3500);
+  expect(lost.life.job).toBeUndefined();
+  const won = E.choose(s, ev, 0, () => 0);
+  expect(won.life.job).toBe("politician");
+  expect(E.title(won)).toBe("국회의원");
+  expect(E.nextEvent({ ...won, pending: "act_assembly" }, M.events)).toBeNull();
+  const young = { ...s, age: 17, done: M.events.filter((e) => e.age === 17).map((e) => e.id) };
+  expect((E.nextEvent(young, M.events) || {}).id).not.toBe("act_assembly");
+});
+
+test("starting a company costs money and makes you a founder", () => {
+  const ev = M.events.find((e) => e.id === "act_startup");
+  const s = { ...E.createState("나"), age: 27, money: 2500, stats: { health: 80, happiness: 70, knowledge: 50, bond: 70 }, pending: "act_startup" };
+  expect(E.nextEvent(s, M.events).id).toBe("act_startup");
+  expect(E.available(s, ev.choices[2])).toBe(false); // 가게는 3000만 원이 필요
+  const next = E.choose(s, ev, 0, Math.random);
+  expect(next.life.job).toBe("founder");
+  expect(next.money).toBe(500);
+  expect(E.nextEvent({ ...next, pending: "act_startup" }, M.events)).toBeNull();
+});

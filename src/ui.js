@@ -69,6 +69,7 @@
     statList($("stats"));
     fillCard($("idCard"));
     renderMoney();
+    renderActs();
     renderFamily();
     renderGrid($("lifeGrid"));
     renderFocusNow();
@@ -99,8 +100,34 @@
     if (inv) rows.push(["투자", L.wealth(inv)]);
     if (state.house) rows.push(["집", L.wealth(state.house)]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
-    rows.push(["연 소득", l.pay ? L.wealth(l.pay) : "없음"]);
+    // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
+    rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
+    if (l.pay) rows.push(["월 수입", L.wealth(Math.round(l.pay / 12))]);
     info($("moneyInfo"), rows);
+    // 예금·주식·코인은 해마다 사고팔게 되니 창을 열지 않아도 돈 칸에서 바로 할 수 있게 둡니다.
+    $("quickInvest").replaceChildren(...QUICK.filter((k) => state.age >= L.ASSETS[k].from).map((k) => investRow(k)));
+  }
+  const QUICK = ["deposit", "stock", "coin"];
+
+  // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }];
+  function actBlock(a) {
+    const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
+    if (state.age < ev.min) return `${ev.min}살부터`;
+    if (last !== undefined && state.age - last < a.gap) return `${last + a.gap}살에 다시`;
+    const open = E.nextEvent({ ...state, pending: a.id }, M.events);
+    if (!open || open.id !== a.id) return "지금은 못 해요";
+    // 마지막 선택지는 '그만두기'라서, 실제로 할 수 있는 길이 하나도 없으면 가장 가까운 조건을 알려 줍니다.
+    const real = ev.choices.slice(0, -1).filter((c) => E.shown(state, c));
+    if (real.some((c) => E.available(state, c))) return null;
+    const lack = real.map((c) => E.lacks(state, c)).sort((x, y) => x.length - y.length)[0] || [];
+    return lack.map((l) => `${NAMES[l.key]} ${l.key === "money" ? E.wealth(l.min) : l.min}`).join(", ") + " 필요";
+  }
+  function renderActs() {
+    $("acts").replaceChildren(...ACTS.map((a) => {
+      const why = actBlock(a), b = button(why ? `${a.label} · ${why}` : a.label, () => { state = { ...state, pending: a.id }; result = null; save(); render(); }, "pill ghost");
+      b.disabled = Boolean(why); return b;
+    }));
   }
 
   const fxTags = (fx) => Object.entries(fx || {}).filter(([k]) => NAMES[k]).map(([k, v]) => el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`));
@@ -115,6 +142,19 @@
   }
   const act = (text, why, run) => { const b = button(why ? why : text, () => { state = run(state); save(); renderShop(); renderSide(); }, why ? "mini" : "mini on"); b.disabled = Boolean(why); return b; };
 
+  // 돈 칸에 들어가는 투자 한 줄: 가진 것과 지난해 수익.
+  function investRow(k) {
+    const x = L.ASSETS[k], have = (state.assets || {})[k] || 0, r = (state.lastReturn || {})[k];
+    const last = r !== undefined ? ` · 지난해 ${r >= 0 ? "+" : ""}${Math.round(r * 100)}%` : "";
+    const note = `가진 것 ${L.wealth(have)}${last}`;
+    const tooYoung = state.age < x.from ? `${x.from}살부터` : null;
+    return shopRow(x.label, note, [], tooYoung ? [act("", tooYoung, (s) => s)] : [
+      act("+100만", L.investBlock(state, k, 100), (s) => L.invest(s, k, 100)),
+      act("+1000만", L.investBlock(state, k, 1000), (s) => L.invest(s, k, 1000)),
+      act("모두 팔기", have > 0 ? null : "판 것이 없음", (s) => L.invest(s, k, -have)),
+    ]);
+  }
+
   function renderShop() {
     $("shopCash").textContent = L.wealth(state.money);
     $("shopSpend").replaceChildren(...Object.entries(L.SPEND).map(([k, x]) =>
@@ -123,16 +163,6 @@
       const house = k === "house", price = house ? L.housePrice(state) : x.cost;
       const note = house ? `${L.wealth(price)} · 계약금 ${L.wealth(Math.round(price * L.DOWN))}, 나머지는 대출` : L.wealth(price) + (x.upkeep ? ` · 해마다 유지비 ${L.wealth(x.upkeep)}` : "");
       return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))]);
-    }));
-    $("shopInvest").replaceChildren(...Object.entries(L.ASSETS).map(([k, x]) => {
-      const have = (state.assets || {})[k] || 0, r = (state.lastReturn || {})[k];
-      const note = `${x.note} · 가진 것 ${L.wealth(have)}${r !== undefined ? ` · 지난해 ${r >= 0 ? "+" : ""}${Math.round(r * 100)}%` : ""}`;
-      const tooYoung = state.age < x.from ? `${x.from}살부터` : null;
-      return shopRow(x.label, note, [], tooYoung ? [act("", tooYoung, (s) => s)] : [
-        act("+100만", L.investBlock(state, k, 100), (s) => L.invest(s, k, 100)),
-        act("+1000만", L.investBlock(state, k, 1000), (s) => L.invest(s, k, 1000)),
-        act("모두 팔기", have > 0 ? null : "판 것이 없음", (s) => L.invest(s, k, -have)),
-      ]);
     }));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }
@@ -243,7 +273,7 @@
           if (!fx.length) small.textContent = c.then ? "더 골라 보기 ›" : "시간이 흐른다";
           fx.forEach(([k, v]) => small.append(el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`)));
           const p = E.odds(state, c);
-          if (p !== null) small.append(el("span", `합격 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
+          if (p !== null) small.append(el("span", `${c.vote ? "당선" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
         // 실제로 있었던 갈림길에서는 실제와 다른 선택에 '만약에'를 붙입니다.
         if (event.real) { b.classList.add(c.real ? "real" : "whatif"); if (!c.real) small.prepend(el("span", "만약에", "fx path whatif")); }
@@ -386,7 +416,47 @@
     $("last").value = state.last || "";
     $("notesBox").hidden = !(state.notes || []).length;
     $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
+    renderAfter();
     paint();
+  }
+
+  // ── 끝난 뒤: 방명록과 피드백 ── 설정(data/config.js)이 비어 있으면 숨깁니다.
+  const GUEST_KEY = "btod.guest.lastAt";
+  let guestAt = 0; // 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서 쓰는 대신 값
+  function renderAfter() {
+    const c = Board.config(), board = Board.hasBoard(c);
+    $("guestBox").hidden = !board; $("feedbackBox").hidden = !c.feedbackUrl;
+    $("after").hidden = !board && !c.feedbackUrl;
+    if (c.feedbackUrl) $("feedbackLink").href = c.feedbackUrl;
+    if (board) loadGuests(c);
+  }
+  async function loadGuests(c) {
+    try {
+      const rows = await Board.list(c);
+      $("guestList").replaceChildren(...rows.map((r) => {
+        const li = el("li"); li.append(el("b", r.nick), el("span", r.text));
+        if (r.life) li.append(el("small", r.life));
+        return li;
+      }));
+      if (!rows.length) $("guestList").replaceChildren(el("li", "아직 아무도 남기지 않았어요. 첫 줄을 남겨 주세요.", "empty"));
+    } catch (e) { $("guestStatus").textContent = e.message; }
+  }
+  async function sendGuest(ev) {
+    ev.preventDefault();
+    let lastAt = 0; try { lastAt = +localStorage.getItem(GUEST_KEY) || 0; } catch (_) { lastAt = guestAt; }
+    const c = Board.config(), wait = Board.waitLeft(lastAt, Date.now());
+    if (wait) { $("guestStatus").textContent = `${Math.ceil(wait / 1000)}초 뒤에 다시 남길 수 있어요.`; return; }
+    const forks = state.log.filter((x) => x.whatIf).length;
+    const { entry, error } = Board.cleanEntry({ nick: $("guestNick").value, text: $("guestText").value, life: `향년 ${state.age}세 · 갈림길 ${forks}번` });
+    if (error) { $("guestStatus").textContent = error; return; }
+    $("guestSend").disabled = true; $("guestStatus").textContent = "남기는 중…";
+    try {
+      await Board.post(c, entry);
+      guestAt = Date.now(); try { localStorage.setItem(GUEST_KEY, String(guestAt)); } catch (_) {}
+      $("guestText").value = ""; $("guestStatus").textContent = "남겼어요.";
+      await loadGuests(c);
+    } catch (e) { $("guestStatus").textContent = e.message; }
+    $("guestSend").disabled = false;
   }
 
   function saveCard() {
@@ -431,6 +501,7 @@
   $("autoOnce").onclick = () => { auto = true; if (!speed) speed = 1; render(); };
   $("live").onclick = () => { speed = 1; render(); };
   $("saveCard").onclick = saveCard;
+  $("guestForm").onsubmit = sendGuest;
   $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
   $("jump").onclick = () => {
     if (!result && E.nextEvent(state, M.events)) return;

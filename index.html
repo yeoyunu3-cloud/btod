@@ -53,19 +53,19 @@
       </div>
       <aside>
         <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
-        <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><button id="openShop" class="pill ghost">돈 쓰기 · 투자</button></div>
+        <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
+        <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
         <div class="card"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
         <div class="card"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
       </aside>
     </div>
     <div id="shop" class="overlay" hidden>
       <div class="dialog shop" role="dialog" aria-labelledby="shopTitle">
-        <header><span id="shopTitle">돈 쓰기 · 투자</span><button id="closeShop" class="link">닫기</button></header>
+        <header><span id="shopTitle">돈 쓰기</span><button id="closeShop" class="link">닫기</button></header>
         <p class="sub">모은 돈</p><p id="shopCash" class="cash"></p>
         <p class="sub">쓰는 만큼 행복·관계·건강·미래가 바뀝니다. 고르는 동안 시간은 멈춰 있어요.</p>
-        <h4>쓰기 <small>해마다 한 번씩</small></h4><div id="shopSpend" class="rows"></div>
-        <h4>사기</h4><div id="shopGoods" class="rows"></div>
-        <h4>투자</h4><div id="shopInvest" class="rows"></div>
+        <h4>쓰기 <small>해마다 한 번씩</small></h4><div id="shopSpend" class="rows tiles"></div>
+        <h4>사기</h4><div id="shopGoods" class="rows tiles"></div>
       </div>
     </div>
     <div id="modal" hidden>
@@ -125,14 +125,34 @@
           <button id="again" class="pill ghost">다시 태어나기</button>
         </div>
       </div>
+      <div id="after" class="after" hidden>
+        <section id="guestBox" class="card guest" hidden>
+          <h3>방명록</h3>
+          <p class="sub">누구나 볼 수 있어요. 실명·연락처 대신 닉네임으로 남겨 주세요.</p>
+          <form id="guestForm" class="guestform">
+            <input id="guestNick" maxlength="12" placeholder="닉네임" autocomplete="off" aria-label="닉네임">
+            <input id="guestText" maxlength="80" placeholder="이 삶을 살아 본 한 줄" autocomplete="off" aria-label="한 줄">
+            <button id="guestSend" class="pill" type="submit">남기기</button>
+          </form>
+          <p id="guestStatus" class="sub" role="status"></p>
+          <ul id="guestList" class="guestlist"></ul>
+        </section>
+        <section id="feedbackBox" class="card feedback" hidden>
+          <h3>만든 사람에게</h3>
+          <p class="sub">이상한 점, 넣고 싶은 사건, 아무 말이나 좋아요. 만든 사람만 봅니다.</p>
+          <a id="feedbackLink" class="pill ghost" target="_blank" rel="noopener noreferrer">피드백 보내기</a>
+        </section>
+      </div>
     </article>
   </section>
 </main>
 <script src="data/memories.js"></script>
 <script src="data/stats.js"></script>
+<script src="data/config.js"></script>
 <script src="src/life.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/scene.js"></script>
+<script src="src/board.js"></script>
 <script src="src/ui.js"></script>
 </body>
 </html>

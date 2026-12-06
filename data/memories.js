@@ -342,12 +342,12 @@
     // 고교 유형별 두 번째 목록. 선발하는 학교는 떨어질 수 있고, 떨어지면 하동의 인문계 고등학교로 배정됩니다.
     e("hs_general", 17, "일반고에도 여러 학교가 있다.", [
       g("종합고등학교", "읍내 종합고에 들어갔다. 옆 반은 자동차과였다.", { knowledge: 4, bond: 4 }, ["academic"]),
-      g("과학중점 일반고", "실험 수업이 일주일에 세 번 있었다.", { knowledge: 6 }, ["academic", "science"]),
-      g("예술중점 일반고", "미술실 불이 늦게까지 켜져 있었다.", { happiness: 6, knowledge: 3 }, ["academic", "arts"]),
-      g("체육중점 일반고", "아침마다 운동장 열 바퀴로 하루를 시작했다.", { health: 7, knowledge: 2 }, ["academic", "athlete"]),
-      g("외국어중점 일반고", "영어 말하기 대회 포스터가 복도에 붙었다.", { knowledge: 5, bond: 2 }, ["academic"]),
-      g("AI·정보중점 일반고", "코딩 수업이 정규 시간표에 들어 있었다.", { knowledge: 6 }, ["academic", "coder"]),
-      g("자율형 공립고등학교", "지역 대학과 함께하는 수업이 열렸다.", { knowledge: 5, bond: 3 }, ["academic"]),
+      a("과학중점 일반고", "합격. 실험 수업이 일주일에 세 번 있었다.", { knowledge: 6 }, ["academic", "science"], 26),
+      a("예술중점 일반고", "합격. 미술실 불이 늦게까지 켜져 있었다.", { happiness: 6, knowledge: 3 }, ["academic", "arts"], 14, { happiness: 50 }),
+      a("체육중점 일반고", "합격. 아침마다 운동장 열 바퀴로 하루를 시작했다.", { health: 7, knowledge: 2 }, ["academic", "athlete"], 10, { health: 60 }),
+      a("외국어중점 일반고", "합격. 영어 말하기 대회 포스터가 복도에 붙었다.", { knowledge: 5, bond: 2 }, ["academic"], 24),
+      a("AI·정보중점 일반고", "합격. 코딩 수업이 정규 시간표에 들어 있었다.", { knowledge: 6 }, ["academic", "coder"], 25),
+      a("자율형 공립고등학교", "합격. 지역 대학과 함께하는 수업이 열렸다.", { knowledge: 5, bond: 3 }, ["academic"], 20),
       back,
     ], pick("pickGeneral")),
     e("hs_special", 17, "특목고는 시험과 면접이 있다. 어디에 도전할까?", [
@@ -367,11 +367,11 @@
       back,
     ], pick("pickElite")),
     e("hs_voc", 17, "특성화고. 어떤 기술을 배울까?", [
-      g("공업고등학교", "선반 앞에서 처음으로 쇠를 깎았다.", { knowledge: 4, health: 2 }, ["other", "fixer"]),
-      g("상업고등학교", "주산 대신 회계 프로그램을 배웠다.", { knowledge: 5 }, ["other"]),
-      g("농업생명산업고등학교", "학교 온실에서 녹차 묘목을 길렀다.", { health: 4, happiness: 3 }, ["other"]),
-      g("수산·해양고등학교", "실습선을 타고 남해로 나갔다.", { health: 5, knowledge: 2 }, ["other", "dorm"]),
-      g("조리·미용·가사 계열 고등학교", "첫 실기 시험에서 손이 떨렸다.", { happiness: 4, knowledge: 3 }, ["other"]),
+      a("공업고등학교", "합격. 선반 앞에서 처음으로 쇠를 깎았다.", { knowledge: 4, health: 2 }, ["other", "fixer"], 14),
+      a("상업고등학교", "합격. 주산 대신 회계 프로그램을 배웠다.", { knowledge: 5 }, ["other"], 16),
+      a("농업생명산업고등학교", "합격. 학교 온실에서 녹차 묘목을 길렀다.", { health: 4, happiness: 3 }, ["other"], 8, { health: 40 }),
+      a("수산·해양고등학교", "합격. 실습선을 타고 남해로 나갔다.", { health: 5, knowledge: 2 }, ["other", "dorm"], 8, { health: 50 }),
+      a("조리·미용·가사 계열 고등학교", "합격. 첫 실기 시험에서 손이 떨렸다.", { happiness: 4, knowledge: 3 }, ["other"], 12, { happiness: 40 }),
       g("대안교육 특성화고등학교", "시험 대신 농사와 여행으로 한 학기를 보냈다.", { happiness: 7, bond: 3 }, ["other", "dorm"]),
       back,
     ], pick("pickVoc")),
@@ -951,11 +951,11 @@
       c("스포츠과학", { health: 5, knowledge: 2 }, "운동선수들의 심박수를 기록했다.", { life: { student: true, major: "스포츠과학" }, need: { knowledge: 35 } }),
       c("e스포츠", { happiness: 5 }, "학교 대표로 대학 리그에 나갔다.", { life: { student: true, major: "e스포츠" } }),
     ], { chained: true }),
-    r("college", 22, 40, "마이스터고를 졸업한 지 3년이 지났다. 이제 대학에 갈 수 있다.", [
+    r("college", 22, 24, "마이스터고를 졸업한 지 3년이 지났다. 이제 대학에 갈 수 있다.", [
       c("재직자 특별전형으로 야간 대학에 다닌다", { knowledge: 8, health: -3, money: -800 }, "퇴근하고 강의실로 향했다.", { when: (s) => working(s) && s.age - (L(s).since || s.age) >= 3, life: { major: "컴퓨터공학" } }),
       c("일을 그만두고 대학에 간다", { knowledge: 6, money: -500 }, "스무 살들 사이에서 새내기가 되었다.", { life: { job: null }, then: "major" }),
       c("지금 하는 일에 집중한다", { knowledge: 2 }, "학위 대신 경력이 쌓였다."),
-    ], { requires: ["sw"], excludes: ["dropout"], repeat: 4, weight: 2, when: (s) => !L(s).major && !L(s).student }),
+    ], { requires: ["sw"], excludes: ["dropout"], repeat: 4, weight: 60, when: (s) => !L(s).major && !L(s).student }),
     r("progamer", 17, 23, "프로게임단에서 테스트를 보자는 연락이 왔다.", [
       c("프로게이머가 된다", { happiness: 8, health: -3 }, "대회 무대의 조명이 눈부셨다.", { need: { happiness: 50 }, life: hire("progamer") }),
       c("취미로 남긴다", { knowledge: 2 }, "랭크 게임은 주말에만 했다."),
@@ -990,6 +990,20 @@
       c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
     ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
+    // ── 직접 도전 ── 화면의 '도전' 칸 버튼으로만 열립니다(chained).
+    // 지역구 국회의원: 피선거권은 만 18세, 기탁금 1500만 원. 표는 실력과 유대에서 나옵니다(bar가 기준선).
+    r("act_assembly", 18, 100, "지역구 국회의원 선거에 나가기로 했다. 기탁금 1500만 원을 맡겨야 한다.", [
+      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("이번에는 접는다", { health: 1 }, "선거 사무실 계약을 취소했다."),
+    ], { chained: true, when: (s) => s.age >= 18 && !(L(s).job === "politician" && rank(s) >= 3) }),
+    // 창업: 회사가 어떻게 될지는 그 뒤 투자·위기·매각 사건이 정합니다.
+    r("act_startup", 19, 100, "내 일을 해 보기로 했다. 무엇으로 시작할까?", [
+      c("앱 서비스 스타트업을 차린다", { knowledge: 4, happiness: 4, health: -3, money: -2000 }, "공유 오피스 한 칸에 간판 없는 회사를 차렸다.", { need: { knowledge: 45, money: 2000 }, life: hire("founder") }),
+      c("하동 녹차 브랜드를 만든다", { happiness: 5, bond: 3, money: -1500 }, "녹차밭 사진으로 첫 상세 페이지를 만들었다.", { need: { knowledge: 30, money: 1500 }, life: hire("founder") }),
+      c("동네에 가게를 연다", { happiness: 4, bond: 4, health: -2, money: -3000 }, "개업 떡을 돌렸다. 첫 손님은 옆집 할머니였다.", { need: { money: 3000 }, life: hire("founder") }),
+      c("아직은 때가 아니다", {}, "사업 계획서를 서랍에 넣어 두었다."),
+    ], { chained: true, when: (s) => s.age >= 19 && L(s).job !== "founder" && !L(s).student }),
     r("term", 45, 90, "5년 임기가 끝났다. 마지막 출근길이다.", [
       c("고향 하동으로 내려간다", { happiness: 6, health: 4, bond: 4 }, "평사리 들판을 걷는 전직 대통령을 동네 사람들이 반겼다.", { life: { job: null, pay: 0, retired: true } }),
       c("회고록을 쓴다", { knowledge: 4, money: 2000 }, "첫 장을 하동 녹차밭 이야기로 시작했다.", { life: { job: null, pay: 0, retired: true } }),
