@@ -521,6 +521,10 @@
     b.dataset.focus = key; $("focus").append(b);
   });
 
+  // 피드백 링크는 표지와 게임 화면 옆에도 늘 보입니다.
+  const fb = Board.config().feedbackUrl;
+  document.querySelectorAll(".feedLink").forEach((a) => { a.hidden = !fb; if (fb) a.href = fb; });
+
   const saved = load();
   if (saved && saved.stats) {
     $("heroName").value = saved.name; nameCover(saved.name);

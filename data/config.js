@@ -3,7 +3,7 @@
 // supabaseUrl / supabaseKey: Supabase 프로젝트 URL과 anon(public) 키.
 //   anon 키는 원래 공개용입니다. 대신 docs/supabase-guestbook.sql 의 보안 규칙(RLS)을 꼭 적용하세요.
 this.BTOD_CONFIG = {
-  feedbackUrl: "https://forms.gle/C4LrP8aFz5dLdfoR9",
+  feedbackUrl: "https://forms.gle/ttiV1E9CD1iH1uZ68",
   supabaseUrl: "",
   supabaseKey: "",
 };

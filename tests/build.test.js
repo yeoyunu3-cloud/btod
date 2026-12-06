@@ -50,3 +50,10 @@ test("the end screen has a guestbook and a feedback link, off until configured",
   expect(html).toContain('id="feedbackLink"');
   expect(html).toContain('<script src="data/config.js"></script>');
 });
+
+test("the feedback link is on the cover and beside the game too, not only at the end", () => {
+  const html = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+  expect((html.match(/class="link feedLink"/g) || []).length).toBe(2);
+  const cfg = require("fs").readFileSync(require("path").join(__dirname, "..", "data", "config.js"), "utf8");
+  expect(cfg).toMatch(/feedbackUrl: "https:\/\/forms\.gle\//);
+});
