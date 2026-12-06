@@ -122,6 +122,11 @@
           <ul id="endStats" class="bars"></ul>
           <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
           <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <div id="cardBox" class="cardbox">
+            <img id="cardImg" alt="결과 카드 이미지">
+            <p class="cardhint">휴대폰에서는 이 카드를 <b>길게 눌러 ‘이미지 저장’</b> 하세요.<br>컴퓨터는 아래 버튼으로 받을 수 있어요.</p>
+            <a id="cardExt" class="link" hidden>카카오톡에서 저장이 안 되면, 다른 브라우저로 열기</a>
+          </div>
           <button id="saveCard" class="pill">결과 카드 저장</button>
           <button id="again" class="pill ghost">다시 태어나기</button>
         </div>
@@ -155,6 +160,7 @@
 <script src="src/scene.js"></script>
 <script src="src/board.js"></script>
 <script src="src/tour.js"></script>
+<script src="src/share.js"></script>
 <script src="src/ui.js"></script>
 </body>
 </html>

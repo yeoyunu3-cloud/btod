@@ -212,17 +212,19 @@
     }));
   }
 
+  const AUTO_MS = 1500;
   // 시간은 저절로 흐르고, 결정 앞에서는 멈춰 기다립니다.
   function schedule(kind) {
     clearTimeout(timer);
     if (!speed || screen !== "game" || shopOpen || touring) return;
     if (kind === "idle") timer = setTimeout(nextYear, 5000 / speed);
     else if (kind === "result") timer = setTimeout(() => { result = null; render(); }, 5000 / speed);
+    // 자동 결정은 창을 오래 띄워 두지 않고 잠깐 보여 준 뒤 고릅니다(1×에서 1.5초).
     else if (kind === "choice" && auto) timer = setTimeout(() => {
       const event = E.nextEvent(state, M.events);
       const open = event.choices.map((c, i) => i).filter((i) => E.available(state, event.choices[i]));
       decide(event, open[Math.floor(Math.random() * open.length)]);
-    }, 5000 / speed);
+    }, AUTO_MS / speed);
   }
 
   function decide(event, i) { state = E.choose(state, event, i, Math.random); result = state.log[state.log.length - 1]; save(); render(); }
@@ -257,6 +259,10 @@
       $("text").textContent = event.text;
       $("actions").replaceChildren();
       $("decisionAge").textContent = `${state.age}살`;
+      const autoOn = auto && speed > 0;
+      $("waiting").textContent = autoOn ? "자동으로 고르는 중…" : "결정을 기다리고 있어요";
+      $("waiting").classList.toggle("auto", autoOn);
+      $("autoOnce").textContent = autoOn ? "자동 결정 끄기" : "이제부터 결정을 자동으로 넘기기";
       $("decisionText").textContent = event.text;
       // 시뮬레이션으로 구한, 이 일을 겪는 삶의 비율. 누구나 겪는 일은 적지 않습니다.
       const rare = (window.Stats || {})[event.id];
@@ -414,6 +420,7 @@
     $("last").value = state.last || "";
     $("notesBox").hidden = !(state.notes || []).length;
     $("notes").replaceChildren(...(state.notes || []).map((n) => el("li", `${n.age}살, “${n.text}”`)));
+    renderCardPreview();
     renderAfter();
     paint();
   }
@@ -457,7 +464,7 @@
     $("guestSend").disabled = false;
   }
 
-  function saveCard() {
+  function drawCard() {
     const c = document.createElement("canvas"); c.width = 960; c.height = 1200;
     const x = c.getContext("2d"); x.fillStyle = "#faf9f5"; x.fillRect(0, 0, 960, 1200);
     x.drawImage($("endScene"), 40, 40, 880, 344);
@@ -468,16 +475,47 @@
     x.font = '30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(summaryText(), 60, 570);
     E.KEYS.forEach((k, i) => x.fillText(`${NAMES[k]} ${Math.round(state.stats[k])}`, 60 + i * 215, 680));
     if (state.last) x.fillText(`“${state.last}”`, 60, 860);
+    x.font = '26px "Pretendard Variable", Pretendard, sans-serif'; x.fillStyle = "#6f6d68"; x.fillText("BtoD · yeoyunu3-cloud.github.io/btod", 60, 1130);
+    return c;
+  }
+
+  // 결과 화면에 카드 이미지를 바로 보여 줍니다. 파일 저장이 막힌 앱(카카오톡 등)에서도 길게 눌러 저장할 수 있게.
+  function renderCardPreview() {
+    $("cardImg").src = drawCard().toDataURL("image/png");
+    const kakao = Share.isKakao(navigator.userAgent);
+    $("cardExt").hidden = !kakao;
+    if (kakao) $("cardExt").href = Share.kakaoExternal(location.href);
+  }
+
+  function saveCard() {
+    const c = drawCard();
     // claude.ai 아티팩트에서는 downloads 기능으로, 파일로 열었을 때는 일반 다운로드로 저장합니다.
     c.toBlob(async (blob) => {
-      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
-      if (dl) {
-        try { await dl.save({ filename: "my-life.png", data: blob }); }
+      const claude = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      const file = typeof File === "function" ? new File([blob], "my-life.png", { type: "image/png" }) : null;
+      const how = Share.mode({
+        ua: navigator.userAgent, claude: Boolean(claude),
+        shareFiles: Boolean(file && navigator.canShare && navigator.canShare({ files: [file] })),
+        touch: Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches),
+      });
+      if (how === "claude") {
+        try { await claude.save({ filename: "my-life.png", data: blob }); }
         catch (e) { if (e && e.code !== "declined") $("saveCard").textContent = "여기서는 저장할 수 없어요"; }
         return;
       }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-life.png"; a.click();
+      if (how === "share") {
+        try { await navigator.share({ files: [file], title: "BtoD" }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; } // 사용자가 닫았으면 그대로 둡니다. 다른 오류면 이미지로 띄웁니다.
+      }
+      if (how === "download") { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-life.png"; a.click(); return; }
+      $("cardImg").src = c.toDataURL("image/png"); pulseCard();
     }, "image/png");
+  }
+
+  // 파일로 받을 수 없는 곳에서는 카드로 화면을 옮겨 눈에 띄게 하고 길게 누르라고 알려 줍니다.
+  function pulseCard() {
+    const box = $("cardBox"); box.scrollIntoView({ block: "center", behavior: "smooth" });
+    box.classList.remove("pulse"); void box.offsetWidth; box.classList.add("pulse");
   }
 
   const nameCover = (name) => { document.title = `${name} · BtoD`; };
@@ -492,9 +530,9 @@
   $("nameForm").onsubmit = (e) => { e.preventDefault(); born($("heroName").value); };
   $("heroName").oninput = () => nameCover($("heroName").value.trim() || "나");
   $("again").onclick = () => { speed = 0; show("title"); paint(); $("heroName").focus(); };
-  $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); };
+  $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); renderCardPreview(); };
   $("auto").onclick = () => { auto = !auto; if (auto && !speed) speed = 1; render(); };
-  $("autoOnce").onclick = () => { auto = true; if (!speed) speed = 1; render(); };
+  $("autoOnce").onclick = () => { auto = !(auto && speed > 0); if (auto && !speed) speed = 1; render(); };
   // 안내가 떠 있는 동안은 시간을 멈추고 갈림길 창을 잠시 숨깁니다.
   function startTour() {
     if (touring || screen !== "game") return;
