@@ -279,3 +279,17 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .forks .forkhead { font-weight:900; font-size:16px; margin:0 0 6px; }
 .forks ol { margin:0; padding-left:18px; font-size:13px; line-height:1.7; }
 .choice.real:hover em, .choice.real:focus-visible em, .choice:hover .fx.path.real, .choice:focus-visible .fx.path.real { background:#fff; color:var(--ink); }
+/* 처음 안내: 대상만 밝게, 말풍선은 대상 옆(넓은 화면) 또는 아래 시트(모바일) */
+#tour { position:fixed; inset:0; z-index:60; }
+.tour-hole { position:fixed; border-radius:16px; box-shadow:0 0 0 200vmax rgba(21,21,21,.62); outline:3px solid #fff; pointer-events:none; transition:all .2s ease; }
+.tour-box { position:fixed; width:min(340px, calc(100vw - 24px)); background:var(--bg); border:2px solid var(--ink); border-radius:20px; padding:16px 18px; box-shadow:0 6px 0 var(--ink); }
+.tour-box.sheet { left:12px; right:12px; bottom:max(12px, env(safe-area-inset-bottom)); top:auto; width:auto; transform:none; }
+.tour-step { font-size:12px; font-weight:800; color:var(--dim); }
+.tour-box h3 { margin:4px 0 6px; font-size:18px; }
+.tour-text { font-size:15px; line-height:1.55; }
+.tour-btns { display:flex; align-items:center; gap:8px; margin-top:14px; } .tour-btns span { flex:1; }
+.tour-btns button { min-height:44px; border-radius:99px; padding:0 16px; font-weight:800; }
+.tour-skip { border:0; background:none; color:var(--dim); text-decoration:underline; padding:0 4px !important; }
+.tour-prev { background:transparent; }
+.tour-next { width:auto; display:inline-block; }
+@media (prefers-reduced-motion:reduce) { .tour-hole { transition:none; } }

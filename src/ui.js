@@ -5,7 +5,7 @@
   const SCREENS = ["title", "birth", "game", "pause", "end"];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (id) => document.getElementById(id);
-  let state, result = null, speed = 0, auto = false, timer = null, screen = "title", tick = 0, shopOpen = false;
+  let state, result = null, speed = 0, auto = false, timer = null, screen = "title", tick = 0, shopOpen = false, touring = false;
 
   // 스크립트가 돌면 "버튼이 안 눌리면 play.html을 열라"는 안내는 필요 없습니다.
   if (document.getElementById("broken")) document.getElementById("broken").hidden = true;
@@ -215,7 +215,7 @@
   // 시간은 저절로 흐르고, 결정 앞에서는 멈춰 기다립니다.
   function schedule(kind) {
     clearTimeout(timer);
-    if (!speed || screen !== "game" || shopOpen) return;
+    if (!speed || screen !== "game" || shopOpen || touring) return;
     if (kind === "idle") timer = setTimeout(nextYear, 5000 / speed);
     else if (kind === "result") timer = setTimeout(() => { result = null; render(); }, 5000 / speed);
     else if (kind === "choice" && auto) timer = setTimeout(() => {
@@ -495,7 +495,14 @@
   $("last").oninput = () => { state = { ...state, last: $("last").value.trim() }; save(); };
   $("auto").onclick = () => { auto = !auto; if (auto && !speed) speed = 1; render(); };
   $("autoOnce").onclick = () => { auto = true; if (!speed) speed = 1; render(); };
-  $("live").onclick = () => { speed = 1; render(); };
+  // 안내가 떠 있는 동안은 시간을 멈추고 갈림길 창을 잠시 숨깁니다.
+  function startTour() {
+    if (touring || screen !== "game") return;
+    touring = true; clearTimeout(timer); $("modal").hidden = true;
+    Tour.run(document, window, { onEnd: () => { touring = false; render(); } });
+  }
+  $("live").onclick = () => { speed = 1; render(); if (!Tour.seen(Tour.storage(window))) startTour(); };
+  $("help").onclick = startTour;
   $("saveCard").onclick = saveCard;
   $("guestForm").onsubmit = sendGuest;
   $("quit").onclick = () => { speed = 0; clearTimeout(timer); $("resume").hidden = false; $("resume").onclick = () => { result = null; render(); }; show("title"); paint(); };
@@ -510,7 +517,7 @@
   $("openShop").onclick = openShop;
   $("closeShop").onclick = closeShop;
   $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && shopOpen) closeShop(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && shopOpen && !touring) closeShop(); });
   Object.entries(E.FOCUS).forEach(([key, f]) => {
     const b = button(f.label, () => { state = E.setFocus(state, key); save(); render(); });
     b.title = f.hint;
