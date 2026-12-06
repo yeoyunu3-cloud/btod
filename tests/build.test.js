@@ -57,3 +57,9 @@ test("the feedback link is on the cover and beside the game too, not only at the
   const cfg = require("fs").readFileSync(require("path").join(__dirname, "..", "data", "config.js"), "utf8");
   expect(cfg).toMatch(/feedbackUrl: "https:\/\/forms\.gle\//);
 });
+
+test("표지 인용문과 검정 버튼 아래 파란 그림자를 쓰지 않는다", () => {
+  const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  expect(read("index.html") + read("src/ui.js")).not.toMatch(/맹인/);
+  expect(read("style.css")).not.toMatch(/\.pill[^{]*\{[^}]*box-shadow:[^}]*--knowledge/);
+});

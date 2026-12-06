@@ -468,8 +468,6 @@
     x.font = '30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(summaryText(), 60, 570);
     E.KEYS.forEach((k, i) => x.fillText(`${NAMES[k]} ${Math.round(state.stats[k])}`, 60 + i * 215, 680));
     if (state.last) x.fillText(`“${state.last}”`, 60, 860);
-    x.fillText("눈은 바깥을 향하도록 빚어졌기에,", 60, 1040);
-    x.fillText("우리는 언제나 스스로에게 맹인이다.", 60, 1090);
     // claude.ai 아티팩트에서는 downloads 기능으로, 파일로 열었을 때는 일반 다운로드로 저장합니다.
     c.toBlob(async (blob) => {
       const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;

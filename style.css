@@ -26,7 +26,6 @@ button { cursor:pointer; background:var(--bg); border:1.5px solid var(--ink); }
 .face, .avatar { image-rendering:pixelated; }
 .face { width:192px; height:208px; }
 .spark { position:absolute; line-height:1; } .spark.a { left:12%; top:18%; font-size:34px; } .spark.b { right:14%; top:6%; font-size:20px; } .spark.c { right:9%; bottom:20%; font-size:30px; }
-.slogan { text-align:center; font-weight:600; font-size:14px; }
 #nameForm { display:flex; flex-direction:column; gap:10px; }
 label { font-size:12px; font-weight:700; text-align:center; }
 #heroName, #last, .guestform input { width:100%; border:1.5px solid var(--ink); border-radius:99px; background:#fff; text-align:center; padding:12px 18px; font-weight:700; }
@@ -132,7 +131,6 @@ aside .card:nth-child(4) h3::before { background:var(--bond); } aside .card:nth-
 #pause { background:var(--night); }
 #pause .over { color:var(--happiness); }
 #summary p:last-child { font-weight:800; color:var(--bond); }
-.pill:not(.ghost):not(.invert) { box-shadow:0 4px 0 var(--knowledge); } .pill:not(.ghost):not(.invert):active { box-shadow:0 1px 0 var(--knowledge); transform:translateY(3px); }
 .fx.happiness.up, #focus button[data-focus="play"][aria-pressed="true"], #focus button[data-focus="hobby"][aria-pressed="true"] { color:var(--ink); }
 
 /* 신원 기록 카드 */
