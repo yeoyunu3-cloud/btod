@@ -359,3 +359,29 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .speed { padding:4px; gap:2px; }
 .speed button { padding:9px 0; font-size:14px; }
 .speed button:focus-visible { outline:2px solid var(--happiness); outline-offset:-3px; }
+
+.main > .card:last-child h3::before { background:var(--happiness); }
+
+/* 휴대폰 세로: 플레이 화면 → 상태 → 신원 → 돈 → 도전 → 초점 → 지도·기록·가족 순서 */
+@media (max-width:760px) and (min-height:561px) {
+  #game .main { display:contents; }
+  #game .stage { order:1; }
+  #game .c-stats { order:2; } #game #idCard { order:3; } #game .money { order:4; }
+  #game .c-acts { order:5; } #game .c-focus { order:6; }
+  #game .c-grid { order:7; } #game .c-years { order:8; } #game .c-fam { order:9; }
+  #game aside .feedLink { order:10; }
+}
+#paced[aria-pressed="true"], #paced[aria-pressed="false"] { background:none; color:var(--dim); border:0; }
+
+/* 한눈에: 이야기 글자를 키우고, 상태를 맨 위로, 장식 줄은 숨긴다 */
+#text { font-size:26px; line-height:1.4; }
+#mark { font-size:13px; min-height:20px; color:var(--dim); }
+.story { min-height:130px; }
+.bars li { grid-template-columns:44px 1fr 38px; gap:12px; font-size:16px; font-weight:800; }
+.bar { height:12px; }
+.card h3 { font-size:17px; }
+#idCard .mrz { display:none; }
+@media (min-width:761px) { #game .c-stats { order:-1; } #game aside { gap:14px; } }
+@media (max-width:760px) { #text { font-size:22px; } .bars li { font-size:15px; } }
+@media (max-width:430px) { #text { font-size:21px; } }
+@media (orientation:landscape) and (max-height:560px) { #text { font-size:19px; } .bars li { font-size:14px; } }

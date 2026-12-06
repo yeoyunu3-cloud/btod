@@ -54,8 +54,9 @@
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
         <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
         </div>
-        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
-        <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
+        <div class="card c-grid"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
+        <div class="card c-years"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
+        <div class="card c-fam"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
       </div>
       <aside>
         <header class="idcard" id="idCard">
@@ -64,11 +65,10 @@
             <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
           <p class="mrz" aria-hidden="true"></p>
         </header>
-        <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
+        <div class="card c-stats"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
-        <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
-        <div class="card"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
-        <div class="card"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
+        <div class="card c-acts"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
+        <div class="card c-focus"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
         <a class="link feedLink" target="_blank" rel="noopener noreferrer" hidden>피드백 보내기 · 버그나 아이디어를 알려 주세요</a>
       </aside>
     </div>

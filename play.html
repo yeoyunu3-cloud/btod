@@ -367,6 +367,32 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .speed { padding:4px; gap:2px; }
 .speed button { padding:9px 0; font-size:14px; }
 .speed button:focus-visible { outline:2px solid var(--happiness); outline-offset:-3px; }
+
+.main > .card:last-child h3::before { background:var(--happiness); }
+
+/* 휴대폰 세로: 플레이 화면 → 상태 → 신원 → 돈 → 도전 → 초점 → 지도·기록·가족 순서 */
+@media (max-width:760px) and (min-height:561px) {
+  #game .main { display:contents; }
+  #game .stage { order:1; }
+  #game .c-stats { order:2; } #game #idCard { order:3; } #game .money { order:4; }
+  #game .c-acts { order:5; } #game .c-focus { order:6; }
+  #game .c-grid { order:7; } #game .c-years { order:8; } #game .c-fam { order:9; }
+  #game aside .feedLink { order:10; }
+}
+#paced[aria-pressed="true"], #paced[aria-pressed="false"] { background:none; color:var(--dim); border:0; }
+
+/* 한눈에: 이야기 글자를 키우고, 상태를 맨 위로, 장식 줄은 숨긴다 */
+#text { font-size:26px; line-height:1.4; }
+#mark { font-size:13px; min-height:20px; color:var(--dim); }
+.story { min-height:130px; }
+.bars li { grid-template-columns:44px 1fr 38px; gap:12px; font-size:16px; font-weight:800; }
+.bar { height:12px; }
+.card h3 { font-size:17px; }
+#idCard .mrz { display:none; }
+@media (min-width:761px) { #game .c-stats { order:-1; } #game aside { gap:14px; } }
+@media (max-width:760px) { #text { font-size:22px; } .bars li { font-size:15px; } }
+@media (max-width:430px) { #text { font-size:21px; } }
+@media (orientation:landscape) and (max-height:560px) { #text { font-size:19px; } .bars li { font-size:14px; } }
 </style>
 </head>
 <body>
@@ -413,8 +439,9 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
         <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
         </div>
-        <div class="card"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
-        <div class="card"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
+        <div class="card c-grid"><h3>인생 지도</h3><div id="lifeGrid" class="grid" role="img" aria-label="한 칸이 한 해, 진할수록 행복했던 해"></div><p class="hint">한 칸 = 1년 · 진할수록 더 행복 · 점선 칸은 실제와 다른 선택을 한 해</p></div>
+        <div class="card c-years"><h3>인생 기록</h3><ol class="years" id="years"></ol></div>
+        <div class="card c-fam"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
       </div>
       <aside>
         <header class="idcard" id="idCard">
@@ -423,11 +450,10 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
             <div class="idmain"><h2 class="idName"></h2><span id="year"></span><dl class="idRows"></dl></div></div>
           <p class="mrz" aria-hidden="true"></p>
         </header>
-        <div class="card"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
+        <div class="card c-stats"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
-        <div class="card"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
-        <div class="card"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
-        <div class="card"><h3>가족과 삶</h3><dl id="familyLife" class="fam"></dl></div>
+        <div class="card c-acts"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
+        <div class="card c-focus"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
         <a class="link feedLink" target="_blank" rel="noopener noreferrer" hidden>피드백 보내기 · 버그나 아이디어를 알려 주세요</a>
       </aside>
     </div>
