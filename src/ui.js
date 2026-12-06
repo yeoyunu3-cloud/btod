@@ -309,8 +309,8 @@
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
-    const job = E.title(state) || (l.lastTitle ? `${l.lastTitle} · 은퇴` : a < 8 ? "미취학 아동" : l.student || a < 20 ? "학생" : a >= 65 ? "은퇴" : "일을 찾는 중");
-    const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : l.partner ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
+    const job = E.jobNow(state);
+    const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : L.dating(state) ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
     return [["출생", "경상남도 하동"], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
@@ -357,15 +357,13 @@
   function endFacts() {
     const id = Object.fromEntries(idRows()), l = state.life || {}, pp = state.people || {}, kids = pp.kids || [];
     const best = (state.hist || []).slice().sort((p, q) => q.happiness - p.happiness)[0];
-    // 고향, 고교 시절, 어른이 되어 산 곳(정해 둔 집이 없으면 일하던 도시), 해외 순서.
-    const city = state.age >= 20 && (!l.home || l.home === "하동") ? L.homeOf({ ...state, age: 30, life: { ...l, home: null } }) : null;
-    const places = [...new Set(["경상남도 하동", state.flags.includes("sw") ? "부산" : null, city, l.home === "하동" ? "경상남도 하동" : l.home === "해외" ? null : l.home, l.abroad].filter(Boolean))];
+    const places = L.placesLived(state);
     const grand = kids.reduce((t, k) => t + L.kidNow(k, state.age).kids, 0);
     const spouse = pp.spouse && !l.widowed ? pp.spouse.name : null;
     const farewell = spouse ? `${spouse}${kids.length ? `, 자녀 ${kids.length}명` : ""}` : kids.length ? `자녀 ${kids.length}명` : "누나와 여동생, 오랜 친구들";
     return [
       ["최종 학력", id["학력"]], ["마지막 일", id["직업"]],
-      ["함께한 사람", pp.spouse ? `${pp.spouse.name} (${pp.spouse.job})` : pp.ex ? `${pp.ex.name}, 그 뒤로는 혼자` : "혼자, 대신 가족과 친구들"],
+      ["함께한 사람", L.companion(state)],
       ["자녀", kids.length ? `${kids.map((k) => k.name).join(", ")}${grand ? ` · 손주 ${grand}명` : ""}` : "없음"],
       ["마지막 길 배웅한 사람", farewell],
       ["가장 행복했던 해", best ? `${best.age}살 (행복 ${best.happiness})` : "-"],

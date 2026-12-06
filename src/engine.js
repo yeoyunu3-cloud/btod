@@ -193,7 +193,8 @@
       if ((s.life || {}).job) { life.lastTitle = title(s); life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
     }
-    if (c.life && c.life.spouse) life.marriedAt = s.age;
+    // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
+    if (c.life && c.life.spouse) { life.marriedAt = s.age; life.partner = null; }
     if (c.widow) life.widowed = s.age;
     const yearly = { ...(s.yearly || {}) };
     Object.entries(c.yearly || {}).forEach(([k, v]) => { yearly[k] = (yearly[k] || 0) + v; });
@@ -322,6 +323,16 @@
     return next;
   }
 
+  // 신원 카드의 직업 칸. 일을 쉬는 중인 젊은 사람을 '은퇴'라고 쓰지 않습니다.
+  function jobNow(s) {
+    const t = title(s); if (t) return t;
+    const l = s.life || {}, a = s.age;
+    if (l.lastTitle && (l.retired || a >= 65)) return `${l.lastTitle} · 은퇴`;
+    if (a < 8) return "미취학 아동";
+    if (l.student || a < 20) return "학생";
+    return a >= 65 || l.retired ? "은퇴" : "일을 찾는 중";
+  }
+
   // 삶이 끝난 이유. 우연한 죽음은 나이에 따라 정해진 목록에서 고릅니다.
   const CAUSES = ["심장 질환", "폐렴", "뇌졸중", "암", "사고"];
   function causeOf(s) {
@@ -350,7 +361,8 @@
     if (has(s, "served")) out.push("군 복무를 마쳤습니다.");
     const years = (l.worked || 0) + (l.job ? s.age - (l.since || s.age) : 0);
     if (l.job) out.push(`${years}년을 일했고, 마지막엔 ${josa(title(s), "이었습니다.", "였습니다.")}`);
-    else if (l.lastTitle) out.push(`${years}년을 일했고, ${josa(l.lastTitle, "으로", "로")} 일하다 은퇴했습니다.`);
+    else if (l.lastTitle && (l.retired || s.age >= 65)) out.push(`${years}년을 일했고, ${josa(l.lastTitle, "으로", "로")} 일하다 은퇴했습니다.`);
+    else if (l.lastTitle) out.push(`${years}년을 일했고, 마지막 일은 ${josa(l.lastTitle, "이었습니다.", "였습니다.")}`);
     if (l.abroad) out.push(`${l.abroad}에서 살았습니다.`);
     const sp = (s.people || {}).spouse, who = sp ? `배우자 ${sp.name}` : "배우자";
     if (l.spouse) out.push(l.widowed ? `${josa(who, "과", "와")} ${l.widowed - l.marriedAt}년을 함께하다 먼저 떠나보냈습니다.` : `${josa(who, "과", "와")} ${s.age - l.marriedAt}년을 함께 살았습니다.`);
@@ -367,7 +379,7 @@
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, causeOf, wealth, story };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

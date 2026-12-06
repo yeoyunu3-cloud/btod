@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BtoD 카드뉴스</title>
+<!-- 인스타 카드뉴스 6장 (각 1080×1350, 4:5). 게임 색(크림 종이, 먹색, 행복 노랑, 노을 하늘)으로 만든 '추억 앨범'.
+     아래 인생 지도 줄과 점선 길이 장 경계를 넘어 이어집니다.
+     뽑기: 6480×1350으로 스크린샷 → 1080씩 자르기 (PNG_file/cardnews/1~6.png) -->
+<style>
+  :root { --bg:#fbf7ef; --ink:#151515; --dim:#6f6d68; --soft:#ece6da; --sun:#ffb31f; --peach:#f3cfa8; --rose:#ff5a87; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 6480px; height: 1350px; overflow: hidden; }
+  body { position: relative; color: var(--ink); font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; letter-spacing: -.02em;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,179,31,.10), transparent 30%),
+      radial-gradient(circle at 48% 70%, rgba(243,207,168,.30), transparent 28%),
+      radial-gradient(circle at 86% 30%, rgba(255,179,31,.10), transparent 30%),
+      var(--bg); }
+  .abs { position: absolute; }
+  .h { font-weight: 800; line-height: 1.12; }
+  .m { font-family: "AppleMyungjo", serif; line-height: 1.5; color: #3b352d; }
+  .age { font-weight: 900; font-size: 38px; color: var(--sun); letter-spacing: .02em; }
+  .dim { color: var(--dim); }
+
+  /* 사진 (게임 장면) */
+  .photo { background: #fffdf8; padding: 22px 22px 84px; box-shadow: 0 2px 0 #e7dfcf, 0 26px 50px rgba(110, 80, 40, .18); }
+  .photo canvas { display: block; width: 768px; height: 300px; image-rendering: pixelated; }
+  .photo p { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font: 26px "AppleMyungjo", serif; color: #6f6455; }
+  .tape { position: absolute; width: 150px; height: 46px; background: rgba(255, 210, 120, .55); top: -22px; left: calc(50% - 75px); transform: rotate(-3deg); }
+  .card { background:#fffdf8; padding:18px; border-radius:40px; box-shadow:0 2px 0 #e7dfcf, 0 30px 60px rgba(110,80,40,.2); }
+  .card img { display:block; width:470px; border-radius:30px; }
+  .phone { width: 430px; height: 932px; border-radius: 64px; background: var(--ink); padding: 14px; box-shadow: 0 30px 60px rgba(110, 80, 40, .25); }
+  .phone img { width: 100%; height: 100%; border-radius: 52px; object-fit: cover; object-position: center 22%; display: block; }
+
+  /* 인생 지도 줄 */
+  #grid { position: absolute; left: 0; top: 1192px; width: 6480px; height: 60px; }
+  .lab { position: absolute; top: 1262px; font-weight: 800; font-size: 24px; color: var(--dim); }
+
+  .pill { display: inline-block; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 800; padding: 30px 64px; font-size: 40px; }
+  .brand { font-weight: 900; font-size: 34px; letter-spacing: -.01em; }
+</style>
+</head>
+<body>
+  <!-- 장 사이를 잇는 점선 길 -->
+  <svg class="abs" style="left:0;top:0" width="6480" height="1350" fill="none">
+    <path d="M140 1160 C 400 1040, 520 980, 760 900 S 1300 980, 1560 860 S 2100 760, 2400 900 S 3000 1060, 3300 960 S 3900 760, 4300 880 S 4900 1080, 5200 980 S 5600 820, 5900 900"
+      stroke="#d9cbb2" stroke-width="5" stroke-dasharray="14 14" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ───── 1장: 기억나? ───── -->
+  <div class="abs brand" style="left:80px;top:76px">BtoD</div>
+  <div class="abs dim" style="left:800px;top:84px;font-weight:700;font-size:26px">Birth to Death</div>
+  <div class="abs h" style="left:80px;top:190px;font-size:150px">기억나?</div>
+  <div class="abs m" style="left:86px;top:380px;font-size:46px">그때 우리가 서 있던<br>작은 갈림길들.</div>
+  <div class="abs photo" style="left:120px;top:590px;transform:rotate(-3deg)"><span class="tape"></span><canvas id="c1" width="768" height="300"></canvas><p>0살 · 하동의 작은 집</p></div>
+
+  <!-- ───── 2장: 여덟 살 ───── -->
+  <div class="abs age" style="left:1180px;top:100px">8살</div>
+  <div class="abs h" style="left:1180px;top:160px;font-size:84px">두발자전거를<br>처음 탄 날</div>
+  <div class="abs photo" style="left:1300px;top:420px;transform:rotate(2.5deg)"><span class="tape"></span><canvas id="c2" width="768" height="300"></canvas><p>무릎이 까져도 다시 올라탔다</p></div>
+  <div class="abs m" style="left:1186px;top:900px;font-size:40px">그때 넘어지고 그만뒀다면,<br>지금도 자전거를 못 탔을까?</div>
+
+  <!-- ───── 3장: 열일곱 ───── -->
+  <div class="abs age" style="left:2260px;top:100px">17살</div>
+  <div class="abs h" style="left:2260px;top:160px;font-size:84px">어느 학교로 갈지<br>고르던 밤</div>
+  <div class="abs photo" style="left:2300px;top:420px;transform:rotate(-2deg)"><span class="tape"></span><canvas id="c3" width="768" height="300"></canvas><p>표지판 앞에서 한참을 서 있었다</p></div>
+  <div class="abs m" style="left:2266px;top:900px;font-size:40px">다른 학교였다면,<br>다른 친구들을 만났겠지.</div>
+
+  <!-- ───── 4장: 스물여덟 (게임 화면) ───── -->
+  <div class="abs age" style="left:3340px;top:100px">28살</div>
+  <div class="abs h" style="left:3340px;top:160px;font-size:76px">지금 일이<br>맞는지<br>모르겠던 날</div>
+  <div class="abs m" style="left:3346px;top:520px;font-size:38px">그 밤의 선택지를<br>다시 펼쳐 볼 수 있다면.</div>
+  <div class="abs card" style="left:3770px;top:230px;transform:rotate(3deg)"><span class="tape"></span><img src="game-card.png" alt=""></div>
+
+  <!-- ───── 5장: 일흔 ───── -->
+  <div class="abs age" style="left:4420px;top:100px">70살</div>
+  <div class="abs h" style="left:4420px;top:160px;font-size:84px">돌아보면,<br>한 칸 한 칸이 다 나였다</div>
+  <div class="abs photo" style="left:4460px;top:440px;transform:rotate(1.8deg)"><span class="tape"></span><canvas id="c5" width="768" height="300"></canvas><p>강가에서, 노을이 길었다</p></div>
+  <div class="abs m" style="left:4426px;top:920px;font-size:38px">진한 칸은 행복했던 해,<br>점선 칸은 다른 길을 골라 본 해.</div>
+
+  <!-- ───── 6장: 해보기 ───── -->
+  <div class="abs" style="left:5400px;top:0;width:1080px;text-align:center">
+    <div class="m" style="margin-top:150px;font-size:44px">태어나서 죽을 때까지,<br>갈림길마다 다시 골라 보는</div>
+    <div class="h" style="margin-top:34px;font-size:150px">BtoD</div>
+    <div class="dim" style="margin-top:6px;font-weight:700;font-size:30px">경상남도 하동에서 시작하는 인생 시뮬레이터</div>
+    <canvas id="hero" width="240" height="260" style="display:block;margin:56px auto 0;width:240px;height:260px;image-rendering:pixelated"></canvas>
+    <div style="margin-top:46px"><span class="pill">✦ 태어나기 ✦</span></div>
+    <div style="margin-top:28px;font-weight:800;font-size:34px">yeoyunu3-cloud.github.io/btod</div>
+  </div>
+
+  <!-- 인생 지도: 한 칸 = 1년 -->
+  <canvas id="grid" width="6480" height="60"></canvas>
+  <div class="lab" style="left:80px">0살</div>
+  <div class="lab" style="left:6316px">80살</div>
+
+<script src="../src/scene.js"></script>
+<script>
+  const S = (id, o) => Scene.draw(document.getElementById(id), Object.assign({ tick: 30 }, o));
+  S("c1", { place: "home", moment: "birth" });
+  S("c2", { place: "yard", moment: "twowheel" });
+  S("c3", { place: "highschool", moment: "highschool" });
+  S("c5", { place: "river", moment: "old" });
+
+  // 6장 주인공
+  Scene.sprite(document.getElementById("hero").getContext("2d"), 50, 0, 10, 24, "#f7f7f2");
+
+  // 인생 지도 줄: 80칸이 6장에 걸쳐 이어집니다. 진할수록 행복, 점선은 '만약에'
+  const g = document.getElementById("grid").getContext("2d");
+  const N = 80, x0 = 80, pitch = (6480 - 160) / N, s = 46;
+  const ramp = ["#fde6b4", "#fdd27d", "#ffc14d", "#ffb31f"];
+  const ifs = new Set([8, 17, 28, 29, 45, 61, 70]);
+  for (let i = 0; i < N; i++) {
+    const x = x0 + i * pitch, v = Math.round((Math.sin(i * 0.7) + Math.sin(i * 0.23) + 2) / 4 * 3);
+    if (ifs.has(i)) { g.setLineDash([8, 6]); g.lineWidth = 4; g.strokeStyle = "#151515"; g.beginPath(); g.roundRect(x + 2, 8, s - 4, s - 4, 10); g.stroke(); g.setLineDash([]); }
+    else { g.fillStyle = ramp[v]; g.beginPath(); g.roundRect(x, 6, s, s, 10); g.fill(); }
+  }
+</script>
+</body>
+</html>

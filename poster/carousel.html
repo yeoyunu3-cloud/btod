@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BtoD 카드뉴스 (0살~80살)</title>
+<!-- 인스타 카드뉴스 5장 (각 1080×1350, 4:5). 인생 지도 줄(한 칸 = 1년, 0~80살)이 장을 넘어 이어집니다.
+     글꼴은 Pretendard 하나만 씁니다. 뽑기: 5400×1350 스크린샷 → 1080씩 자르기 -->
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 5400px; height: 1350px; overflow: hidden; }
+  body { position: relative; background: #fbf7ef; color: #151515; font-family: "Pretendard", sans-serif; letter-spacing: -.02em; }
+  .abs { position: absolute; }
+  .age { font-weight: 900; font-size: 200px; line-height: 1; letter-spacing: -.05em; }
+  .line { font-weight: 500; font-size: 56px; line-height: 80px; }
+  .lab { font-weight: 500; font-size: 27px; color: #6f6d68; white-space: nowrap; }
+  .count { font-weight: 500; font-size: 30px; color: #6f6d68; display: flex; align-items: baseline; gap: 18px; }
+  .count b { font-weight: 900; font-size: 92px; color: #151515; line-height: 1; }
+  canvas.fig { position: absolute; image-rendering: pixelated; }
+  canvas.ghost { opacity: .5; filter: grayscale(.55); }
+</style>
+</head>
+<body>
+  <canvas id="row" class="abs" width="5400" height="1350" style="left:0;top:0"></canvas>
+
+  <!-- 1장 · 0살 -->
+  <div class="abs age" style="left:92px;top:96px">0살</div>
+  <div class="abs line" style="left:92px;top:306px">처음엔 갈림길이<br>하나도 없었다.</div>
+  <div class="abs" style="left:110px;top:858px;font-weight:800;font-size:26px">태어남</div>
+  <div class="abs" style="left:90px;top:1166px;display:flex;align-items:center;gap:14px;font-weight:600;font-size:28px">
+    <span style="width:30px;height:30px;border-radius:5px;background:#ffb624"></span>실제로 산 해
+    <span style="width:30px;height:30px;border-radius:5px;border:3px dashed #151515;margin-left:10px"></span>만약에</div>
+  <div class="abs lab" style="left:90px;top:1236px;font-size:31px">옆으로 넘기면 80년이 흐릅니다</div>
+  <div class="abs count" style="right:4410px;top:1215px">지금까지 갈라진 길 <b>1</b></div>
+
+  <!-- 2장 · 17살 -->
+  <div class="abs age" style="left:1172px;top:96px">17살</div>
+  <div class="abs line" style="left:1172px;top:306px">원서 한 장에<br>길이 셋으로 갈라졌다.</div>
+  <div class="abs count" style="right:3330px;top:1215px">지금까지 갈라진 길 <b>4</b></div>
+
+  <!-- 3장 · 35살 -->
+  <div class="abs age" style="left:2252px;top:96px">35살</div>
+  <div class="abs line" style="left:2252px;top:306px">가지 않은 길의 나는<br>가끔 꿈에 나온다.</div>
+  <div class="abs count" style="right:2250px;top:1215px">지금까지 갈라진 길 <b>5</b></div>
+
+  <!-- 4장 · 52살 -->
+  <div class="abs age" style="left:3332px;top:96px">52살</div>
+  <div class="abs line" style="left:3332px;top:306px">점선은 지워지지 않는다.<br>옅어질 뿐.</div>
+  <div class="abs count" style="right:1170px;top:1215px">지금까지 갈라진 길 <b>6</b></div>
+
+  <!-- 5장 · 80살 -->
+  <div class="abs age" style="left:4412px;top:96px">80살</div>
+  <div class="abs line" style="left:4412px;top:306px">끝에서 돌아보니<br>점선도 다 나였다.</div>
+  <div class="abs" style="left:5323px;top:858px;font-weight:800;font-size:26px">끝</div>
+  <div class="abs" style="left:4410px;top:1060px">
+    <div style="font-weight:900;font-size:120px;line-height:1;letter-spacing:-.04em">BtoD</div>
+    <div style="margin-top:22px;font-weight:500;font-size:33px">가지 않은 길을 한 번 살아보는 인생 시뮬레이터</div>
+    <div style="margin-top:12px;font-weight:700;font-size:33px">yeoyunu3-cloud.github.io/btod</div>
+  </div>
+
+<script src="../src/scene.js"></script>
+<script>
+  // 칸 위치: i번째 해 = x 115 + 65i, 줄 y 795, 칸 50px
+  const X = (i) => 115 + 65 * i, ROW = 795, S = 50;
+  const g = document.getElementById("row").getContext("2d");
+  const ramp = ["#fddc9c", "#fecb6a", "#ffc04d", "#ffb624"];
+  const box = (i, y, kind) => {
+    const x = X(i);
+    if (kind === "dash") { g.setLineDash([7, 5]); g.lineWidth = 3; g.strokeStyle = "#151515"; g.strokeRect(x + 1.5, y + 1.5, S - 3, S - 3); g.setLineDash([]); return; }
+    if (kind === "open") { g.lineWidth = 4; g.strokeStyle = "#151515"; g.beginPath(); g.roundRect(x + 2, y + 2, S - 4, S - 4, 5); g.stroke(); return; }
+    g.fillStyle = kind; g.beginPath(); g.roundRect(x, y, S, S, 5); g.fill();
+  };
+  for (let i = 0; i <= 80; i++) {
+    const v = [3, 2, 3, 1, 2, 3, 0, 3, 2, 2, 3, 1, 3, 2, 1, 3, 0][(i * 7 + 3) % 17];
+    box(i, ROW, i === 0 ? "open" : i === 80 ? "#151515" : ramp[v]);
+  }
+
+  // 사람 그리기: 칸 i 가운데에 발을 둔다
+  const figure = (i, bottom, age, ghost, shirt = "#f7f7f2") => {
+    const c = document.createElement("canvas"); c.width = 14 * 8; c.height = 20 * 8; c.className = "fig" + (ghost ? " ghost" : "");
+    const ctx = c.getContext("2d"); Scene.sprite(ctx, 0, 0, 8, age, shirt);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data; let minX = c.width, maxX = 0, maxY = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+    c.style.left = X(i) + S / 2 - (minX + maxX + 1) / 2 + "px"; c.style.top = bottom - maxY - 1 + "px";
+    document.body.append(c);
+  };
+  const label = (text, left, top) => { const l = document.createElement("div"); l.className = "abs lab"; l.textContent = text; l.style.left = left + "px"; l.style.top = top + "px"; document.body.append(l); return l; };
+  const center = (el, cx) => { el.style.left = cx - el.offsetWidth / 2 + "px"; };
+
+  // 갈림길: 위로(한 칸 오르고 평평하게) 또는 아래로(두 칸 내려가 평평하게)
+  const up = (b, n, age, text) => { box(b, 730, "dash"); for (let k = 1; k <= n; k++) box(b + k, 665, "dash"); figure(b + n, 665, age, true); center(label(text, 0, 474), X(b + n) + S / 2); };
+  const down = (b, n, age, text) => { box(b, 860, "dash"); box(b + 1, 925, "dash"); for (let k = 2; k < 2 + n; k++) box(b + k, 990, "dash"); figure(b + 1 + n, 990, age, true); label(text, X(b + 1 + n) + S + 20, 999); };
+
+  up(9, 3, 15, "피아노를 계속 쳤다면");
+  up(18, 5, 20, "특목고에 붙었다면");
+  down(18, 5, 20, "특성화고에 갔다면");
+  down(28, 4, 30, "그때 고백했다면");
+  up(36, 6, 40, "회사를 그만뒀다면");
+  down(53, 4, 55, "하동으로 돌아갔다면");
+  up(66, 4, 80, "한 번 더 도전했다면");
+
+  figure(1, ROW, 1, false);
+  figure(16, ROW, 17, false);
+  figure(34, ROW, 35, false);
+  figure(51, ROW, 52, false);
+  figure(76, ROW, 80, false);
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BtoD 포스터 4:5</title>
+<!-- 1080×1350 피드용 포스터. 정지 이미지지만 움직임이 느껴지게: 걷는 주인공(잔상·속도선·발자국),
+     흔들리는 '만약에' 표지판, 갈라지는 점선 길, 기울어진 제목. 글꼴은 Pretendard 하나.
+     뽑기: Chrome --headless --window-size=1080,1350 --screenshot -->
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body { position: relative; font-family: "Pretendard", sans-serif; color: #1d2752; letter-spacing: -.03em;
+    background: linear-gradient(#eaf6fb 0%, #d3ebf6 40%, #a9d3e8 62%); }
+  .abs { position: absolute; }
+  #scene { left: 0; top: 760px; width: 1080px; height: 422px; image-rendering: pixelated; }
+  #fx { left: 0; top: 0; }
+  h1 { position: absolute; left: 70px; top: 150px; font-size: 250px; line-height: 1; font-weight: 900; white-space: nowrap; transform: rotate(-5deg); transform-origin: center; }
+  h1 i { display: inline-block; font-style: normal; color: #1d2752;
+    text-shadow: 12px 12px 0 #f2b33d, 26px 26px 0 rgba(242,179,61,.28); }
+  .sub { left: 84px; top: 470px; font-size: 84px; line-height: 1.1; font-weight: 900; transform: rotate(-3deg); transform-origin: left; }
+  .sub em { font-style: normal; color: #f2b33d; text-shadow: 4px 4px 0 #1d2752; }
+  .note { left: 88px; top: 662px; font-size: 27px; line-height: 1.5; font-weight: 700; color: #3c4670; }
+  .band { left: 0; right: 0; bottom: 0; height: 168px; background: #1d2752; color: #fff; text-align: center; padding-top: 30px; }
+  .band p { font-size: 44px; font-weight: 800; }
+  .band span { display: block; margin-top: 14px; font-size: 32px; font-weight: 700; }
+  .band b { font-weight: 900; margin-right: 18px; }
+  .band u { text-decoration: none; color: #f2b33d; }
+</style>
+</head>
+<body>
+  <canvas id="scene" class="abs" width="768" height="300"></canvas>
+
+  <h1><i style="transform:rotate(-4deg) translateY(10px)">만</i><i style="transform:rotate(3deg) translateY(-18px)">약</i><i style="transform:rotate(-2deg) translateY(6px)">에</i></h1>
+  <div class="abs sub">그때 <em>다른</em> 길로<br>갔다면?</div>
+  <div class="abs note">경상남도 하동에서 태어나, 한 번뿐인 삶을<br>갈림길마다 다시 골라 보는 인생 시뮬레이터</div>
+
+  <canvas id="fx" class="abs" width="1080" height="1350"></canvas>
+
+  <div class="abs band"><p>태어나서 죽을 때까지, 갈림길마다 다시 골라 보세요.</p><span><b>BtoD</b><u>yeoyunu3-cloud.github.io/btod</u></span></div>
+
+<script src="../src/scene.js"></script>
+<script>
+  Scene.draw(document.getElementById("scene"), { place: "yard", moment: "empty", tick: 40 });
+  const c = document.getElementById("fx").getContext("2d");
+  const GROUND = 760 + 236 * (422 / 300);           // 장면 땅이 놓이는 y
+  const NAVY = "#1d2752", SUN = "#f2b33d", INK = "#0d1124";
+  const line = (pts, w, col, dash) => { c.save(); c.lineWidth = w; c.strokeStyle = col; c.lineCap = "round"; c.lineJoin = "round"; if (dash) c.setLineDash(dash); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.restore(); };
+
+  // 반짝이 별: 튀어나오는 느낌으로 짧은 선을 둘러 줍니다
+  const star = (x, y, s, rot) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.lineWidth = 13 * s; c.lineCap = "round"; c.strokeStyle = SUN;
+    [[0, -46, 0, 46], [-40, -23, 40, 23], [-40, 23, 40, -23]].forEach(([a, b, d, e]) => { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(d * s, e * s); c.stroke(); });
+    c.lineWidth = 6 * s; [0, 1, 2, 3, 4, 5].forEach((k) => { const t = k * Math.PI / 3 + .5; c.beginPath(); c.moveTo(Math.cos(t) * 64 * s, Math.sin(t) * 64 * s); c.lineTo(Math.cos(t) * 82 * s, Math.sin(t) * 82 * s); c.stroke(); });
+    c.restore();
+  };
+  star(100, 110, .7, .2); star(930, 150, .62, -.3); star(770, 500, .7, .4);
+
+  // 구름 뒤 흐르는 바람 줄
+  [[40, 790, 120], [620, 800, 150], [300, 850, 90]].forEach(([x, y, w]) => line([[x, y], [x + w, y]], 6, "rgba(255,255,255,.8)"));
+
+  // 갈라지는 점선 길: 주인공 발밑에서 '만약에' 표지판 쪽으로
+  line([[260, GROUND + 36], [480, GROUND + 30], [680, GROUND - 6], [900, GROUND - 120]], 8, SUN, [22, 16]);
+  // 발자국
+  [[40, 0], [90, 14], [140, 0]].forEach(([x, dy]) => { c.fillStyle = "rgba(29,39,82,.22)"; c.beginPath(); c.ellipse(x, GROUND + 40 + dy, 12, 5, 0, 0, Math.PI * 2); c.fill(); });
+
+  // 주인공: 앞으로 기울여 걷는 자세 + 잔상 두 개 + 속도선
+  const z = 15, hx = 200, hy = GROUND - 18 * z + 8;
+  const walker = (x, alpha) => { c.save(); c.globalAlpha = alpha; c.translate(x + 7 * z, hy + 18 * z); c.rotate(.07); c.translate(-7 * z, -18 * z); Scene.sprite(c, 0, 0, z, 24, "#f7f7f2"); c.restore(); };
+  walker(hx - 90, .08); walker(hx - 45, .18); walker(hx, 1);
+  [[hy + 80, 130], [hy + 130, 90], [hy + 190, 115]].forEach(([y, w], i) => line([[hx - 30 - w, y], [hx - 30, y]], 8 - i * 2, NAVY));
+  // 발 먼지
+  [[hx + 30, GROUND + 4, 13], [hx + 6, GROUND - 6, 9], [hx - 16, GROUND + 2, 6]].forEach(([x, y, r]) => { c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+
+  // 표지판: 기둥 하나, 판 두 개. '만약에' 판은 흔들리듯 기울이고 흔들림 선을 둡니다
+  const pole = 780;
+  c.fillStyle = INK; c.fillRect(pole - 14, GROUND - 345, 28, 355); c.fillStyle = "#7a5844"; c.fillRect(pole - 8, GROUND - 341, 16, 347);
+  const board = (y, left, text, hot, ang) => {
+    const w = 300, h = 96, x = left ? -w + 40 : -40, tip = left ? x - 40 : x + w + 40;
+    c.save(); c.translate(pole, y + h / 2); c.rotate(ang); c.translate(0, -h / 2);
+    c.fillStyle = INK; c.beginPath();
+    if (left) { c.moveTo(tip - 8, h / 2); c.lineTo(x, -8); c.lineTo(x + w + 8, -8); c.lineTo(x + w + 8, h + 8); c.lineTo(x, h + 8); }
+    else { c.moveTo(tip + 8, h / 2); c.lineTo(x + w, -8); c.lineTo(x - 8, -8); c.lineTo(x - 8, h + 8); c.lineTo(x + w, h + 8); }
+    c.fill();
+    c.fillStyle = hot ? SUN : "#fffdf6"; c.beginPath();
+    if (left) { c.moveTo(tip + 6, h / 2); c.lineTo(x + 6, 0); c.lineTo(x + w, 0); c.lineTo(x + w, h); c.lineTo(x + 6, h); }
+    else { c.moveTo(tip - 6, h / 2); c.lineTo(x + w - 6, 0); c.lineTo(x, 0); c.lineTo(x, h); c.lineTo(x + w - 6, h); }
+    c.fill();
+    if (hot) { c.setLineDash([16, 12]); c.lineWidth = 5; c.strokeStyle = NAVY; c.strokeRect(x + 14, 14, w - 40, h - 28); c.setLineDash([]); }
+    c.fillStyle = NAVY; c.font = "900 46px Pretendard, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, x + w / 2 + (left ? 10 : -10), h / 2 + 2);
+    c.restore();
+  };
+  board(GROUND - 325, true, "실제의 나", false, -.03);
+  board(GROUND - 200, false, "만약에", true, .12);
+  // 흔들림 선 (판 끝 쪽 호)
+  c.save(); c.strokeStyle = NAVY; c.lineWidth = 7; c.lineCap = "round";
+  [[1100, GROUND - 152, 26], [1100, GROUND - 152, 46]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x - 60, y, r, -.9, -.3); c.stroke(); c.beginPath(); c.arc(x - 60, y + 30, r, .3, .9); c.stroke(); });
+  c.restore();
+</script>
+</body>
+</html>

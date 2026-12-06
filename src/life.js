@@ -203,7 +203,29 @@
     return sign + [eok ? `${eok.toLocaleString("ko-KR")}억` : "", rest ? `${rest.toLocaleString("ko-KR")}만` : ""].filter(Boolean).join(" ") + "원";
   }
 
-  const api = { hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
+  // 사망 기록의 '살았던 곳': 고향, 고교 시절, 어른이 되어 산 곳, 해외, 마지막 집. 바로 이어지는 같은 곳은 한 번만.
+  function placesLived(s) {
+    const l = s.life || {}, seq = ["경상남도 하동"];
+    if ((s.flags || []).includes("sw")) seq.push("부산");
+    if (s.age >= 20) seq.push(l.home ? homeOf(s) : homeOf({ ...s, age: Math.min(s.age, 30) }));
+    if (l.abroad && !seq.includes(l.abroad)) seq.push(l.abroad);
+    seq.push(homeOf(s));
+    return seq.filter((p, i) => p !== seq[i - 1]);
+  }
+
+  // 지금 연인이 있는지. 결혼하면 people.partner가 비워지므로 그쪽을 기준으로 봅니다.
+  const dating = (s) => Boolean((s.people || {}).partner) && !(s.people || {}).spouse;
+
+  // 사망 기록의 '함께한 사람'.
+  function companion(s) {
+    const pp = s.people || {};
+    if (pp.spouse) return `${pp.spouse.name} (${pp.spouse.job})`;
+    if (dating(s)) return `연인 ${pp.partner.name}`;
+    if (pp.ex) return `${pp.ex.name}, 그 뒤로는 혼자`;
+    return "가족과 오랜 친구들";
+  }
+
+  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);

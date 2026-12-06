@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BtoD 도트 포스터 (게임 색)</title>
+<!-- 1080×1350 피드용. 게임 화면 색 그대로: 크림 종이 바탕, 먹색 글씨, 행복 노랑, '만약에'는 점선.
+     땅은 게임의 인생 지도 칸(한 칸 = 1년), 갈림길은 점선 칸, 버튼은 게임의 검정 알약 버튼.
+     글꼴: Galmuri11 (SIL OFL, fonts/OFL.txt). 도트가 깨지지 않게 11의 배수 크기만 씁니다.
+     숫자는 실제 게임 데이터 (data/memories.js: 선택이 있는 사건 146개, 선택지 744개). -->
+<style>
+  @font-face { font-family: G; src: url("fonts/Galmuri11.ttf"); }
+  @font-face { font-family: G; src: url("fonts/Galmuri11-Bold.ttf"); font-weight: 700; }
+  :root { --bg: #fbf7ef; --ink: #151515; --dim: #6f6d68; --soft: #ece6da; --sun: #ffb31f; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body { position: relative; background: var(--bg); color: var(--ink); font-family: G, monospace; -webkit-font-smoothing: none; letter-spacing: 0; }
+  .abs { position: absolute; }
+  .t { text-shadow: 11px 11px 0 var(--sun); }
+  .dim { color: var(--dim); }
+  .pill { display: inline-block; border-radius: 99px; border: 4px solid var(--ink); padding: 10px 36px 12px; }
+  .pill.on { background: var(--ink); color: #fff; }
+  canvas { position: absolute; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+  <!-- 윗줄 -->
+  <div class="abs" style="left:96px;top:88px;font-weight:700;font-size:44px">BtoD</div>
+  <div class="abs dim" style="right:96px;top:99px;font-size:22px">0살 ─ 80살</div>
+  <div class="abs" style="left:96px;top:160px;width:888px;height:4px;background:var(--ink)"></div>
+
+  <!-- 제목 -->
+  <div class="abs" style="left:96px;top:236px;font-size:33px">그때 그 선택, 다시 할 수 있다면</div>
+  <div class="abs t" style="left:88px;top:300px;font-weight:700;font-size:198px;line-height:209px">인생<br>2회차</div>
+  <div class="abs dim" style="left:640px;top:350px;font-size:22px;line-height:44px">갈림길&nbsp;&nbsp;146<br>선택지&nbsp;&nbsp;744<br>엔딩&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;너 하기 나름</div>
+
+  <canvas id="fx" width="1080" height="1350" style="left:0;top:0"></canvas>
+  <div class="abs dim" style="left:96px;top:966px;font-size:22px">실제의 나</div>
+  <div class="abs" style="left:748px;top:668px;font-size:22px;font-weight:700">만약에</div>
+
+  <!-- 메뉴 -->
+  <div class="abs" style="left:96px;top:1030px;font-size:33px;display:flex;flex-direction:column;align-items:flex-start;gap:16px">
+    <span class="pill on">태어나기</span>
+    <span class="pill">이어서 살기</span>
+  </div>
+  <div class="abs dim" style="left:580px;top:1040px;font-size:22px;line-height:44px;color:var(--ink)">
+    · 특목고에 원서 넣기<br>· 스물여덟에 창업하기<br>· 국회의원 출마<br>· 하동 내려가 녹차 농사
+  </div>
+
+  <div class="abs" style="left:96px;top:1224px;width:888px;height:4px;background:var(--ink)"></div>
+  <div class="abs dim" style="left:96px;top:1254px;font-size:22px">yeoyunu3-cloud.github.io/btod</div>
+  <div class="abs dim" style="right:96px;top:1254px;font-size:22px">브라우저에서 바로</div>
+
+<script src="../src/scene.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const c = document.getElementById("fx").getContext("2d");
+    const INK = "#151515", SUN = "#ffb31f", BG = "#fbf7ef";
+    const C = 8;
+    const grid = (rows, x, y, cell, pal) => rows.forEach((r, j) => [...r].forEach((k, i) => { if (pal[k]) { c.fillStyle = pal[k]; c.fillRect(x + i * cell, y + j * cell, cell, cell); } }));
+    const GY = 928;
+    const S = 22, P = 27; // 인생 지도 칸 크기와 간격 (게임처럼 한 칸 = 1년)
+    const ramp = ["#fde6b4", "#fdd27d", "#ffc14d", "#ffb31f"];
+    const sq = (x, y, fill) => { c.beginPath(); c.roundRect(x, y, S, S, 4); if (fill) { c.fillStyle = fill; c.fill(); } else { c.setLineDash([5, 4]); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.setLineDash([]); } };
+
+    // 실제의 길: 노랑 칸이 끝까지 (진할수록 행복했던 해)
+    for (let k = 0; k < 33; k++) sq(96 + k * P, GY, ramp[[3, 2, 3, 1, 2, 3, 0, 3, 2, 2, 3, 1, 3, 2, 1, 3, 0][(k * 7 + 3) % 17]]);
+    // 만약에 길: 점선 칸이 계단으로 올라 깃발까지
+    for (let k = 0; k < 7; k++) sq(96 + (16 + k) * P, GY - (k + 1) * P, null);
+    for (let k = 0; k < 5; k++) sq(96 + (23 + k) * P, GY - 7 * P, null);
+    // 깃대와 깃발 (노랑 바탕에 먹색 물음표)
+    c.fillStyle = INK; c.fillRect(852, GY - 340, C, 150);
+    grid([
+      "iiiiiiiiiiii", "issssssssssi", "isssiiiisssi", "issiissiissi", "issssssiissi", "isssssiisssi",
+      "issssiissssi", "issssssssssi", "issssiissssi", "iiiiiiiiiiii",
+    ], 860, GY - 340, C, { i: INK, s: SUN });
+
+    // 해: 오른쪽 위 노을빛 도트 해 하나
+    grid(["..sss..", ".sssss.", "sssssss", "sssssss", "sssssss", ".sssss.", "..sss.."], 880, 196, 10, { s: SUN });
+
+    // 주인공: 게임 도트 그대로
+    Scene.sprite(c, 236, GY - 20 * C + 16, C, 24, "#ffffff");
+    // 속도선
+    [[118, GY - 110, 80], [146, GY - 84, 52], [118, GY - 58, 72]].forEach(([x, y, w]) => { c.fillStyle = INK; c.fillRect(x, y, w, 6); });
+  });
+</script>
+</body>
+</html>
