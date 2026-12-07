@@ -774,6 +774,22 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 const RETAKE = { student: false, major: null, uni: null, uniTier: 0, uniRegion: null };
 const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
 const major = (...m) => (s) => m.includes(L(s).major);
+
+// 전공 → 첫 직업. [라벨, 직업키, 필요 지식, 결과 문장, {grad}]
+const MAJOR_PATHS = [
+  [["의학"], [["의사(전공의)가 된다", "doctor", 70, "흰 가운에 내 이름이 박혔다."], ["의과대학 교수가 된다", "professor", 80, "첫 강의 날 분필을 꼭 쥐었다.", { grad: true }], ["연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["치의학"], [["치과의사가 된다", "dentist", 65, "환자가 아프지 않았다며 웃었다."], ["연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["한의학"], [["한의사가 된다", "oriental", 65, "침 놓는 손이 떨리지 않게 되었다."], ["연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["약학"], [["약사가 된다", "pharmacist", 60, "동네 어르신들이 약국에 들러 수다를 떨었다."], ["제약 연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["간호학"], [["간호사가 된다", "nurse", 40, "밤 근무 중에 환자가 고맙다고 했다."]]],
+  [["법학"], [["변호사가 된다", "lawyer", 70, "법정에 처음 섰다."], ["판사가 된다", "judge", 85, "법복이 생각보다 무거웠다."], ["검사가 된다", "prosecutor", 85, "기록 더미가 책상을 덮었다."]]],
+  [["경영학", "경제학", "회계학", "무역학"], [["회계사·세무사가 된다", "accountant", 70, "숫자가 맞아떨어지는 밤이 늘었다."], ["은행에 들어간다", "banker", 55, "창구에 앉아 첫 고객을 맞았다."], ["컨설턴트가 된다", "consultant", 70, "발표 자료로 밤을 새웠다."]]],
+  [["컴퓨터공학", "소프트웨어학", "인공지능학", "데이터사이언스", "정보보안", "통계학", "수학"], [["개발자가 된다", "dev", 50, "첫 배포 알림이 울렸다."], ["AI·데이터 직군에 들어간다", "ai", 65, "모델이 처음으로 제대로 답했다."], ["연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["기계공학", "전자공학", "화학공학", "신소재공학", "반도체공학", "로봇공학", "산업공학"], [["엔지니어가 된다", "mech", 50, "도면 위에 첫 서명을 했다."], ["연구원이 된다", "research", 60, "명함에 '연구원'이 찍혔다."]]],
+  [["교육학", "국어교육", "수학교육", "영어교육", "유아교육", "특수교육", "체육교육"], [["교사가 된다", "teacher", 50, "아이들이 '선생님' 하고 불렀다."]]],
+  [["사회복지학", "사회학", "심리학"], [["사회복지사가 된다", "social", 0, "도움이 필요한 집 문을 두드렸다."], ["상담사가 된다", "counselor", 50, "말없이 들어 주는 법을 배웠다."]]],
+  [["생명공학", "생명과학", "화학", "물리학", "지구과학·천문학"], [["연구원이 된다", "research", 55, "명함에 '연구원'이 찍혔다."]]],
+];
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
 
   // 직업마다 오를 수 있는 자리와 첫 연봉(만 원). 분야는 직업 분야 표를 따릅니다.
@@ -1381,10 +1397,15 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("지원하지 않는다", {}, "공고는 다음 학기에도 올라왔다."),
     ], { when: (s) => L(s).student }),
     r("graduate", 22, 40, "졸업이 다가온다.", [
-      c("졸업하고 일자리를 찾는다", { knowledge: 3 }, "학사모를 하늘로 던졌다.", { life: { student: false } }),
+      c("졸업하고 일자리를 찾는다", { knowledge: 3 }, "학사모를 하늘로 던졌다.", { life: { student: false }, then: "major_career" }),
       c("대학원에 간다", { knowledge: 8, money: -500 }, "연구실 불은 늘 마지막까지 켜져 있었다.", { need: { knowledge: 65 }, life: { student: true, grad: true }, sets: ["grad"] }),
       c("1년 휴학하고 여행한다", { happiness: 8, money: -400 }, "배낭 하나로 여러 나라를 걸었다."),
     ], { repeat: 1, weight: (s) => (s.age >= 23 ? 30 : 3), when: (s) => L(s).student && !L(s).grad }),
+    // 전공과 이어지는 첫 직장. 졸업하면 전공에 맞는 길이 먼저 나온다.
+    r("major_career", 0, 120, "졸업했다. 전공을 살려 어떤 길로 갈까?", MAJOR_PATHS.flatMap(([ms, list]) => list.map(([label, key, need, text, extra]) =>
+      c(label, { knowledge: 3 }, text, { when: major(...ms), need: need ? { knowledge: need } : undefined, requires: extra && extra.grad ? ["grad"] : undefined, life: hire(key) }))).concat([
+      c("전공과 상관없이 일자리를 찾아본다", {}, "", { then: "jobhunt" }),
+    ]), { chained: true }),
     r("phd", 24, 45, "연구가 마무리되어 간다.", [
       c("연구소에 들어간다", { knowledge: 5 }, "명함에 '연구원'이 찍혔다.", { life: hire("research") }),
       c("학교에 남아 가르친다", { knowledge: 4, bond: 3 }, "학생들이 나를 '선생님'이라 불렀다.", { life: hire("teacher") }),
@@ -2463,7 +2484,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"testament":91.4,"blind":99.9,"old":91.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.5,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.6,"parttime":17.3,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.2,"burnout":16.3,"club":1.9,"grades":2.1,"exchange":2.2,"graduate":26.8,"phd":7,"latearmy":1.4,"retake":11.3,"jobhunt":60.4,"f_biz":11.6,"f_tech":10.6,"f_care":13,"f_public":12.7,"f_art":10.8,"f_service":12.5,"f_make":12,"f_state":10.8,"f_biz2":4.5,"f_tech2":3.4,"f_care2":3,"f_public2":2.5,"f_art2":2.5,"sp_offer":1.5,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":0.7,"aw_soccer":0.3,"aw_baseball":0.5,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.1,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":28.8,"uni_pick":24.2,"m_tech":6.5,"m_med":6.3,"m_soc":6.8,"m_sci":5.8,"m_hum":7.1,"m_art":6.2,"college":8.2,"progamer":3.8,"switch":54.4,"viral":8.1,"stars":0.8,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.3,"promote":47,"overtime":30,"sideproject":18.2,"layoff":12.8,"invest":14.1,"exit":3.3,"fail":16,"retire":60.7,"closeshop":14.6,"loner-work":29.2,"loner-friend":73.7,"mixer-work":21.3,"mixer-help":47.1,"meet":70.7,"earlyblind":37.2,"act_blind":0,"echo-coder":33.1,"echo-music":12.2,"echo-athlete":30.3,"echo-smoker":5.7,"echo-gamer":19.6,"echo-leader":2.3,"echo-kept":30,"echo-scholar":8.2,"bondlow":0,"coworker":0,"fight":12.3,"propose":53.7,"ourwedding":20.7,"newlywed":2.8,"spouseJob":11.7,"anniversary":15,"baby":12,"babynews":5.3,"kidschool":4.8,"crisis":7.3,"loss":7.4,"grandkid":5.5,"wedding":46.6,"sisjob":46.2,"homecall":45.3,"parents":88.7,"trip":84,"move":61.9,"act_emigrate":2.4,"mv_route":2.3,"act_status":1.5,"act_return":0,"house":60.5,"gohome":42.2,"checkup":90.1,"ill":78.1,"chronic":76.4,"quit":4.8,"hobby":92.7,"kidhobby":51.8,"market":79.7,"crash":26.4,"windfall":53.5,"passover":31.8,"credit":28.3,"fired":13.3,"bankrupt":8.1,"gapyear":11.6,"secondcall":9.6,"mentor":8.5,"scout":3.1,"station":6.5,"obituary":79.6,"knee":62.6,"scam":28,"classmates":65.2,"grandsit":2.9,"lonely":51.3,"will":46.9,"kid_college":2,"kid_admit":1.7,"kid_tuition":3.3,"friendcall":90.2,"give":75.2,"volunteer":69.7,"act_switch":0,"act_retake":0,"act_apply":28.7,"resume":46.3};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"testament":91.7,"blind":99.9,"old":91.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.1,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26,"smoke":22.6,"parttime":17.3,"pcbang":26.4,"drink":12.9,"gamble":12.7,"nightcode":2.6,"crush":21.1,"burnout":16.4,"club":2,"grades":2.2,"exchange":2.2,"graduate":27,"major_career":19.5,"phd":7.3,"latearmy":1.3,"retake":11.4,"jobhunt":61.3,"f_biz":12,"f_tech":10.5,"f_care":12.3,"f_public":12.4,"f_art":12.2,"f_service":12.1,"f_make":12.1,"f_state":11.3,"f_biz2":4.2,"f_tech2":3,"f_care2":3,"f_public2":2.4,"f_art2":2.7,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.4,"sp_retire":0.7,"aw_soccer":0.3,"aw_baseball":0.5,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.4,"aw_fighter":0.4,"f_athlete":6,"f_service2":1.2,"f_make2":1.1,"major":28.7,"uni_pick":24.3,"m_tech":6.5,"m_med":6.2,"m_soc":6.9,"m_sci":5.8,"m_hum":7.3,"m_art":6.2,"college":8.2,"progamer":3.8,"switch":55.4,"viral":9.3,"stars":1,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.3,"promote":47.7,"overtime":29.9,"sideproject":18.7,"layoff":12.9,"invest":14.2,"exit":3.3,"fail":16.1,"retire":61.9,"closeshop":14.7,"loner-work":30.1,"loner-friend":72.9,"mixer-work":21.4,"mixer-help":47.1,"meet":70.9,"earlyblind":37.1,"act_blind":0,"echo-coder":33.3,"echo-music":12.1,"echo-athlete":30.9,"echo-smoker":5.8,"echo-gamer":19.5,"echo-leader":2.2,"echo-kept":30,"echo-scholar":8.4,"bondlow":0,"coworker":0,"fight":12.3,"propose":53,"ourwedding":20.7,"newlywed":2.9,"spouseJob":12.1,"anniversary":15.1,"baby":11.5,"babynews":5.9,"kidschool":4.4,"crisis":7.9,"loss":7.3,"grandkid":5.8,"wedding":45.8,"sisjob":47.9,"homecall":45.4,"parents":89.1,"trip":85.3,"move":61.6,"act_emigrate":2.5,"mv_route":2.3,"act_status":1.6,"act_return":0,"house":61.5,"gohome":41.4,"checkup":90.9,"ill":77.5,"chronic":76,"quit":4.8,"hobby":93,"kidhobby":51.8,"market":81.5,"crash":27.1,"windfall":54.3,"passover":31.2,"credit":29.2,"fired":14.1,"bankrupt":8,"gapyear":10.6,"secondcall":8.8,"mentor":9.2,"scout":3.3,"station":7,"obituary":79.3,"knee":61.8,"scam":28.3,"classmates":66.6,"grandsit":3.1,"lonely":52.1,"will":47.5,"kid_college":1.7,"kid_admit":1.5,"kid_tuition":3.1,"friendcall":91.1,"give":74.2,"volunteer":67.8,"act_switch":0,"act_retake":0,"act_apply":25.1,"resume":40.1};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -3103,7 +3124,7 @@ this.BTOD_CONFIG = {
   // 선택지의 조건. when이 틀리면 아예 숨기고, need가 모자라면 잠긴 채 보여 줍니다.
   const shown = (s, c) => flagsOk(s, c) && (!c.when || c.when(s));
   const value = (s, k) => (k === "money" ? s.money : s.stats[k]);
-  const lacks = (s, c) => Object.entries(c.need || {}).filter(([k, v]) => value(s, k) < v).map(([k, v]) => ({ key: k, min: v }));
+  const lacks = (s, c) => Object.entries(c.need || {}).filter(([k, v]) => Math.round(value(s, k)) < v).map(([k, v]) => ({ key: k, min: v }));
   // lock(s)는 규칙 때문에 막힌 이유를 돌려줍니다 (예: 마이스터고 졸업 후 3년).
   const blocked = (s, c) => (c.lock ? c.lock(s) || null : null);
   const available = (s, c) => shown(s, c) && !lacks(s, c).length && !blocked(s, c);
@@ -4261,7 +4282,7 @@ this.BTOD_CONFIG = {
           if (!fx.length) small.textContent = c.then ? "더 골라 보기 ›" : "시간이 흐른다";
           fx.forEach(([k, v]) => small.append(el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`)));
           const p = E.odds(state, c);
-          if (p !== null) small.append(el("span", `${c.vote ? "당선" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
+          if (p !== null) small.append(el("span", `${c.vote ? "당선" : c.date ? "성공" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
         // 실제로 있었던 갈림길에서는 실제와 다른 선택에 '만약에'를 붙입니다.
         if (event.real) { b.classList.add(c.real ? "real" : "whatif"); small.prepend(el("span", c.real ? "그때의 선택" : "만약에", `fx path ${c.real ? "real" : "whatif"}`)); }

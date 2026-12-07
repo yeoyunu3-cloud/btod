@@ -189,7 +189,7 @@
   // 선택지의 조건. when이 틀리면 아예 숨기고, need가 모자라면 잠긴 채 보여 줍니다.
   const shown = (s, c) => flagsOk(s, c) && (!c.when || c.when(s));
   const value = (s, k) => (k === "money" ? s.money : s.stats[k]);
-  const lacks = (s, c) => Object.entries(c.need || {}).filter(([k, v]) => value(s, k) < v).map(([k, v]) => ({ key: k, min: v }));
+  const lacks = (s, c) => Object.entries(c.need || {}).filter(([k, v]) => Math.round(value(s, k)) < v).map(([k, v]) => ({ key: k, min: v }));
   // lock(s)는 규칙 때문에 막힌 이유를 돌려줍니다 (예: 마이스터고 졸업 후 3년).
   const blocked = (s, c) => (c.lock ? c.lock(s) || null : null);
   const available = (s, c) => shown(s, c) && !lacks(s, c).length && !blocked(s, c);

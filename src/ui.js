@@ -351,7 +351,7 @@
           if (!fx.length) small.textContent = c.then ? "더 골라 보기 ›" : "시간이 흐른다";
           fx.forEach(([k, v]) => small.append(el("span", `${NAMES[k]} ${v > 0 ? "▲" : "▼"}`, `fx ${k} ${v > 0 ? "up" : "down"}`)));
           const p = E.odds(state, c);
-          if (p !== null) small.append(el("span", `${c.vote ? "당선" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
+          if (p !== null) small.append(el("span", `${c.vote ? "당선" : c.date ? "성공" : "합격"} 확률 ${Math.round(p * 100)}%`, `fx odds ${p < 0.35 ? "low" : p < 0.65 ? "mid" : "high"}`));
         }
         // 실제로 있었던 갈림길에서는 실제와 다른 선택에 '만약에'를 붙입니다.
         if (event.real) { b.classList.add(c.real ? "real" : "whatif"); small.prepend(el("span", c.real ? "그때의 선택" : "만약에", `fx path ${c.real ? "real" : "whatif"}`)); }
