@@ -374,10 +374,10 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 @media (max-width:760px) and (min-height:561px) {
   #game .main { display:contents; }
   #game .stage { order:1; }
-  #game .c-stats { order:2; } #game #idCard { order:3; } #game .money { order:4; }
-  #game .c-acts { order:5; } #game .c-focus { order:6; }
-  #game .c-grid { order:7; } #game .c-years { order:8; } #game .c-fam { order:9; }
-  #game aside .feedLink { order:10; }
+  #game .c-stats { order:2; } #game .c-self { order:3; } #game #idCard { order:4; } #game .money { order:5; }
+  #game .c-acts { order:6; } #game .c-focus { order:7; }
+  #game .c-grid { order:8; } #game .c-years { order:9; } #game .c-fam { order:10; }
+  #game aside .feedLink { order:11; }
 }
 #paced[aria-pressed="true"], #paced[aria-pressed="false"] { background:none; color:var(--dim); border:0; }
 
@@ -389,10 +389,17 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .bar { height:12px; }
 .card h3 { font-size:17px; }
 #idCard .mrz { display:none; }
-@media (min-width:761px) { #game .c-stats { order:-1; } #game aside { gap:14px; } }
+@media (min-width:761px) { #game .c-stats, #game .c-self { order:-1; } #game aside { gap:14px; } }
 @media (max-width:760px) { #text { font-size:22px; } .bars li { font-size:15px; } }
 @media (max-width:430px) { #text { font-size:21px; } }
 @media (orientation:landscape) and (max-height:560px) { #text { font-size:19px; } .bars li { font-size:14px; } }
+
+.selfnow { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.selfnow li { font-size:16px; line-height:1.45; font-weight:700; padding-left:14px; position:relative; }
+.selfnow li::before { content:""; position:absolute; left:0; top:.62em; width:6px; height:6px; border-radius:50%; background:var(--happiness); }
+.selfnow li.new { animation:selfnew 1.6s ease; }
+@keyframes selfnew { 0% { background:#fff1cc; } 100% { background:transparent; } }
+@media (prefers-reduced-motion:reduce) { .selfnow li.new { animation:none; } }
 </style>
 </head>
 <body>
@@ -434,7 +441,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
         <div class="frame"><canvas id="scene" width="768" height="300" aria-hidden="true"></canvas><span id="where"></span></div>
         <article class="story" aria-live="polite"><p id="mark"></p><p id="text"></p><div id="actions"></div></article>
         <div class="speed" role="group" aria-label="시간 흐름">
-          <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
+          <button data-speed="0" title="멈춤 · 스페이스바">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button><button data-speed="4">4×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
         <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
@@ -451,6 +458,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <p class="mrz" aria-hidden="true"></p>
         </header>
         <div class="card c-stats"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
+        <div class="card c-self"><h3>지금의 나</h3><ul id="selfNow" class="selfnow"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
         <div class="card c-acts"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
         <div class="card c-focus"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
@@ -846,8 +854,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("기억이 시작되는 곳으로", { bond: 4 }, "어느새 다섯 살이 되었다.", { real: true, jumpTo: 5 }),
     ], mine),
     e("tall", 5, "유치원생. 나는 남들보다 키가 컸다.", [
-      c("친구들과 딱지를 친다", { bond: 5, happiness: 4 }, "딱지 넘어가는 소리에 다들 소리를 질렀다.", { real: true }),
-      c("혼자 조용히 논다", { knowledge: 3, bond: -3 }, "조용한 오후가 지나갔다."),
+      c("친구들과 딱지를 친다", { bond: 5, happiness: 4 }, "딱지 넘어가는 소리에 다들 소리를 질렀다.", { real: true, sets: ["mixer"] }),
+      c("혼자 조용히 논다", { knowledge: 3, bond: -3 }, "조용한 오후가 지나갔다.", { sets: ["loner"] }),
       c("큰 키로 친구들을 지켜 준다", { bond: 4, health: 2 }, "작은 친구들이 내 뒤를 졸졸 따라왔다."),
     ], mine),
     e("bike", 7, "세발자전거를 탈 시간이다.", [
@@ -857,7 +865,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     ], mine),
     e("smallschool", 8, "작은 초등학교. 한 학년에 반이 하나뿐이다.", [
       c("반 친구들과 지낸다", { bond: 5 }, "모두가 서로를 아는 교실이었다.", { real: true }),
-      c("혼자 지내는 데 익숙해진다", { knowledge: 3, bond: -4 }, "교실이 조금 멀게 느껴졌다."),
+      c("혼자 지내는 데 익숙해진다", { knowledge: 3, bond: -4 }, "교실이 조금 멀게 느껴졌다.", { sets: ["loner"] }),
       c("선생님 심부름을 도맡는다", { knowledge: 2, bond: 3 }, "선생님이 내 이름을 제일 먼저 외웠다."),
     ], mine),
     e("bigschool", 9, "읍내 초등학교에 왔다. 반이 다섯 개나 있어서 놀랐다.", [
@@ -871,8 +879,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("아빠에게 뒤를 잡아 달라고 한다", { bond: 5, happiness: 3 }, "아빠는 몰래 손을 놓았고, 나는 혼자 달리고 있었다."),
     ], mine),
     e("bestfriend", 11, "초등학교 4학년 무렵, 킁킁이와 가까워지기 시작했다.", [
-      c("같이 어울린다", { bond: 10, happiness: 6 }, "처음으로 제일 친한 친구가 생겼다.", { real: true }),
-      c("거리를 둔다", { bond: -6 }, "그 애와는 인사만 하는 사이로 남았다."),
+      c("같이 어울린다", { bond: 10, happiness: 6 }, "처음으로 제일 친한 친구가 생겼다.", { real: true, sets: ["mixer"] }),
+      c("거리를 둔다", { bond: -6 }, "그 애와는 인사만 하는 사이로 남았다.", { sets: ["loner"] }),
       c("우리 집에 놀러 오라고 한다", { bond: 9, happiness: 4 }, "엄마가 차려 준 간식을 같이 먹었다."),
     ], mine),
     e("entry", 12, "게임과 기계를 만지는 게 좋다. 장래희망은 운동선수, 프로게이머, 기계 쪽 일.", [
@@ -882,8 +890,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("고장 난 기계를 뜯어 본다", { knowledge: 6 }, "다시 조립하니 나사 하나가 남았다.", { sets: ["fixer"] }),
     ], mine),
     e("friends", 14, "중학교. 킁킁이, 왕코, 토끼, 초콜릿이 곁에 있다. 다른 친구들과도 친하게 지낸다.", [
-      c("친구들과 몰려다닌다", { bond: 9, happiness: 7 }, "지금도 가장 그리운 날들이다.", { real: true }),
-      c("공부에만 집중한다", { knowledge: 8, bond: -7 }, "성적표는 남았고 추억은 줄었다."),
+      c("친구들과 몰려다닌다", { bond: 9, happiness: 7 }, "지금도 가장 그리운 날들이다.", { real: true, sets: ["mixer"] }),
+      c("공부에만 집중한다", { knowledge: 8, bond: -7 }, "성적표는 남았고 추억은 줄었다.", { sets: ["loner"] }),
       c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
     ], mine),
     e("self", 15, "좋아하는 애가 있다. 그런데 살이 좀 있고, 운동도 공부도 특별하지 않은 내가 조금 싫다.", [
@@ -1632,6 +1640,25 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("조금 더 연다", { bond: 3, health: -3 }, "아침마다 셔터를 올렸다."),
     ], { when: (s) => L(s).job === "shop", weight: 3 }),
 
+    // ── 어릴 때의 선택이 이어지는 사건 ───────────────────────
+    r("loner-work", 22, 45, "새 직장. 점심시간마다 다들 우르르 나가는데 나는 아직 말 거는 법을 모르겠다.", [
+      c("이번에는 먼저 말을 걸어 본다", { bond: 5, happiness: 2 }, "어색했지만 한 명이 웃어 주었다. 혼자가 편하던 습관이 조금 풀렸다.", { clears: ["loner"], sets: ["opened"] }),
+      c("혼자 점심을 먹는다", { bond: -4, happiness: -3 }, "일은 잘하는데 회사에 적응하지 못한다는 말이 돌았다."),
+      c("회식에 억지로 따라간다", { bond: 2, happiness: -4, health: -2 }, "끝까지 앉아 있었지만 집에 와서 한참을 멍하니 있었다."),
+    ], { requires: ["loner"], excludes: ["opened"], when: working, weight: 6 }),
+    r("loner-friend", 24, 55, "오랜만에 연락이 왔다. 모임에 나와 보라는데, 마지막으로 사람들과 길게 얘기한 게 언제였는지 모르겠다.", [
+      c("용기를 내서 나간다", { bond: 6, happiness: 4 }, "생각보다 반가워해 주었다. 어릴 때는 몰랐던 일이다.", { clears: ["loner"], sets: ["opened"] }),
+      c("바쁘다고 거절한다", { bond: -4, happiness: -2 }, "연락은 점점 뜸해졌다."),
+    ], { requires: ["loner"], excludes: ["opened"], weight: 4 }),
+    r("mixer-work", 22, 45, "새 직장. 어색한 것도 잠시, 점심 한 번에 팀 사람들과 금방 친해졌다.", [
+      c("동료들과 어울려 지낸다", { bond: 5, happiness: 4 }, "어릴 때부터 사람들 사이에서 큰 덕을 본다."),
+      c("일 얘기만 하고 선을 지킨다", { knowledge: 3 }, "편하지만 조금 거리가 있는 회사 생활이 이어졌다."),
+    ], { requires: ["mixer"], excludes: ["loner"], when: working, weight: 5 }),
+    r("mixer-help", 25, 60, "힘든 일이 닥쳤다. 연락할 사람이 떠올랐다.", [
+      c("옛 친구에게 털어놓는다", { bond: 4, happiness: 5, health: 2 }, "함께 지낸 시간이 이런 때 힘이 된다."),
+      c("혼자 견딘다", { happiness: -3 }, "도움을 청하는 게 아직 서툴다."),
+    ], { requires: ["mixer"], excludes: ["loner"], weight: 3 }),
+
     // ── 사랑과 가족 (무작위) ────────────────────────────────
     r("meet", 20, 45, "새로운 사람을 만날 기회가 생겼다.", [
       c("소개팅에 나간다", { happiness: 5 }, "카페 창가 자리에서 처음 만났다.", { life: { partner: "그 사람" } }),
@@ -1964,7 +1991,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.7,"blind":99.6,"old":90.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":91.2,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.5,"grades":3.3,"exchange":2.5,"graduate":26.7,"phd":5.7,"latearmy":3.3,"retake":9.9,"jobhunt":73.2,"f_biz":17,"f_tech":18.5,"f_care":19,"f_public":18,"f_art":17.9,"f_service":17.9,"f_make":15.4,"f_state":17.5,"f_biz2":6.2,"f_tech2":6.3,"f_care2":5.1,"f_public2":3.4,"f_art2":3.4,"f_service2":2.3,"f_make2":1.8,"major":31.6,"m_tech":5.9,"m_med":6.4,"m_soc":6.1,"m_sci":5.5,"m_hum":7.1,"m_art":6.2,"college":8.9,"progamer":3.9,"switch":57.3,"viral":6,"stars":1.4,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.1,"promote":67.7,"overtime":66.3,"sideproject":47.2,"layoff":27.1,"invest":18.4,"exit":4.4,"fail":21.8,"retire":55.2,"closeshop":13.1,"meet":85.5,"fight":23.9,"propose":42.1,"ourwedding":18.4,"newlywed":3.6,"spouseJob":10.3,"anniversary":13.7,"baby":6.1,"kidschool":1.5,"crisis":6.9,"loss":8.4,"grandkid":1.9,"wedding":57.8,"sisjob":60.1,"homecall":52,"parents":88.6,"trip":88.3,"move":74.5,"house":62.6,"gohome":39.4,"checkup":89.8,"ill":79.5,"chronic":79.8,"quit":6.6,"hobby":95.3,"kidhobby":51.8,"market":83.1,"crash":24.7,"windfall":55.6,"passover":57.9,"credit":52,"fired":29.3,"bankrupt":19.1,"gapyear":12.8,"secondcall":12.4,"mentor":16.1,"scout":6.3,"station":6.5,"obituary":78,"knee":61.8,"scam":30.1,"classmates":68.9,"grandsit":0.8,"lonely":56.3,"will":47.9,"friendcall":92.5,"give":74.7,"volunteer":70.8};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.7,"old":90.3,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":89,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.5,"grades":3,"exchange":2.4,"graduate":26.3,"phd":5.4,"latearmy":2.9,"retake":9.8,"jobhunt":71.2,"f_biz":16.6,"f_tech":16.5,"f_care":18.2,"f_public":18.1,"f_art":15.7,"f_service":17.3,"f_make":17.3,"f_state":16.8,"f_biz2":6.5,"f_tech2":6.3,"f_care2":4.6,"f_public2":3,"f_art2":2.4,"f_service2":1.9,"f_make2":1.4,"major":31.2,"m_tech":5.9,"m_med":6.2,"m_soc":6.2,"m_sci":5.3,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.9,"switch":52.1,"viral":5.5,"stars":1.6,"election":1.3,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.2,"promote":60.7,"overtime":61,"sideproject":38.8,"layoff":24.3,"invest":16.5,"exit":3.5,"fail":21.4,"retire":55.3,"closeshop":13.1,"loner-work":47.5,"loner-friend":69.7,"mixer-work":38.3,"mixer-help":48.7,"meet":83,"fight":18.8,"propose":38.8,"ourwedding":17.1,"newlywed":2.6,"spouseJob":10.2,"anniversary":12.2,"baby":5.2,"kidschool":1.2,"crisis":5.7,"loss":7.9,"grandkid":1.2,"wedding":52.2,"sisjob":55.2,"homecall":47.5,"parents":87.9,"trip":86.3,"move":68.9,"house":60.9,"gohome":39.7,"checkup":89.3,"ill":79.1,"chronic":79.2,"quit":6.5,"hobby":95.6,"kidhobby":51.8,"market":81.3,"crash":24,"windfall":56,"passover":54.1,"credit":47.3,"fired":26.7,"bankrupt":15.5,"gapyear":12.6,"secondcall":11.6,"mentor":13.6,"scout":5.8,"station":5.8,"obituary":78.4,"knee":61.7,"scam":30.7,"classmates":66.7,"grandsit":0.4,"lonely":57.5,"will":47.3,"friendcall":91.7,"give":74.7,"volunteer":69.5};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2214,11 +2241,86 @@ this.BTOD_CONFIG = {
 })(this);
 </script>
 <script>
+// 지금의 나. 고른 길이 쌓인 만큼, 지금의 내 모습을 몇 줄의 문장으로 말해 줍니다.
+// 재료: 지금 능력치, 지금까지 고른 선택이 어느 쪽으로 기울었는지(tally), 직업·사람·취미.
+(function (root) {
+  const Life = typeof module !== "undefined" ? require("./life") : root.Life;
+  const josa = (word, a, b) => { const c = String(word).charCodeAt(String(word).length - 1) - 0xac00; return word + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+  const WORD = { health: "건강", happiness: "즐거움", knowledge: "배움", bond: "사람" };
+
+  // 선택으로 오른 만큼 더하고 내린 만큼 뺀 합. 어느 쪽을 챙겨 왔는지를 보여 준다.
+  function addTally(tally, effects) {
+    const t = { ...(tally || {}) };
+    Object.entries(effects || {}).forEach(([k, v]) => { if (WORD[k] && Number.isFinite(v)) t[k] = (t[k] || 0) + v; });
+    return t;
+  }
+
+  // 사람 사이
+  function social(s, who) {
+    const b = s.stats.bond, t = (s.tally || {}).bond || 0, solo = (s.flags || []).includes("solo");
+    const fl = s.flags || [];
+    if (fl.includes("loner") && b < 45) return `${who}은 어릴 때부터 혼자 지내는 데 익숙해서, 사람들 사이에 섞이는 게 아직 어려워요.`;
+    if (fl.includes("opened")) return `${who}은 혼자가 편하던 마음을 조금씩 열어 가는 중이에요.`;
+    if (solo && b < 60) return `${who}은 사람들과 어울리기보다 혼자 있는 쪽을 택해 왔어요.`;
+    if (b < 25) return `${who} 곁에는 가까운 사람이 거의 없어서 혼자 보내는 시간이 길어요.`;
+    if (b < 45) return `${who}은 친구가 많지는 않지만 몇 사람과는 가깝게 지내요.`;
+    if (b < 70) return t < 0 ? `${who}은 사람을 만나는 것보다 자기 시간을 더 챙기는 편이에요.` : `${who}은 가까운 사람들과 자주 어울려요.`;
+    return `${who} 곁에는 늘 사람들이 있어서 외롭지 않아요.`;
+  }
+  const mind = (s, who) => (s.stats.happiness < 30 ? `${who}은 요즘 마음이 많이 무거워요.` : s.stats.happiness < 50 ? `${who}은 웃는 날보다 버티는 날이 조금 더 많아요.` : s.stats.happiness >= 80 ? `${who}은 하루하루가 즐거운 편이에요.` : null);
+  const body = (s, who) => (s.stats.health < 30 ? `${who}은 몸이 자주 지쳐서 쉬는 날이 필요해요.` : s.stats.health < 50 ? `${who}은 몸이 예전 같지 않다고 느껴요.` : s.stats.health >= 85 ? `${who}은 몸이 가벼워요.` : null);
+  const study = (s, who) => (s.stats.knowledge >= 75 ? `${who}은 공부와 책이 가까운 사람이에요.` : s.stats.knowledge < 20 && s.age >= 12 ? `${who}은 아직 공부와는 거리가 멀어요.` : null);
+
+  // 지금까지 가장 챙긴 것과 가장 미룬 것
+  function lean(s, who) {
+    const t = s.tally || {}, keys = Object.keys(WORD).filter((k) => t[k] !== undefined);
+    if ((s.log || []).length < 4 || keys.length < 2) return null;
+    const hi = keys.reduce((a, b) => (t[b] > t[a] ? b : a)), lo = keys.reduce((a, b) => (t[b] < t[a] ? b : a));
+    if (t[hi] <= 3) return null;
+    return t[lo] < -2 && lo !== hi ? `지금까지 ${who}은 ${WORD[hi]}을 가장 챙겼고, ${WORD[lo]}은 자주 뒷전이었어요.` : `지금까지 ${who}은 ${WORD[hi]}을 가장 많이 챙겨 왔어요.`;
+  }
+
+  function work(s, who, o) {
+    const job = o.job;
+    if (s.life && s.life.student) return `${who}은 지금 ${s.life.major ? `${s.life.major} 공부` : "학교"}에 다니고 있어요.`;
+    if (!job || /미취학|학생/.test(job)) return null;
+    if (/·\s*은퇴/.test(job)) return `${who}은 ${josa(job.replace(/\s*·\s*은퇴/, ""), "으로", "로")} 일하다 은퇴했어요.`;
+    if (job === "일을 찾는 중") return `${who}은 지금 일을 찾고 있어요.`;
+    return `${who}의 지금 일은 ${josa(job, "이에요", "예요")}.`;
+  }
+
+  function people(s, who) {
+    const pp = s.people || {}, kids = (pp.kids || []).length;
+    if (pp.spouse && !(s.life || {}).widowed) return `${who}은 ${josa(pp.spouse.name, "과", "와")} 함께 살고${kids ? `, 아이가 ${kids}명 있어요` : ""}.`;
+    if (Life.dating(s)) return pp.partner && pp.partner.name ? `${who}에게는 연인 ${josa(pp.partner.name, "이", "가")} 있어요.` : `${who}에게는 연인이 있어요.`;
+    if (kids) return `${who}은 아이 ${kids}명을 키우고 있어요.`;
+    return null;
+  }
+  function money(s, who) {
+    const w = Life.netWorth(s);
+    return w < 0 ? `${who}은 빚이 있어서 돈 걱정이 따라다녀요.` : w >= 100000 ? `${who}은 돈 걱정은 크게 없어요.` : null;
+  }
+  const hobby = (s, who) => { const h = (s.hobbies || []).slice().sort((a, b) => b.lv - a.lv)[0]; return h && h.lv >= 5 ? `${who}은 ${h.name}에 푹 빠져 있어요.` : null; };
+
+  // 문장 목록. 사람·마음·몸·배움·일·가족·돈·취미 순으로 모으고, 많으면 중요한 것부터 자른다.
+  function lines(s, opts = {}) {
+    const who = `${s.name}님`, max = opts.max || 6;
+    const out = [social(s, who), mind(s, who), body(s, who), study(s, who), work(s, who, opts), people(s, who), money(s, who), hobby(s, who), lean(s, who)].filter(Boolean);
+    return out.slice(0, max);
+  }
+
+  const api = { addTally, lines, WORD };
+  if (typeof module !== "undefined") module.exports = api;
+  else root.SelfNow = api;
+})(this);
+</script>
+<script>
 // 게임 규칙. 화면과 분리되어 있어 브라우저와 jest에서 함께 씁니다.
 // 구조는 "80억 분의 1"을 따릅니다: 한 해씩 흐르고, 해마다 초점을 고르고,
 // 정해진 추억(age)과 무작위 사건(min~max)에서 결정을 내립니다.
 (function (root) {
   const Life = typeof module !== "undefined" ? require("./life") : root.Life;
+  const SelfNow = typeof module !== "undefined" ? require("./selfnow") : root.SelfNow;
   const KEYS = ["health", "happiness", "knowledge", "bond"];
   const clamp = (n) => Math.max(0, Math.min(100, n));
   const SAVE_RATE = 0.25; // 연봉 가운데 재산으로 남는 몫
@@ -2313,6 +2415,9 @@ this.BTOD_CONFIG = {
     if (life.major && f.includes("lowered")) p += 0.15;
     // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
     if (fits((s.life || {}).major, life.job)) p += 0.12;
+    // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
+    if (life.job && f.includes("loner")) p -= 0.05;
+    if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
@@ -2480,6 +2585,7 @@ this.BTOD_CONFIG = {
       pending: c.then || (s.pending === event.id ? null : s.pending),
       dead: s.dead || Boolean(c.ends),
       cause: c.ends || s.cause,
+      tally: SelfNow.addTally(s.tally, c.effects),
       log: s.log.concat({ id: event.id, age: s.age, place: event.place || sceneFor(next), text: event.text, choice: c.text, result: c.result, failed, whatIf: Boolean(event.whatIf) || (Boolean(event.real) && !c.real) }),
     };
   }
@@ -2846,7 +2952,7 @@ this.BTOD_CONFIG = {
 (function (root) {
   const KEY = "btod.tour.v1";
   const STEPS = [
-    { target: ".speed", title: "시간은 저절로 흘러요", text: "1×이면 1년에 5초. 멈추거나 빠르게 하고 싶으면 여기를 누르세요." },
+    { target: ".speed", title: "시간은 저절로 흘러요", text: "1×이면 1년에 5초. 멈추거나 빠르게 하고 싶으면 여기를 누르세요. 스페이스바로도 멈출 수 있어요." },
     { target: "#jump", title: "건너뛰기와 자동 결정", text: "‘다음 추억까지’는 조용한 해를 건너뛰고, ‘자동 결정’은 갈림길을 대신 골라 줘요." },
     { target: "#stats", title: "네 가지 상태", text: "건강·행복·지식·관계. 고른 길과 한 해를 보낸 방식에 따라 오르내려요." },
     { target: "#focus", title: "올해의 초점", text: "한 해를 어디에 쓸지 골라요. 같은 초점을 오래 이어 갈수록 효과가 커져요." },
@@ -3135,10 +3241,18 @@ this.BTOD_CONFIG = {
     $("years").replaceChildren(...rows);
   }
 
+  // 지금의 나: 고른 길이 쌓인 만큼 바뀌는 문장들. 새로 생긴 문장은 잠깐 노랗게 보인다.
+  let selfPrev = [];
+  function renderSelf() {
+    const lines = SelfNow.lines(state, { job: E.jobNow(state) });
+    $("selfNow").replaceChildren(...lines.map((t) => el("li", t, selfPrev.length && !selfPrev.includes(t) ? "new" : "")));
+    selfPrev = lines;
+  }
   function renderSide() {
     renderYears();
     $("auto").setAttribute("aria-pressed", String(auto));
     statList($("stats"));
+    renderSelf();
     fillCard($("idCard"));
     renderMoney();
     renderActs();
@@ -3826,7 +3940,16 @@ this.BTOD_CONFIG = {
     save(); render();
   };
   $("keep").onclick = () => { state = E.reflect(state, $("note").value); save(); render(); };
-  document.querySelectorAll("[data-speed]").forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; render(); }; });
+  let lastSpeed = 1;
+  document.querySelectorAll("[data-speed]").forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; if (speed) lastSpeed = speed; render(); }; });
+  // 스페이스바: 멈춤 / 다시 흐르기. 버튼이나 입력칸에 포커스가 있을 땐 건드리지 않는다.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " || screen !== "game" || shopOpen || touring || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$("modal").hidden || /^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test((e.target || {}).tagName || "")) return;
+    e.preventDefault();
+    if (speed) { lastSpeed = speed; speed = 0; } else speed = lastSpeed;
+    render();
+  });
   $("openShop").onclick = openShop;
   $("closeShop").onclick = closeShop;
   $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };

@@ -366,10 +366,10 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 @media (max-width:760px) and (min-height:561px) {
   #game .main { display:contents; }
   #game .stage { order:1; }
-  #game .c-stats { order:2; } #game #idCard { order:3; } #game .money { order:4; }
-  #game .c-acts { order:5; } #game .c-focus { order:6; }
-  #game .c-grid { order:7; } #game .c-years { order:8; } #game .c-fam { order:9; }
-  #game aside .feedLink { order:10; }
+  #game .c-stats { order:2; } #game .c-self { order:3; } #game #idCard { order:4; } #game .money { order:5; }
+  #game .c-acts { order:6; } #game .c-focus { order:7; }
+  #game .c-grid { order:8; } #game .c-years { order:9; } #game .c-fam { order:10; }
+  #game aside .feedLink { order:11; }
 }
 #paced[aria-pressed="true"], #paced[aria-pressed="false"] { background:none; color:var(--dim); border:0; }
 
@@ -381,7 +381,14 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .bar { height:12px; }
 .card h3 { font-size:17px; }
 #idCard .mrz { display:none; }
-@media (min-width:761px) { #game .c-stats { order:-1; } #game aside { gap:14px; } }
+@media (min-width:761px) { #game .c-stats, #game .c-self { order:-1; } #game aside { gap:14px; } }
 @media (max-width:760px) { #text { font-size:22px; } .bars li { font-size:15px; } }
 @media (max-width:430px) { #text { font-size:21px; } }
 @media (orientation:landscape) and (max-height:560px) { #text { font-size:19px; } .bars li { font-size:14px; } }
+
+.selfnow { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.selfnow li { font-size:16px; line-height:1.45; font-weight:700; padding-left:14px; position:relative; }
+.selfnow li::before { content:""; position:absolute; left:0; top:.62em; width:6px; height:6px; border-radius:50%; background:var(--happiness); }
+.selfnow li.new { animation:selfnew 1.6s ease; }
+@keyframes selfnew { 0% { background:#fff1cc; } 100% { background:transparent; } }
+@media (prefers-reduced-motion:reduce) { .selfnow li.new { animation:none; } }

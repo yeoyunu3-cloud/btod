@@ -4,7 +4,7 @@
 (function (root) {
   const KEY = "btod.tour.v1";
   const STEPS = [
-    { target: ".speed", title: "시간은 저절로 흘러요", text: "1×이면 1년에 5초. 멈추거나 빠르게 하고 싶으면 여기를 누르세요." },
+    { target: ".speed", title: "시간은 저절로 흘러요", text: "1×이면 1년에 5초. 멈추거나 빠르게 하고 싶으면 여기를 누르세요. 스페이스바로도 멈출 수 있어요." },
     { target: "#jump", title: "건너뛰기와 자동 결정", text: "‘다음 추억까지’는 조용한 해를 건너뛰고, ‘자동 결정’은 갈림길을 대신 골라 줘요." },
     { target: "#stats", title: "네 가지 상태", text: "건강·행복·지식·관계. 고른 길과 한 해를 보낸 방식에 따라 오르내려요." },
     { target: "#focus", title: "올해의 초점", text: "한 해를 어디에 쓸지 골라요. 같은 초점을 오래 이어 갈수록 효과가 커져요." },

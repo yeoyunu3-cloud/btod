@@ -63,10 +63,18 @@
     $("years").replaceChildren(...rows);
   }
 
+  // 지금의 나: 고른 길이 쌓인 만큼 바뀌는 문장들. 새로 생긴 문장은 잠깐 노랗게 보인다.
+  let selfPrev = [];
+  function renderSelf() {
+    const lines = SelfNow.lines(state, { job: E.jobNow(state) });
+    $("selfNow").replaceChildren(...lines.map((t) => el("li", t, selfPrev.length && !selfPrev.includes(t) ? "new" : "")));
+    selfPrev = lines;
+  }
   function renderSide() {
     renderYears();
     $("auto").setAttribute("aria-pressed", String(auto));
     statList($("stats"));
+    renderSelf();
     fillCard($("idCard"));
     renderMoney();
     renderActs();
@@ -754,7 +762,16 @@
     save(); render();
   };
   $("keep").onclick = () => { state = E.reflect(state, $("note").value); save(); render(); };
-  document.querySelectorAll("[data-speed]").forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; render(); }; });
+  let lastSpeed = 1;
+  document.querySelectorAll("[data-speed]").forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; if (speed) lastSpeed = speed; render(); }; });
+  // 스페이스바: 멈춤 / 다시 흐르기. 버튼이나 입력칸에 포커스가 있을 땐 건드리지 않는다.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " || screen !== "game" || shopOpen || touring || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$("modal").hidden || /^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test((e.target || {}).tagName || "")) return;
+    e.preventDefault();
+    if (speed) { lastSpeed = speed; speed = 0; } else speed = lastSpeed;
+    render();
+  });
   $("openShop").onclick = openShop;
   $("closeShop").onclick = closeShop;
   $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };

@@ -49,7 +49,7 @@
         <div class="frame"><canvas id="scene" width="768" height="300" aria-hidden="true"></canvas><span id="where"></span></div>
         <article class="story" aria-live="polite"><p id="mark"></p><p id="text"></p><div id="actions"></div></article>
         <div class="speed" role="group" aria-label="시간 흐름">
-          <button data-speed="0">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button data-speed="8">8×</button>
+          <button data-speed="0" title="멈춤 · 스페이스바">멈춤</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="3">3×</button><button data-speed="4">4×</button>
         </div>
         <div class="two"><button id="jump" class="pill ghost">다음 추억까지</button><button id="auto" class="pill ghost">자동 결정</button></div>
         <button id="paced" class="link pacedbtn" aria-pressed="true"></button>
@@ -66,6 +66,7 @@
           <p class="mrz" aria-hidden="true"></p>
         </header>
         <div class="card c-stats"><h3>상태</h3><ul id="stats" class="bars"></ul></div>
+        <div class="card c-self"><h3>지금의 나</h3><ul id="selfNow" class="selfnow"></ul></div>
         <div class="card money"><h3>돈</h3><dl id="moneyInfo" class="info"></dl><div id="quickInvest" class="rows quick"></div><button id="openShop" class="pill ghost">돈 쓰기 · 사기</button></div>
         <div class="card c-acts"><h3>도전</h3><div id="acts" class="two"></div><p class="hint">고르는 순간 사건이 열립니다. 당선·성공 여부는 능력치에 달려 있어요.</p></div>
         <div class="card c-focus"><h3>올해의 초점</h3><p class="hint top">한 가지로 오래 살수록 효과가 커지고, 3·5·10년째에 삶이 달라집니다.</p><div id="focus"></div><div id="focusNow" class="focusnow"></div></div>
@@ -187,6 +188,7 @@
 <script src="data/stats.js"></script>
 <script src="data/config.js"></script>
 <script src="src/life.js"></script>
+<script src="src/selfnow.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/scene.js"></script>
 <script src="src/board.js"></script>

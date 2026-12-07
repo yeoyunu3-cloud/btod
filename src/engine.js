@@ -3,6 +3,7 @@
 // 정해진 추억(age)과 무작위 사건(min~max)에서 결정을 내립니다.
 (function (root) {
   const Life = typeof module !== "undefined" ? require("./life") : root.Life;
+  const SelfNow = typeof module !== "undefined" ? require("./selfnow") : root.SelfNow;
   const KEYS = ["health", "happiness", "knowledge", "bond"];
   const clamp = (n) => Math.max(0, Math.min(100, n));
   const SAVE_RATE = 0.25; // 연봉 가운데 재산으로 남는 몫
@@ -97,6 +98,9 @@
     if (life.major && f.includes("lowered")) p += 0.15;
     // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
     if (fits((s.life || {}).major, life.job)) p += 0.12;
+    // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
+    if (life.job && f.includes("loner")) p -= 0.05;
+    if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     return Math.max(0.05, Math.min(0.9, p));
   }
@@ -264,6 +268,7 @@
       pending: c.then || (s.pending === event.id ? null : s.pending),
       dead: s.dead || Boolean(c.ends),
       cause: c.ends || s.cause,
+      tally: SelfNow.addTally(s.tally, c.effects),
       log: s.log.concat({ id: event.id, age: s.age, place: event.place || sceneFor(next), text: event.text, choice: c.text, result: c.result, failed, whatIf: Boolean(event.whatIf) || (Boolean(event.real) && !c.real) }),
     };
   }
