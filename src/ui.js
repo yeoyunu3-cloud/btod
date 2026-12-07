@@ -298,6 +298,7 @@
       $("text").textContent = event.text;
       $("actions").replaceChildren();
       $("decisionAge").textContent = `${state.age}살`;
+      $("modalStats").replaceChildren(...E.KEYS.map((k) => el("span", `${NAMES[k]} ${Math.round(state.stats[k])}`, `ms ${k}`)));
       const autoOn = auto && speed > 0;
       $("waiting").textContent = autoOn ? "자동으로 고르는 중…" : "결정을 기다리고 있어요";
       $("waiting").classList.toggle("auto", autoOn);
@@ -862,6 +863,13 @@
   $("copyLink2").onclick = () => { $("codeBox").open = true; copyLink($("codeMsg")); };
   $("codeGo").onclick = () => takeCode($("codeIn").value);
 
+  // 휴대폰에서는 자주 안 보는 카드(올해의 초점, 연도별, 가족과 삶)를 접어 두고 제목을 눌러 펼칩니다.
+  document.querySelectorAll(".c-focus, .c-years, .c-fam").forEach((card) => {
+    const h = card.querySelector("h3"); if (!h) return;
+    card.classList.add("fold"); h.tabIndex = 0; h.setAttribute("role", "button"); h.setAttribute("aria-expanded", "false");
+    const flip = () => { const open = card.classList.toggle("open"); h.setAttribute("aria-expanded", String(open)); };
+    h.onclick = flip; h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+  });
   renderDexTitle();
   const saved = load();
   const incoming = Resume.fromHash(location.hash);
