@@ -3,6 +3,15 @@ const R = require("../src/recap");
 const log = (n, fork = (i) => i % 4 === 0) => Array.from({ length: n }, (_, i) => ({ age: 5 + i * 2, choice: `선택 ${i}`, result: `결과 ${i}`, whatIf: fork(i), failed: false }));
 const state = (l, age = 70) => ({ age, cause: "노환", log: l });
 
+describe("beats: 실제의 기억은 실제 나이까지만", () => {
+  test("현재 나이 이후 장면은 real이 아니다", () => {
+    const b = R.beats(state(log(12, () => false)), { currentAge: 17 });
+    const mid = b.filter((x) => x.kind === "real" || x.kind === "life");
+    expect(mid.length).toBeGreaterThan(0);
+    mid.forEach((x) => expect(x.kind).toBe(x.age <= 17 ? "real" : "life"));
+  });
+});
+
 describe("beats: 장면 고르기", () => {
   test("시작과 끝은 늘 들어간다", () => {
     const b = R.beats(state(log(3)), { birthPlace: "경상남도 하동" });

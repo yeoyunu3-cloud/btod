@@ -748,7 +748,7 @@
   let recapRun = null;
   function playRecap(onDone) {
     if (recapRun) cancelAnimationFrame(recapRun.raf);
-    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15 }), tl = Recap.timeline(list), t0 = performance.now();
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15, currentAge: P.currentAge }), tl = Recap.timeline(list), t0 = performance.now();
     const run = { raf: 0 };
     const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
     recapRun = run; run.raf = requestAnimationFrame(frame);

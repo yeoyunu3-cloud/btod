@@ -3707,7 +3707,7 @@ this.BTOD_CONFIG = {
   }
   // 장면 고르기: 시작 + (만약에 갈림길 우선, 나머지는 나이에 고르게) + 끝. 같은 나이는 한 번만.
   function beats(state, o = {}) {
-    const max = o.max || 10, birth = o.birthPlace || "하동";
+    const max = o.max || 10, cur = o.currentAge == null ? Infinity : o.currentAge, birth = o.birthPlace || "하동";
     const log = (state.log || []).filter((x) => x && x.choice && x.age > 0);
     const byAge = new Map(); log.forEach((x) => { const p = byAge.get(x.age); if (!p || (x.whatIf && !p.whatIf)) byAge.set(x.age, x); });
     const pool = [...byAge.values()].sort((a, b) => a.age - b.age);
@@ -3718,7 +3718,7 @@ this.BTOD_CONFIG = {
     const forks_ = forks.filter((x) => !taken.has(x.age)); const rest_ = rest.filter((x) => !taken.has(x.age));
     const takeForks = spread(forks_, Math.min(forks_.length, Math.ceil(room * 0.6)));
     const chosen = takeForks.concat(spread(rest_, room - takeForks.length)).concat(mile).sort((a, b) => a.age - b.age);
-    const mid = chosen.map((x) => (x.kind === "mile" ? { ...x, stage: stageOf(x.age) } : { stage: stageOf(x.age), age: x.age, kind: x.failed ? "fail" : x.whatIf ? "fork" : "real", title: clip(x.choice, 26), body: clip(x.result, 44) }));
+    const mid = chosen.map((x) => (x.kind === "mile" ? { ...x, stage: stageOf(x.age) } : { stage: stageOf(x.age), age: x.age, kind: x.failed ? "fail" : x.whatIf ? "fork" : x.age <= cur ? "real" : "life", title: clip(x.choice, 26), body: clip(x.result, 44) }));
     return [{ age: 0, kind: "birth", stage: "어린 시절", title: `${birth}에서 태어났다`, body: "" }, ...mid, { age: state.age, kind: "end", stage: stageOf(state.age), title: `${state.age}살, ${state.cause || "노환"}`, body: "" }];
   }
 
@@ -4492,7 +4492,7 @@ this.BTOD_CONFIG = {
   let recapRun = null;
   function playRecap(onDone) {
     if (recapRun) cancelAnimationFrame(recapRun.raf);
-    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15 }), tl = Recap.timeline(list), t0 = performance.now();
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15, currentAge: P.currentAge }), tl = Recap.timeline(list), t0 = performance.now();
     const run = { raf: 0 };
     const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
     recapRun = run; run.raf = requestAnimationFrame(frame);
