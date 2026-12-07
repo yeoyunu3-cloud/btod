@@ -60,7 +60,11 @@
   const founder = (s) => L(s).job === "founder";
   // 사무실에서 일어나는 일(팀장·야근·회식)은 운동선수나 창업가에게는 맞지 않습니다.
   const ATHLETE_JOBS = ["soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "athlete", "coach"];
-  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job) && L(s).job !== "politician";
+  // 상사가 있는 일(회사·기관 소속)과 없는 일(프리랜서·자영업·정치·프로게이머·선수·가장 높은 자리)을 가릅니다.
+  const NO_BOSS = ["progamer", "writer", "musician", "actor", "creator", "webtoon", "painter", "photo", "dancer", "composer", "voice", "farmer", "fisher", "smartfarm", "shop", "founder", "politician"];
+  const topSeat = (s) => { const l = L(s); return (l.ranks || []).length >= 2 && (l.rank || 0) >= l.ranks.length - 1; };
+  const hasBoss = (s) => working(s) && !ATHLETE_JOBS.includes(L(s).job) && !NO_BOSS.includes(L(s).job) && !topSeat(s);
+  const desk = hasBoss;
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
   const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
@@ -80,6 +84,7 @@
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
   const kidAged = (lo, hi) => (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt >= lo && s.age - k.bornAt <= hi);
+const RETAKE = { student: false, major: null, uni: null, uniTier: 0, uniRegion: null };
 const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
 const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
@@ -1009,6 +1014,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("부산대학교 (탑클래스 · 부산)", { knowledge: 4, happiness: 2 }, "금정산 아래 캠퍼스에서 바다 냄새가 났다.", { need: { knowledge: 60 }, life: UNI("부산대학교", 2, "부산") }),
       c("경상국립대학교 (진주)", { knowledge: 3, happiness: 2 }, "하동에서 가까워 주말마다 집에 갈 수 있었다.", { need: { knowledge: 50 }, life: UNI("경상국립대학교", 1, "진주") }),
       c("지역 사립대 (진주)", { knowledge: 2, happiness: 3 }, "작은 캠퍼스에서 모두가 서로를 알았다.", { life: UNI("지역 사립대", 0, "진주") }),
+      c("이번에는 가지 않고 재수한다", { knowledge: 6, happiness: -5, money: -800 }, "학원 자습실에서 한 해를 보냈다. 수능 날 아침은 유난히 추웠다.", { skip: 1, sets: ["retook"], life: RETAKE, then: "major" }),
     ], { chained: true }),
     r("m_tech", 0, 120, "공학·IT 계열. 어느 과에 갈까?", [
       c("컴퓨터공학", { knowledge: 6 }, "강의실 맨 앞자리에 앉았다.", { life: { student: true, major: "컴퓨터공학" }, need: { knowledge: 40 } }),
@@ -1679,6 +1685,12 @@ const major = (...m) => (s) => m.includes(L(s).major);
     when: (s) => Boolean(L(s).job) && L(s).job !== "founder" && s.age >= 22,
     choices: [c("같은 일로 더 큰 회사에 옮긴다", { knowledge: 2, happiness: 2, bond: -2 }, "연봉이 올랐지만 새 팀에서 다시 시작이다.", { add: { pay: 400 } })]
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
+
+  // ── 재수: 도전하기에서 언제든 학원에 다니며 수능을 다시 봅니다(마이스터고는 졸업 3년 뒤부터). ──
+  events.push({ id: "act_retake", min: 19, max: 30, text: "수능을 다시 볼까? 한 해를 더 쓰게 된다.", chained: true, choices: [
+    c("재수 학원에 등록해 수능을 다시 본다", { knowledge: 6, happiness: -4, money: -800 }, "새벽 자습실에서 한 해를 보냈다. 수능 날 아침은 유난히 추웠다.", { when: (s) => !L(s).job && (!meister(s) || s.age >= 22), skip: 1, sets: ["retook"], clears: ["failedUni"], life: RETAKE, then: "major" }),
+    c("지금 가는 길을 간다", { happiness: 1 }, "책상 위 수험서를 상자에 담아 치웠다."),
+  ] });
 
   // ── 회사에 원서 넣기: 도전하기에서 언제든 이력서를 낼 수 있습니다(합격 여부는 실력과 운). ──
   // 성인이거나, 마이스터고 학생(졸업 전 현장실습·조기 취업)이면 원서를 낼 수 있습니다.

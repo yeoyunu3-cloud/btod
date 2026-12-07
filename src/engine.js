@@ -99,11 +99,14 @@
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
+    if (life.major && f.includes("retook")) p += 0.1;
     // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
     if (c.kid && f.includes("kidBoost")) p += 0.2;
+    // 나이에 제약이 있는 일은 젊을수록 유리하고, 한계 나이가 다가오면 뽑히기 어렵습니다.
+    if (life.job && AGE_LIMIT[life.job]) p -= Math.max(0, s.age - (AGE_LIMIT[life.job] - 12)) * 0.03;
     if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
@@ -214,7 +217,7 @@
     if (!available(s, raw)) throw new Error("고를 수 없는 선택지: " + event.id + " #" + index);
     const p = odds(s, raw), failed = Boolean(rng) && p !== null && rng() >= p;
     const uni = Boolean((raw.life || {}).major);
-    const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
+    const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered", "retook") : raw.clears } : {
       // failFx: 떨어져도 드는 비용(예: 선거 기탁금).
       text: raw.text, effects: raw.failFx || { happiness: -6, knowledge: 1 },
       result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
@@ -302,7 +305,7 @@
   const RAISE_HIGH = G("doctor dentist oriental lawyer judge prosecutor patent pilot quant fund banker consultant vc ai dev data cloud chip blockchain autonomous devops embedded actuary analyst");
   const RAISE_LOW = G("civil police firefighter soldier public corrections court coastGuard guard teacher librarian social caregiver nurseAide familyCare farmer fisher cleaner courier building warehouse craft");
   const RAISE_ART = G("writer musician actor creator webtoon painter photo dancer composer voice progamer");
-  const TEAM = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
+  const TEAM = G("progamer soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
   function yearlyRaise(s, rng) {
     const job = (s.life || {}).job;
     if (!job || job === "founder" || job === "politician") return 0;
@@ -342,7 +345,7 @@
 
   // 직급 승진: 한 직장에서 일한 햇수만큼 한 단계씩 오릅니다(직급이 많을수록 간격이 짧습니다).
   // 선수·정치·군·고위 공직·창업은 자기 방식(성적·선거·시험)으로 오르니 건드리지 않습니다.
-  const NO_PROMO = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
+  const NO_PROMO = G("writer musician actor creator webtoon farmer fisher soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
   function promote(s) {
     const l = s.life || {}, ranks = l.ranks || [];
     if (!l.job || NO_PROMO.includes(l.job) || ranks.length < 2) return s;
@@ -355,6 +358,18 @@
     const nl = { ...l, rank: rank + 1, promoAt: s.age, pay: Math.round((l.pay || 0) * 1.08) };
     const ns = { ...s, life: nl };
     return { ...ns, moments: (s.moments || []).concat({ age: s.age, text: `${title(ns)}(으)로 한 단계 올랐다.`, good: true }) };
+  }
+  // 나이 제약이 있는 일: 이 나이가 되면 그만두게 됩니다(선수는 뛰는 동안만, 감독·대표가 된 뒤에는 계속).
+  // 프로게이머는 반응 속도가 중요해 30살 안팎에 은퇴하고, 법정 정년이 있는 공직은 60살 안팎입니다.
+  const AGE_LIMIT = { progamer: 30, swimmer: 32, trackfield: 36, soccer: 38, basketball: 38, volleyball: 38, fighter: 38, athlete: 38, baseball: 40, golf: 52, dancer: 45, attendant: 55, soldier: 55, police: 60, firefighter: 60, civil: 60, teacher: 62, pilot: 62 };
+  const PLAYER_JOBS = G("progamer swimmer trackfield soccer basketball volleyball fighter athlete baseball golf");
+  function retireByAge(s) {
+    const l = s.life || {}, lim = AGE_LIMIT[l.job];
+    if (!l.job || !lim || s.age < lim) return s;
+    if (PLAYER_JOBS.includes(l.job) && (l.rank || 0) >= (l.ranks || []).length - 1) return s; // 감독·대표 자리는 계속
+    const t = title(s), jobHist = (l.jobHist || []).concat({ t, a: l.since == null ? s.age : l.since, b: s.age });
+    const life = { ...l, jobHist, lastTitle: t, lastJob: l.job, worked: (l.worked || 0) + s.age - (l.since == null ? s.age : l.since), job: null, pay: 0, sport: null, rank: 0, ranks: null };
+    return { ...s, life, moments: (s.moments || []).concat({ age: s.age, text: `${s.age}살, ${t} 생활을 마치고 은퇴했다.`, good: false }) };
   }
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
   function advance(s, rng, events, moments) {
@@ -394,7 +409,7 @@
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
     if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
-    next = promote(next);
+    next = retireByAge(promote(next));
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -503,7 +518,7 @@
     if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
     return out.filter((x) => x.t && x.b >= x.a);
   }
-  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, wealth, story, honorsOf, yearlyRaise };
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, retireByAge, AGE_LIMIT, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

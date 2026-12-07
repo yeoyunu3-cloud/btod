@@ -14,7 +14,7 @@ test("과를 고르면 이어서 대학 선택이 열린다", () => {
 test("대학은 실력 기준이 있고, 기준 없는 길이 하나는 남는다", () => {
   const e = ev("uni_pick"), low = base(19, { student: true, major: "국어국문학" }, 20);
   const open = e.choices.filter((c) => E.available(low, c));
-  expect(open.map((c) => c.text)).toEqual(["지역 사립대 (진주)"]);
+  expect(open.map((c) => c.text)).toEqual(["지역 사립대 (진주)", "이번에는 가지 않고 재수한다"]);
   const hi = base(19, { student: true, major: "국어국문학" }, 90);
   expect(e.choices.every((c) => E.available(hi, c))).toBe(true);
 });

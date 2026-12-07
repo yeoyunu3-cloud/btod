@@ -729,7 +729,11 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const founder = (s) => L(s).job === "founder";
   // 사무실에서 일어나는 일(팀장·야근·회식)은 운동선수나 창업가에게는 맞지 않습니다.
   const ATHLETE_JOBS = ["soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "athlete", "coach"];
-  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job) && L(s).job !== "politician";
+  // 상사가 있는 일(회사·기관 소속)과 없는 일(프리랜서·자영업·정치·프로게이머·선수·가장 높은 자리)을 가릅니다.
+  const NO_BOSS = ["progamer", "writer", "musician", "actor", "creator", "webtoon", "painter", "photo", "dancer", "composer", "voice", "farmer", "fisher", "smartfarm", "shop", "founder", "politician"];
+  const topSeat = (s) => { const l = L(s); return (l.ranks || []).length >= 2 && (l.rank || 0) >= l.ranks.length - 1; };
+  const hasBoss = (s) => working(s) && !ATHLETE_JOBS.includes(L(s).job) && !NO_BOSS.includes(L(s).job) && !topSeat(s);
+  const desk = hasBoss;
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
   const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
@@ -749,6 +753,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
   const kidAged = (lo, hi) => (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt >= lo && s.age - k.bornAt <= hi);
+const RETAKE = { student: false, major: null, uni: null, uniTier: 0, uniRegion: null };
 const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
 const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
@@ -1678,6 +1683,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("부산대학교 (탑클래스 · 부산)", { knowledge: 4, happiness: 2 }, "금정산 아래 캠퍼스에서 바다 냄새가 났다.", { need: { knowledge: 60 }, life: UNI("부산대학교", 2, "부산") }),
       c("경상국립대학교 (진주)", { knowledge: 3, happiness: 2 }, "하동에서 가까워 주말마다 집에 갈 수 있었다.", { need: { knowledge: 50 }, life: UNI("경상국립대학교", 1, "진주") }),
       c("지역 사립대 (진주)", { knowledge: 2, happiness: 3 }, "작은 캠퍼스에서 모두가 서로를 알았다.", { life: UNI("지역 사립대", 0, "진주") }),
+      c("이번에는 가지 않고 재수한다", { knowledge: 6, happiness: -5, money: -800 }, "학원 자습실에서 한 해를 보냈다. 수능 날 아침은 유난히 추웠다.", { skip: 1, sets: ["retook"], life: RETAKE, then: "major" }),
     ], { chained: true }),
     r("m_tech", 0, 120, "공학·IT 계열. 어느 과에 갈까?", [
       c("컴퓨터공학", { knowledge: 6 }, "강의실 맨 앞자리에 앉았다.", { life: { student: true, major: "컴퓨터공학" }, need: { knowledge: 40 } }),
@@ -2349,6 +2355,12 @@ const major = (...m) => (s) => m.includes(L(s).major);
     choices: [c("같은 일로 더 큰 회사에 옮긴다", { knowledge: 2, happiness: 2, bond: -2 }, "연봉이 올랐지만 새 팀에서 다시 시작이다.", { add: { pay: 400 } })]
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
 
+  // ── 재수: 도전하기에서 언제든 학원에 다니며 수능을 다시 봅니다(마이스터고는 졸업 3년 뒤부터). ──
+  events.push({ id: "act_retake", min: 19, max: 30, text: "수능을 다시 볼까? 한 해를 더 쓰게 된다.", chained: true, choices: [
+    c("재수 학원에 등록해 수능을 다시 본다", { knowledge: 6, happiness: -4, money: -800 }, "새벽 자습실에서 한 해를 보냈다. 수능 날 아침은 유난히 추웠다.", { when: (s) => !L(s).job && (!meister(s) || s.age >= 22), skip: 1, sets: ["retook"], clears: ["failedUni"], life: RETAKE, then: "major" }),
+    c("지금 가는 길을 간다", { happiness: 1 }, "책상 위 수험서를 상자에 담아 치웠다."),
+  ] });
+
   // ── 회사에 원서 넣기: 도전하기에서 언제든 이력서를 낼 수 있습니다(합격 여부는 실력과 운). ──
   // 성인이거나, 마이스터고 학생(졸업 전 현장실습·조기 취업)이면 원서를 낼 수 있습니다.
   const canApply = (s) => s.age >= 19 || meister(s);
@@ -2432,7 +2444,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":91.7,"blind":99.7,"old":91.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.4,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.6,"phd":6.2,"latearmy":2.2,"retake":10.4,"jobhunt":59.3,"f_biz":11.4,"f_tech":10.7,"f_care":13.5,"f_public":12.7,"f_art":11.7,"f_service":12.5,"f_make":11.8,"f_state":12.1,"f_biz2":4.2,"f_tech2":3.8,"f_care2":3.4,"f_public2":2.4,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.6,"f_make2":1.3,"major":28.9,"uni_pick":24.3,"m_tech":5.5,"m_med":5.5,"m_soc":6.1,"m_sci":4.9,"m_hum":6.2,"m_art":5.6,"college":8.5,"progamer":3.8,"switch":50,"viral":4.5,"stars":1,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":58,"overtime":43.8,"sideproject":24.9,"layoff":19.7,"invest":15.4,"exit":3.3,"fail":17.8,"retire":57.6,"closeshop":13.7,"loner-work":36,"loner-friend":72,"mixer-work":27,"mixer-help":46.8,"meet":68.3,"earlyblind":36.5,"act_blind":0,"echo-coder":32.8,"echo-music":11.9,"echo-athlete":29,"echo-smoker":5.4,"echo-gamer":19.5,"echo-leader":3.1,"echo-kept":29.7,"echo-scholar":8.5,"bondlow":0,"coworker":0,"fight":19.5,"propose":36.4,"ourwedding":13,"newlywed":2.2,"spouseJob":6.5,"anniversary":8.8,"baby":5.4,"babynews":2.8,"kidschool":1.8,"crisis":4.3,"loss":5.8,"grandkid":2.8,"wedding":44,"sisjob":45,"homecall":45,"parents":87.8,"trip":82.9,"move":61.9,"act_emigrate":2.8,"mv_route":2.6,"act_status":1.6,"act_return":0,"house":58.4,"gohome":41.8,"checkup":87.8,"ill":76.4,"chronic":75.6,"quit":4.8,"hobby":92.2,"kidhobby":51.8,"market":79,"crash":24.8,"windfall":48.9,"passover":49,"credit":42.6,"fired":22.7,"bankrupt":14.7,"gapyear":12.7,"secondcall":10.7,"mentor":10.4,"scout":4.7,"station":6,"obituary":77.8,"knee":61.2,"scam":28.1,"classmates":66.5,"grandsit":1.2,"lonely":55.7,"will":46.6,"kid_college":1,"kid_admit":1,"kid_tuition":1.5,"friendcall":89.4,"give":75,"volunteer":69.4,"act_switch":0,"act_apply":29.1,"resume":45.9};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":90.9,"blind":99.8,"old":90.9,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.5,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":1.9,"grades":2.2,"exchange":2.1,"graduate":26.9,"phd":6.9,"latearmy":1.6,"retake":11.4,"jobhunt":56.5,"f_biz":10.4,"f_tech":10,"f_care":12.5,"f_public":11.6,"f_art":10.8,"f_service":11.8,"f_make":11.4,"f_state":11,"f_biz2":4,"f_tech2":3.4,"f_care2":3.2,"f_public2":2,"f_art2":2.4,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.7,"f_service2":1.4,"f_make2":1.2,"major":28.8,"uni_pick":24.2,"m_tech":6.5,"m_med":6.3,"m_soc":6.8,"m_sci":5.9,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.8,"switch":56.4,"viral":8.7,"stars":0.7,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":47.5,"overtime":30.4,"sideproject":19.9,"layoff":12.7,"invest":15,"exit":3.2,"fail":17.3,"retire":68,"closeshop":15.6,"loner-work":30.5,"loner-friend":73.6,"mixer-work":22.1,"mixer-help":46.8,"meet":69.9,"earlyblind":36.1,"act_blind":0,"echo-coder":34.4,"echo-music":12.2,"echo-athlete":29.3,"echo-smoker":5.5,"echo-gamer":19.9,"echo-leader":2.1,"echo-kept":30.4,"echo-scholar":8.9,"bondlow":0,"coworker":0,"fight":20,"propose":38.2,"ourwedding":13.2,"newlywed":2.4,"spouseJob":6.7,"anniversary":9.3,"baby":5.6,"babynews":2.8,"kidschool":2,"crisis":4.7,"loss":5.4,"grandkid":2.3,"wedding":46.2,"sisjob":46.6,"homecall":47,"parents":89.7,"trip":84.5,"move":62.5,"act_emigrate":2.7,"mv_route":2.6,"act_status":1.8,"act_return":0,"house":63.9,"gohome":42.1,"checkup":89.7,"ill":77.7,"chronic":76.8,"quit":4.8,"hobby":94.3,"kidhobby":51.8,"market":81.1,"crash":26.5,"windfall":53.7,"passover":32.9,"credit":29,"fired":13.5,"bankrupt":8.6,"gapyear":11.2,"secondcall":9.7,"mentor":8.8,"scout":3.3,"station":6.4,"obituary":77.7,"knee":61.1,"scam":29.9,"classmates":66,"grandsit":1.1,"lonely":54.9,"will":46.5,"kid_college":1.2,"kid_admit":1.2,"kid_tuition":1.6,"friendcall":90.7,"give":74.5,"volunteer":69.1,"act_switch":0,"act_retake":0,"act_apply":26.9,"resume":42.9};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2982,11 +2994,14 @@ this.BTOD_CONFIG = {
     if (f.includes("social")) p += 0.04;
     if (f.includes("known")) p += 0.06;
     if (life.major && f.includes("lowered")) p += 0.15;
+    if (life.major && f.includes("retook")) p += 0.1;
     // 전공이 지원하는 직업과 이어지면 가산점. 선거 출마는 정치·법 계열이 유리합니다.
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
     if (c.kid && f.includes("kidBoost")) p += 0.2;
+    // 나이에 제약이 있는 일은 젊을수록 유리하고, 한계 나이가 다가오면 뽑히기 어렵습니다.
+    if (life.job && AGE_LIMIT[life.job]) p -= Math.max(0, s.age - (AGE_LIMIT[life.job] - 12)) * 0.03;
     if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
@@ -3097,7 +3112,7 @@ this.BTOD_CONFIG = {
     if (!available(s, raw)) throw new Error("고를 수 없는 선택지: " + event.id + " #" + index);
     const p = odds(s, raw), failed = Boolean(rng) && p !== null && rng() >= p;
     const uni = Boolean((raw.life || {}).major);
-    const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered") : raw.clears } : {
+    const c = !failed ? { ...raw, clears: uni ? (raw.clears || []).concat("failedUni", "lowered", "retook") : raw.clears } : {
       // failFx: 떨어져도 드는 비용(예: 선거 기탁금).
       text: raw.text, effects: raw.failFx || { happiness: -6, knowledge: 1 },
       result: ((raw.fails || (uni ? UNI_FAILS : FAILS)))[Math.floor(rng() * (raw.fails || (uni ? UNI_FAILS : FAILS)).length)],
@@ -3185,7 +3200,7 @@ this.BTOD_CONFIG = {
   const RAISE_HIGH = G("doctor dentist oriental lawyer judge prosecutor patent pilot quant fund banker consultant vc ai dev data cloud chip blockchain autonomous devops embedded actuary analyst");
   const RAISE_LOW = G("civil police firefighter soldier public corrections court coastGuard guard teacher librarian social caregiver nurseAide familyCare farmer fisher cleaner courier building warehouse craft");
   const RAISE_ART = G("writer musician actor creator webtoon painter photo dancer composer voice progamer");
-  const TEAM = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
+  const TEAM = G("progamer soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
   function yearlyRaise(s, rng) {
     const job = (s.life || {}).job;
     if (!job || job === "founder" || job === "politician") return 0;
@@ -3225,7 +3240,7 @@ this.BTOD_CONFIG = {
 
   // 직급 승진: 한 직장에서 일한 햇수만큼 한 단계씩 오릅니다(직급이 많을수록 간격이 짧습니다).
   // 선수·정치·군·고위 공직·창업은 자기 방식(성적·선거·시험)으로 오르니 건드리지 않습니다.
-  const NO_PROMO = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
+  const NO_PROMO = G("writer musician actor creator webtoon farmer fisher soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
   function promote(s) {
     const l = s.life || {}, ranks = l.ranks || [];
     if (!l.job || NO_PROMO.includes(l.job) || ranks.length < 2) return s;
@@ -3238,6 +3253,18 @@ this.BTOD_CONFIG = {
     const nl = { ...l, rank: rank + 1, promoAt: s.age, pay: Math.round((l.pay || 0) * 1.08) };
     const ns = { ...s, life: nl };
     return { ...ns, moments: (s.moments || []).concat({ age: s.age, text: `${title(ns)}(으)로 한 단계 올랐다.`, good: true }) };
+  }
+  // 나이 제약이 있는 일: 이 나이가 되면 그만두게 됩니다(선수는 뛰는 동안만, 감독·대표가 된 뒤에는 계속).
+  // 프로게이머는 반응 속도가 중요해 30살 안팎에 은퇴하고, 법정 정년이 있는 공직은 60살 안팎입니다.
+  const AGE_LIMIT = { progamer: 30, swimmer: 32, trackfield: 36, soccer: 38, basketball: 38, volleyball: 38, fighter: 38, athlete: 38, baseball: 40, golf: 52, dancer: 45, attendant: 55, soldier: 55, police: 60, firefighter: 60, civil: 60, teacher: 62, pilot: 62 };
+  const PLAYER_JOBS = G("progamer swimmer trackfield soccer basketball volleyball fighter athlete baseball golf");
+  function retireByAge(s) {
+    const l = s.life || {}, lim = AGE_LIMIT[l.job];
+    if (!l.job || !lim || s.age < lim) return s;
+    if (PLAYER_JOBS.includes(l.job) && (l.rank || 0) >= (l.ranks || []).length - 1) return s; // 감독·대표 자리는 계속
+    const t = title(s), jobHist = (l.jobHist || []).concat({ t, a: l.since == null ? s.age : l.since, b: s.age });
+    const life = { ...l, jobHist, lastTitle: t, lastJob: l.job, worked: (l.worked || 0) + s.age - (l.since == null ? s.age : l.since), job: null, pay: 0, sport: null, rank: 0, ranks: null };
+    return { ...s, life, moments: (s.moments || []).concat({ age: s.age, text: `${s.age}살, ${t} 생활을 마치고 은퇴했다.`, good: false }) };
   }
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
   function advance(s, rng, events, moments) {
@@ -3277,7 +3304,7 @@ this.BTOD_CONFIG = {
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
     if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
-    next = promote(next);
+    next = retireByAge(promote(next));
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -3386,7 +3413,7 @@ this.BTOD_CONFIG = {
     if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
     return out.filter((x) => x.t && x.b >= x.a);
   }
-  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, wealth, story, honorsOf, yearlyRaise };
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, retireByAge, AGE_LIMIT, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);
@@ -3971,7 +3998,7 @@ this.BTOD_CONFIG = {
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_retake", label: "재수하기(수능 다시)", gap: 2, show: (st) => { const l = st.life || {}; return !l.job && st.age >= 19 && st.age <= 30 && (!(st.flags || []).includes("sw") || st.age >= 22); } }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
     { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];

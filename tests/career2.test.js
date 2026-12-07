@@ -87,3 +87,63 @@ test("마이스터고 학생은 청소년이어도 원서를 낼 수 있고, 일
   expect(E.available(mk(["academic"]), e.choices[5])).toBe(false);
   expect(E.available(mk(["sw", "dropout"]), e.choices[5])).toBe(false);
 });
+
+describe("상사가 있는 일과 없는 일", () => {
+  const passover = M.events.find((e) => e.id === "passover");
+  const job = (j, extra = {}) => st(30, { job: j, ranks: (M.jobs[j] || {}).ranks, rank: 0, since: 20, pay: 3000, ...extra });
+  test("회사원은 상사가 있고, 프로게이머·작가·농부는 없다", () => {
+    expect(passover.when(job("office"))).toBe(true);
+    ["progamer", "writer", "farmer", "founder", "politician", "soccer"].forEach((j) => expect(passover.when(job(j))).toBe(false));
+  });
+  test("가장 높은 자리에서는 상사 사건이 나오지 않는다", () => {
+    expect(passover.when(job("office", { rank: 5 }))).toBe(false);
+  });
+});
+describe("재수", () => {
+  const e = M.events.find((x) => x.id === "uni_pick"), i = e.choices.findIndex((c) => c.text.includes("재수"));
+  test("대학 선택에 재수가 있고, 고르면 학교·과가 비고 과 선택이 다시 열린다", () => {
+    expect(i).toBeGreaterThan(-1);
+    const s = E.choose(st(19, { student: true, major: "국어국문학", uni: "KAIST", uniTier: 3, uniRegion: "대전" }), e, i);
+    expect(s.life).toMatchObject({ student: false, major: null, uni: null, uniRegion: null });
+    expect(s.flags).toContain("retook");
+    expect(e.choices[i].then).toBe("major");
+    expect(s.age).toBe(20);
+  });
+  test("도전하기 재수: 일 없을 때 열리고, 재수생은 합격률이 오른다", () => {
+    const a = M.events.find((x) => x.id === "act_retake");
+    expect(E.available(st(20, { job: null }), a.choices[0])).toBe(true);
+    expect(E.available(st(20, { job: "dev" }), a.choices[0])).toBe(false);
+    const c = { life: { major: "국어국문학" }, need: { knowledge: 60 } }, base = st(20, {});
+    expect(E.odds({ ...base, flags: ["retook"], stats: { ...base.stats, knowledge: 60 } }, c)).toBeGreaterThan(E.odds({ ...base, stats: { ...base.stats, knowledge: 60 } }, c));
+  });
+});
+
+describe("나이 제약이 있는 일은 정해진 나이에 은퇴한다", () => {
+  const pg = (age, extra = {}) => st(age, { job: "progamer", ranks: M.jobs.progamer.ranks, rank: 1, since: 20, pay: 3000, ...extra });
+  test("프로게이머는 30살이 되면 은퇴해 일이 없어진다", () => {
+    expect(E.retireByAge(pg(29)).life.job).toBe("progamer");
+    const r = E.retireByAge(pg(30));
+    expect(r.life.job).toBeNull(); expect(r.life.pay).toBe(0); expect(r.life.lastJob).toBe("progamer");
+    expect(E.careerOf(r)[0]).toMatchObject({ a: 20, b: 30 });
+    expect(r.moments[r.moments.length - 1].text).toMatch(/은퇴/);
+  });
+  test("감독 자리(맨 위)는 계속 일한다", () => {
+    expect(E.retireByAge(pg(45, { rank: 2 })).life.job).toBe("progamer");
+  });
+  test("축구 선수는 38살, 경찰은 60살, 개발자는 정년이 없다", () => {
+    const j = (job, age, rank = 0) => st(age, { job, ranks: M.jobs[job].ranks, rank, since: 20, pay: 3000 });
+    expect(E.retireByAge(j("soccer", 37)).life.job).toBe("soccer");
+    expect(E.retireByAge(j("soccer", 38)).life.job).toBeNull();
+    expect(E.retireByAge(j("police", 60)).life.job).toBeNull();
+    expect(E.retireByAge(j("dev", 62)).life.job).toBe("dev");
+  });
+  test("advance로 한 해가 지나면 한계 나이에 은퇴한다", () => {
+    const s = E.advance(pg(29));
+    expect(s.age).toBe(30); expect(s.life.job).toBeNull();
+  });
+  test("나이가 들수록 이런 직업에 합격하기 어렵다", () => {
+    const c = { life: { job: "progamer" }, need: { knowledge: 60 } };
+    const mk = (age) => ({ ...st(age, {}), stats: { ...st(age).stats, knowledge: 60 } });
+    expect(E.odds(mk(18), c)).toBeGreaterThan(E.odds(mk(26), c));
+  });
+});
