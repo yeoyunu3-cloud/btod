@@ -113,6 +113,8 @@ describe("재수", () => {
     const a = M.events.find((x) => x.id === "act_retake");
     expect(E.available(st(20, { job: null }), a.choices[0])).toBe(true);
     expect(E.available(st(20, { job: "dev" }), a.choices[0])).toBe(false);
+    const q = E.choose(st(27, { job: "dev", pay: 4000 }), a, 1);
+    expect(q.life).toMatchObject({ job: null, pay: 0, major: null }); expect(q.flags).toContain("retook");
     const c = { life: { major: "국어국문학" }, need: { knowledge: 60 } }, base = st(20, {});
     expect(E.odds({ ...base, flags: ["retook"], stats: { ...base.stats, knowledge: 60 } }, c)).toBeGreaterThan(E.odds({ ...base, stats: { ...base.stats, knowledge: 60 } }, c));
   });

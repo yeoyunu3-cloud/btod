@@ -1687,8 +1687,9 @@ const major = (...m) => (s) => m.includes(L(s).major);
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
 
   // ── 재수: 도전하기에서 언제든 학원에 다니며 수능을 다시 봅니다(마이스터고는 졸업 3년 뒤부터). ──
-  events.push({ id: "act_retake", min: 19, max: 30, text: "수능을 다시 볼까? 한 해를 더 쓰게 된다.", chained: true, choices: [
+  events.push({ id: "act_retake", min: 19, max: 35, text: "수능을 다시 볼까? 한 해를 더 쓰게 된다.", chained: true, choices: [
     c("재수 학원에 등록해 수능을 다시 본다", { knowledge: 6, happiness: -4, money: -800 }, "새벽 자습실에서 한 해를 보냈다. 수능 날 아침은 유난히 추웠다.", { when: (s) => !L(s).job && (!meister(s) || s.age >= 22), skip: 1, sets: ["retook"], clears: ["failedUni"], life: RETAKE, then: "major" }),
+    c("일을 그만두고 재수 학원에 등록한다", { knowledge: 6, happiness: -5, money: -800 }, "사직서를 내고 새벽 자습실로 향했다. 수능 날 아침은 유난히 추웠다.", { when: (s) => Boolean(L(s).job) && (!meister(s) || s.age >= 22), skip: 1, sets: ["retook"], clears: ["failedUni"], life: { ...RETAKE, job: null, pay: 0 }, then: "major" }),
     c("지금 가는 길을 간다", { happiness: 1 }, "책상 위 수험서를 상자에 담아 치웠다."),
   ] });
 
