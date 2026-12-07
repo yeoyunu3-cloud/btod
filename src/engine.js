@@ -230,6 +230,12 @@
       life.abroadYears = (life.abroadYears || 0) + (s.age - (life.abroadSince || s.age)); life.abroadLast = life.abroad;
       life.home = c.returnHome; life.abroad = null; life.visa = null; life.abroadSince = null; life.cost = 300;
     }
+    // 수상: 받은 해와 이름을 쌓습니다. big은 최고 영예로 연봉이 오르고 이름이 알려집니다.
+    if (c.honor) {
+      const nm = String(c.honor).replace("{리그}", life.sport ? Sports.leagueName(life.sport, s.name) : "리그");
+      life.honors = (life.honors || []).concat({ n: nm, a: s.age, b: c.big ? 1 : 0 });
+      if (c.big) life.pay = Math.round((life.pay || 0) * 1.15);
+    }
     if (c.sportMove && life.sport) { life.sport = Sports.move(life.sport, c.sportMove); life.pay = Math.round((life.pay || 0) * (Sports.PAY[c.sportMove] || 1)); }
     if (c.life && "job" in c.life) {
       if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
@@ -399,6 +405,13 @@
 
 
   // 끝에 남는 한 사람의 이야기 ("80억 분의 1"의 부고처럼).
+  // 수상 경력 한 줄: 큰 상부터, 같은 상은 횟수로 묶는다.
+  function honorsOf(s, max = 4) {
+    const list = (s.life || {}).honors || [], by = new Map();
+    list.forEach((h) => { const o = by.get(h.n) || { n: h.n, k: 0, b: 0 }; o.k++; o.b = Math.max(o.b, h.b); by.set(h.n, o); });
+    const all = [...by.values()].sort((a, b) => b.b - a.b || b.k - a.k).map((o) => (o.k > 1 ? `${o.n} ×${o.k}` : o.n));
+    return all.length ? all.slice(0, max).join(", ") + (all.length > max ? ` 외 ${all.length - max}` : "") : "";
+  }
   function story(s, birthPlace) {
     const l = s.life || {}, out = [`${birthPlace}에서 태어났습니다.`];
     if (has(s, "sw")) out.push("부산의 소프트웨어 고등학교를 다녔습니다.");
@@ -411,6 +424,8 @@
     if (l.job) out.push(`${years}년을 일했고, 마지막엔 ${josa(title(s), "이었습니다.", "였습니다.")}`);
     else if (l.lastTitle && (l.retired || s.age >= 65)) out.push(`${years}년을 일했고, ${josa(l.lastTitle, "으로", "로")} 일하다 은퇴했습니다.`);
     else if (l.lastTitle) out.push(`${years}년을 일했고, 마지막 일은 ${josa(l.lastTitle, "이었습니다.", "였습니다.")}`);
+    const hon = honorsOf(s, 5);
+    if (hon) out.push(`선수로서 ${hon}의 영예를 안았습니다.`);
     const abroadYears = (l.abroadYears || 0) + (l.abroad ? s.age - (l.abroadSince || s.age) : 0), where = l.abroad || l.abroadLast;
     if (where && abroadYears) out.push(`${where}에서 ${abroadYears}년을 살았습니다.`);
     else if (where) out.push(`${where}에서 살았습니다.`);
@@ -431,7 +446,7 @@
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

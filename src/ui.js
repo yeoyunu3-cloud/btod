@@ -361,7 +361,7 @@
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed && pp0.spouse ? ` · 배우자 ${pp0.spouse.name}` : L.dating(state) && pp0.partner ? ` · 연인 ${pp0.partner.name}` : "") + (kidNames ? ` · 아이 ${kidNames}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
-    return [["출생", P.birthPlace], ["거주", live], ...(l.home === "해외" || l.nation ? [["국적", l.nation || "대한민국"]] : []), ...(l.home === "해외" && l.visa ? [["체류", l.visa]] : []), ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
+    return [["출생", P.birthPlace], ["거주", live], ...(l.home === "해외" || l.nation ? [["국적", l.nation || "대한민국"]] : []), ...(l.home === "해외" && l.visa ? [["체류", l.visa]] : []), ["가족", fam], ["학력", school], ["직업", job], ...(E.honorsOf(state) ? [["수상", E.honorsOf(state, 3)]] : []), ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
   }
 
   // 한글 이름을 로마자로 (국어의 로마자 표기법을 단순하게 따릅니다).
