@@ -13,6 +13,7 @@
   const SPOUSE_JOBS = ["간호사", "회사원", "교사", "디자이너", "개발자", "요리사", "공무원", "약사", "작가", "자영업자", "연구원", "은행원"];
   const KID_JOBS = ["회사원", "개발자", "교사", "간호사", "디자이너", "요리사", "공무원", "연구원", "유튜버", "의사", "기자", "녹차 농부"];
   const PLACES = ["서울", "부산", "하동", "대전", "광주", "제주", "진주"];
+  const WORK_CITIES = ["서울", "서울", "서울", "부산", "대전", "광주", "진주"];
   const FEMALE = ["서연", "지우", "하은", "예린", "수아", "유나", "채원", "지안", "윤서", "다은", "소율", "나연", "가은"];
   const MALE = ["민준", "도윤", "서준", "지호", "시우", "은우", "하준", "현우", "건우", "태윤", "주원"];
   const personName = (key, given) => pick(SURNAMES, key + "/s") + pick(given || GIVEN, key + "/g");
@@ -48,7 +49,15 @@
     if (l.student && l.uniRegion) return l.uniRegion;
     if (l.home) return l.home === "하동" ? HOME(s) : l.home;
     if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
-    if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
+    // 사는 곳은 다니는 학교나 회사가 있는 곳을 따릅니다(제주는 관광 일을 할 때만).
+    if (a >= 20 && a < 65) {
+      const nm = s.name || "나";
+      if (l.job === "politician") return (l.rank || 0) <= 1 ? "하동" : (l.rank || 0) === 2 ? "창원" : "서울";
+      if (["farmer", "fisher", "smartfarm"].includes(l.job)) return "하동";
+      if (["hotelier", "travel"].includes(l.job) && hash(nm + "/jeju") < 0.5) return "제주";
+      if (l.job && l.uniRegion && hash(nm + "/" + l.job + "/near") < 0.6) return l.uniRegion;
+      return pick(WORK_CITIES, nm + "/" + (l.job || l.uniRegion || "city") + "/work");
+    }
     return HOME(s);
   }
 

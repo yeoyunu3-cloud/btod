@@ -60,7 +60,7 @@
   const founder = (s) => L(s).job === "founder";
   // 사무실에서 일어나는 일(팀장·야근·회식)은 운동선수나 창업가에게는 맞지 않습니다.
   const ATHLETE_JOBS = ["soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "athlete", "coach"];
-  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job);
+  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job) && L(s).job !== "politician";
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
   const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
@@ -1149,18 +1149,18 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
     ], { weight: 15, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
-      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 42 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
-      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 48 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
-      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 55 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
-      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
-      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
+      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 42 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1, pay: 4500 }), fails: LOSE }),
+      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 48 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2, pay: 7000 }), fails: LOSE }),
+      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 55 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE }),
+      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4, pay: 15000 }), fails: LOSE }),
+      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5, pay: 25000 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
     ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     // ── 직접 도전 ── 화면의 '도전' 칸 버튼으로만 열립니다(chained).
     // 지역구 국회의원: 피선거권은 만 18세, 기탁금 1500만 원. 표는 실력과 유대에서 나옵니다(bar가 기준선).
     r("act_assembly", 18, 100, "지역구 국회의원 선거에 나가기로 했다. 기탁금 1500만 원을 맡겨야 한다.", [
-      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
-      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
       c("이번에는 접는다", { health: 1 }, "선거 사무실 계약을 취소했다."),
     ], { chained: true, when: (s) => s.age >= 18 && !(L(s).job === "politician" && rank(s) >= 3) }),
     // 창업: 회사가 어떻게 될지는 그 뒤 투자·위기·매각 사건이 정합니다.
@@ -1679,6 +1679,21 @@ const major = (...m) => (s) => m.includes(L(s).major);
     when: (s) => Boolean(L(s).job) && L(s).job !== "founder" && s.age >= 22,
     choices: [c("같은 일로 더 큰 회사에 옮긴다", { knowledge: 2, happiness: 2, bond: -2 }, "연봉이 올랐지만 새 팀에서 다시 시작이다.", { add: { pay: 400 } })]
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
+
+  // ── 회사에 원서 넣기: 도전하기에서 언제든 이력서를 낼 수 있습니다(합격 여부는 실력과 운). ──
+  events.push({ id: "act_apply", min: 19, max: 64, text: "이력서를 쓴다. 어디에 원서를 낼까?", chained: true, choices: [
+    c("대기업에 원서를 넣는다", { knowledge: 2 }, "자기소개서를 열두 번 고쳐 썼다. 서류를 통과했다.", { need: { knowledge: 60 }, when: (s) => !L(s).job, life: hire("office", { pay: 4800 }) }),
+    c("은행에 원서를 넣는다", { knowledge: 2 }, "필기 시험장에 수험표를 들고 들어갔다. 합격 메일이 왔다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("banker") }),
+    c("IT 회사에 원서를 넣는다", { knowledge: 2 }, "코딩 테스트를 통과하고 면접을 봤다.", { need: { knowledge: 45 }, when: (s) => !L(s).job && it(s), life: hire("dev") }),
+    c("공기업에 원서를 넣는다", { knowledge: 2 }, "NCS 문제집을 세 권 풀었다. 최종 합격이었다.", { need: { knowledge: 55 }, when: (s) => !L(s).job, life: hire("public") }),
+    c("9급 공무원 시험을 본다", { knowledge: 3 }, "노량진 독서실에서 한 해를 보냈다. 합격자 명단에 이름이 있었다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("civil"), skip: 1 }),
+    c("중소기업에 원서를 넣는다", { knowledge: 1 }, "면접관이 내일부터 나올 수 있냐고 물었다.", { need: { knowledge: 25 }, when: (s) => !L(s).job, life: hire("office", { pay: 3000 }) }),
+    c("조금 더 준비한다", { knowledge: 3 }, "이력서를 닫고 책을 다시 폈다."),
+  ] });
+  events.push({ id: "resume", min: 22, max: 45, text: "일을 구해야 할 때다. 이력서를 써 볼까?", weight: 5, repeat: 6, when: (s) => free(s) && s.age >= 22, choices: [
+    c("원서를 넣으러 간다", { knowledge: 1 }, "사진관에서 증명사진을 찍었다.", { then: "act_apply" }),
+    c("조금 더 쉬기로 한다", { happiness: 2 }, "통장 잔고를 한 번 보고 덮었다."),
+  ] });
 
   // ── 평범한 사람으로 시작하기 ───────────────────────────────
   // 하동 이야기를 모르는 사람도 몰입할 수 있게, 실제 추억(어릴 때의 고정 사건)을 걷어 내고

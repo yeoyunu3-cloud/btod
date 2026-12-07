@@ -729,7 +729,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   const founder = (s) => L(s).job === "founder";
   // 사무실에서 일어나는 일(팀장·야근·회식)은 운동선수나 창업가에게는 맞지 않습니다.
   const ATHLETE_JOBS = ["soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "athlete", "coach"];
-  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job);
+  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job) && L(s).job !== "politician";
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
   const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
@@ -1818,18 +1818,18 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("이번엔 다음을 기약한다", { health: 2, bond: 2 }, "동기가 먼저 올라갔다. 축하 화분을 보냈다."),
     ], { weight: 15, repeat: 1, when: (s) => ["officer", "senior"].includes(L(s).job) && rank(s) < L(s).ranks.length - 1 && s.age - (L(s).since || s.age) >= 1 }),
     r("election", 25, 80, "선거철이다. 출마할까?", [
-      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 42 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1 }), fails: LOSE }),
-      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 48 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2 }), fails: LOSE }),
-      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 55 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3 }), fails: LOSE }),
-      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4 }), fails: LOSE }),
-      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5 }), fails: LOSE }),
+      c("하동군의원에 출마한다", { health: -3, money: -300 }, "당선. 군청 앞 현수막에 내 얼굴이 걸렸다.", { vote: true, need: { knowledge: 42 }, when: (s) => rank(s) === 0, life: hire("politician", { rank: 1, pay: 4500 }), fails: LOSE }),
+      c("경상남도의원에 출마한다", { health: -3, money: -500 }, "당선. 창원 도의회로 출근하게 됐다.", { vote: true, need: { knowledge: 48 }, when: (s) => rank(s) === 1, life: hire("politician", { rank: 2, pay: 7000 }), fails: LOSE }),
+      c("국회의원에 출마한다", { health: -4, money: -1000 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, need: { knowledge: 55 }, when: (s) => rank(s) === 2, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE }),
+      c("당 대표 경선에 나간다", { health: -4, bond: -2 }, "대표가 됐다. 어제의 동료가 오늘의 적이 됐다.", { vote: true, need: { knowledge: 60 }, when: (s) => rank(s) === 3, life: hire("politician", { rank: 4, pay: 15000 }), fails: LOSE }),
+      c("대통령 선거에 출마한다", { health: -6, money: -2000 }, "새벽 개표 끝에 당선. 하동 읍내에 축하 현수막이 백 개 걸렸다.", { vote: true, need: { knowledge: 65 }, when: (s) => rank(s) === 4 && s.age >= 40, life: hire("politician", { rank: 5, pay: 25000 }), fails: LOSE }),
       c("이번엔 나가지 않는다", { health: 2, bond: 2 }, "다른 후보의 선거 사무실에 떡을 돌렸다."),
     ], { weight: 6, repeat: 4, when: (s) => L(s).job === "politician" && rank(s) < 5 }),
     // ── 직접 도전 ── 화면의 '도전' 칸 버튼으로만 열립니다(chained).
     // 지역구 국회의원: 피선거권은 만 18세, 기탁금 1500만 원. 표는 실력과 유대에서 나옵니다(bar가 기준선).
     r("act_assembly", 18, 100, "지역구 국회의원 선거에 나가기로 했다. 기탁금 1500만 원을 맡겨야 한다.", [
-      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
-      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("정당 공천을 받아 출마한다", { health: -4, money: -1500 }, "당선. 금배지를 달고 여의도에 들어섰다.", { vote: true, bar: 52, need: { knowledge: 45, money: 1500 }, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
+      c("무소속으로 출마한다", { health: -5, money: -1500, bond: 3 }, "무소속 돌풍. 개표 마지막에 뒤집었다.", { vote: true, bar: 62, need: { money: 1500 }, life: hire("politician", { rank: 3, pay: 15000 }), fails: LOSE, failFx: { happiness: -6, health: -3, money: -1500 } }),
       c("이번에는 접는다", { health: 1 }, "선거 사무실 계약을 취소했다."),
     ], { chained: true, when: (s) => s.age >= 18 && !(L(s).job === "politician" && rank(s) >= 3) }),
     // 창업: 회사가 어떻게 될지는 그 뒤 투자·위기·매각 사건이 정합니다.
@@ -2349,6 +2349,21 @@ const major = (...m) => (s) => m.includes(L(s).major);
     choices: [c("같은 일로 더 큰 회사에 옮긴다", { knowledge: 2, happiness: 2, bond: -2 }, "연봉이 올랐지만 새 팀에서 다시 시작이다.", { add: { pay: 400 } })]
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
 
+  // ── 회사에 원서 넣기: 도전하기에서 언제든 이력서를 낼 수 있습니다(합격 여부는 실력과 운). ──
+  events.push({ id: "act_apply", min: 19, max: 64, text: "이력서를 쓴다. 어디에 원서를 낼까?", chained: true, choices: [
+    c("대기업에 원서를 넣는다", { knowledge: 2 }, "자기소개서를 열두 번 고쳐 썼다. 서류를 통과했다.", { need: { knowledge: 60 }, when: (s) => !L(s).job, life: hire("office", { pay: 4800 }) }),
+    c("은행에 원서를 넣는다", { knowledge: 2 }, "필기 시험장에 수험표를 들고 들어갔다. 합격 메일이 왔다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("banker") }),
+    c("IT 회사에 원서를 넣는다", { knowledge: 2 }, "코딩 테스트를 통과하고 면접을 봤다.", { need: { knowledge: 45 }, when: (s) => !L(s).job && it(s), life: hire("dev") }),
+    c("공기업에 원서를 넣는다", { knowledge: 2 }, "NCS 문제집을 세 권 풀었다. 최종 합격이었다.", { need: { knowledge: 55 }, when: (s) => !L(s).job, life: hire("public") }),
+    c("9급 공무원 시험을 본다", { knowledge: 3 }, "노량진 독서실에서 한 해를 보냈다. 합격자 명단에 이름이 있었다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("civil"), skip: 1 }),
+    c("중소기업에 원서를 넣는다", { knowledge: 1 }, "면접관이 내일부터 나올 수 있냐고 물었다.", { need: { knowledge: 25 }, when: (s) => !L(s).job, life: hire("office", { pay: 3000 }) }),
+    c("조금 더 준비한다", { knowledge: 3 }, "이력서를 닫고 책을 다시 폈다."),
+  ] });
+  events.push({ id: "resume", min: 22, max: 45, text: "일을 구해야 할 때다. 이력서를 써 볼까?", weight: 5, repeat: 6, when: (s) => free(s) && s.age >= 22, choices: [
+    c("원서를 넣으러 간다", { knowledge: 1 }, "사진관에서 증명사진을 찍었다.", { then: "act_apply" }),
+    c("조금 더 쉬기로 한다", { happiness: 2 }, "통장 잔고를 한 번 보고 덮었다."),
+  ] });
+
   // ── 평범한 사람으로 시작하기 ───────────────────────────────
   // 하동 이야기를 모르는 사람도 몰입할 수 있게, 실제 추억(어릴 때의 고정 사건)을 걷어 내고
   // 고향 이름·가족 호칭을 일반적인 말로 바꾼 판을 만듭니다. 선택지와 능력치 규칙은 그대로입니다.
@@ -2415,7 +2430,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":92.7,"blind":99.8,"old":92.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.1,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.8,"phd":6.3,"latearmy":2.5,"retake":10.5,"jobhunt":66.6,"f_biz":14.4,"f_tech":12.7,"f_care":16.2,"f_public":14.9,"f_art":13.7,"f_service":15.6,"f_make":14.2,"f_state":15.3,"f_biz2":6,"f_tech2":4.5,"f_care2":3.9,"f_public2":2.5,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":29.1,"uni_pick":24.5,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":48.7,"viral":4.6,"stars":1.2,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.1,"promote":56,"overtime":43.6,"sideproject":23.5,"layoff":19.7,"invest":15.7,"exit":3,"fail":17.7,"retire":55.2,"closeshop":13.8,"loner-work":33.9,"loner-friend":72.5,"mixer-work":26.2,"mixer-help":47.7,"meet":70,"earlyblind":38.6,"act_blind":0,"echo-coder":33.3,"echo-music":12.3,"echo-athlete":29.2,"echo-smoker":5.1,"echo-gamer":20.1,"echo-leader":3.3,"echo-kept":29.8,"echo-scholar":8.6,"bondlow":0,"coworker":0,"fight":20.6,"propose":38.2,"ourwedding":14.5,"newlywed":1.9,"spouseJob":7.1,"anniversary":10,"baby":6.5,"babynews":3,"kidschool":2.2,"crisis":4.1,"loss":6.9,"grandkid":3,"wedding":46.6,"sisjob":47.3,"homecall":45.9,"parents":88,"trip":85.4,"move":63.6,"act_emigrate":2.7,"mv_route":2.5,"act_status":1.4,"act_return":0,"house":57.7,"gohome":41.5,"checkup":88.1,"ill":76.6,"chronic":75.6,"quit":5,"hobby":92.6,"kidhobby":51.8,"market":78.6,"crash":23.7,"windfall":52.4,"passover":49.9,"credit":39.6,"fired":23.8,"bankrupt":14.8,"gapyear":12.9,"secondcall":12.3,"mentor":9.8,"scout":5.2,"station":6.2,"obituary":77.7,"knee":62.1,"scam":29.7,"classmates":67.8,"grandsit":1.5,"lonely":57.7,"will":49.8,"kid_college":1.3,"kid_admit":1.1,"kid_tuition":1.8,"friendcall":90.8,"give":75.4,"volunteer":70.4,"act_switch":0};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":91.7,"blind":99.7,"old":91.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.4,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.6,"phd":6.2,"latearmy":2.2,"retake":10.4,"jobhunt":59.3,"f_biz":11.4,"f_tech":10.7,"f_care":13.5,"f_public":12.7,"f_art":11.7,"f_service":12.5,"f_make":11.8,"f_state":12.1,"f_biz2":4.2,"f_tech2":3.8,"f_care2":3.4,"f_public2":2.4,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.6,"f_make2":1.3,"major":28.9,"uni_pick":24.3,"m_tech":5.5,"m_med":5.5,"m_soc":6.1,"m_sci":4.9,"m_hum":6.2,"m_art":5.6,"college":8.5,"progamer":3.8,"switch":50,"viral":4.5,"stars":1,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":58,"overtime":43.8,"sideproject":24.9,"layoff":19.7,"invest":15.4,"exit":3.3,"fail":17.8,"retire":57.6,"closeshop":13.7,"loner-work":36,"loner-friend":72,"mixer-work":27,"mixer-help":46.8,"meet":68.3,"earlyblind":36.5,"act_blind":0,"echo-coder":32.8,"echo-music":11.9,"echo-athlete":29,"echo-smoker":5.4,"echo-gamer":19.5,"echo-leader":3.1,"echo-kept":29.7,"echo-scholar":8.5,"bondlow":0,"coworker":0,"fight":19.5,"propose":36.4,"ourwedding":13,"newlywed":2.2,"spouseJob":6.5,"anniversary":8.8,"baby":5.4,"babynews":2.8,"kidschool":1.8,"crisis":4.3,"loss":5.8,"grandkid":2.8,"wedding":44,"sisjob":45,"homecall":45,"parents":87.8,"trip":82.9,"move":61.9,"act_emigrate":2.8,"mv_route":2.6,"act_status":1.6,"act_return":0,"house":58.4,"gohome":41.8,"checkup":87.8,"ill":76.4,"chronic":75.6,"quit":4.8,"hobby":92.2,"kidhobby":51.8,"market":79,"crash":24.8,"windfall":48.9,"passover":49,"credit":42.6,"fired":22.7,"bankrupt":14.7,"gapyear":12.7,"secondcall":10.7,"mentor":10.4,"scout":4.7,"station":6,"obituary":77.8,"knee":61.2,"scam":28.1,"classmates":66.5,"grandsit":1.2,"lonely":55.7,"will":46.6,"kid_college":1,"kid_admit":1,"kid_tuition":1.5,"friendcall":89.4,"give":75,"volunteer":69.4,"act_switch":0,"act_apply":29.1,"resume":45.9};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2447,6 +2462,7 @@ this.BTOD_CONFIG = {
   const SPOUSE_JOBS = ["간호사", "회사원", "교사", "디자이너", "개발자", "요리사", "공무원", "약사", "작가", "자영업자", "연구원", "은행원"];
   const KID_JOBS = ["회사원", "개발자", "교사", "간호사", "디자이너", "요리사", "공무원", "연구원", "유튜버", "의사", "기자", "녹차 농부"];
   const PLACES = ["서울", "부산", "하동", "대전", "광주", "제주", "진주"];
+  const WORK_CITIES = ["서울", "서울", "서울", "부산", "대전", "광주", "진주"];
   const FEMALE = ["서연", "지우", "하은", "예린", "수아", "유나", "채원", "지안", "윤서", "다은", "소율", "나연", "가은"];
   const MALE = ["민준", "도윤", "서준", "지호", "시우", "은우", "하준", "현우", "건우", "태윤", "주원"];
   const personName = (key, given) => pick(SURNAMES, key + "/s") + pick(given || GIVEN, key + "/g");
@@ -2482,7 +2498,15 @@ this.BTOD_CONFIG = {
     if (l.student && l.uniRegion) return l.uniRegion;
     if (l.home) return l.home === "하동" ? HOME(s) : l.home;
     if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
-    if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
+    // 사는 곳은 다니는 학교나 회사가 있는 곳을 따릅니다(제주는 관광 일을 할 때만).
+    if (a >= 20 && a < 65) {
+      const nm = s.name || "나";
+      if (l.job === "politician") return (l.rank || 0) <= 1 ? "하동" : (l.rank || 0) === 2 ? "창원" : "서울";
+      if (["farmer", "fisher", "smartfarm"].includes(l.job)) return "하동";
+      if (["hotelier", "travel"].includes(l.job) && hash(nm + "/jeju") < 0.5) return "제주";
+      if (l.job && l.uniRegion && hash(nm + "/" + l.job + "/near") < 0.6) return l.uniRegion;
+      return pick(WORK_CITIES, nm + "/" + (l.job || l.uniRegion || "city") + "/work");
+    }
     return HOME(s);
   }
 
@@ -3945,7 +3969,7 @@ this.BTOD_CONFIG = {
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && st.age >= 19; } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
     { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];

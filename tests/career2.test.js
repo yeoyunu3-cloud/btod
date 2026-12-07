@@ -50,3 +50,33 @@ test("등록금을 내 주면 관계가 오르고 모른 척하면 떨어진다"
   expect(E.choose(s, e, 0).stats.bond).toBeGreaterThan(s.stats.bond);
   expect(E.choose(s, e, 2).stats.bond).toBeLessThan(s.stats.bond);
 });
+
+describe("현실 고증", () => {
+  const pol = (rank) => st(55, { job: "politician", ranks: M.jobs.politician.ranks, rank, pay: 1800, since: 50 });
+  test("정치인에게는 사무실 상사 사건이 나오지 않는다", () => {
+    const bosses = M.events.filter((e) => /팀장|야근|회식/.test(e.text) && e.when);
+    expect(bosses.length).toBeGreaterThan(0);
+    bosses.forEach((e) => expect(e.when(pol(5))).toBe(false));
+  });
+  test("대통령·국회의원·당 대표는 연봉이 실제처럼 높다", () => {
+    const ch = (id) => M.events.find((e) => e.id === "act_assembly" || true) && M.events.flatMap((e) => e.choices).filter((c) => c.life && c.life.job === "politician" && c.life.rank === id);
+    expect(Math.max(...ch(5).map((c) => c.life.pay))).toBeGreaterThanOrEqual(20000);
+    expect(Math.min(...ch(3).map((c) => c.life.pay))).toBeGreaterThanOrEqual(10000);
+    expect(Math.min(...ch(4).map((c) => c.life.pay))).toBeGreaterThanOrEqual(10000);
+  });
+  test("원서 넣기: 일이 없을 때만 열리고, 합격하면 취업", () => {
+    const e = M.events.find((x) => x.id === "act_apply"), s = st(26, { job: null });
+    expect(E.available(s, e.choices[0])).toBe(true);
+    expect(E.available(st(26, { job: "dev" }), e.choices[0])).toBe(false);
+    const got = E.choose(s, e, 0);
+    expect(got.life.job).toBe("office");
+  });
+  test("거주지는 학교·회사 지역을 따르고 제주가 되지 않는다", () => {
+    const places = new Set();
+    for (let i = 0; i < 60; i++) places.add(L.homeOf({ name: "사람" + i, age: 35, flags: [], life: { job: "dev" } }));
+    expect(places.has("제주")).toBe(false);
+    expect(L.homeOf({ name: "가", age: 30, flags: [], life: { job: "dev", uniRegion: "대전" } })).toMatch(/대전|서울|부산|광주|진주/);
+    expect(L.homeOf({ name: "가", age: 40, flags: [], life: { job: "politician", rank: 5 } })).toBe("서울");
+    expect(L.homeOf({ name: "가", age: 40, flags: [], life: { job: "farmer" } })).toBe("하동");
+  });
+});
