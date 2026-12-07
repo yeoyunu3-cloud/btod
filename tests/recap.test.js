@@ -46,3 +46,19 @@ describe("timeline: 시간표", () => {
     for (let t = 0; t < tl.total; t += 0.25) { const a = tl.at(t).age; expect(a).toBeGreaterThanOrEqual(prev); prev = a; }
   });
 });
+
+describe("이정표: 결혼·아이·해외·수상", () => {
+  const rich = (l = log(30)) => ({ ...state(l, 80), life: { marriedAt: 30, abroad: "독일", abroadSince: 27, visa: "영주권", honors: [{ n: "발롱도르 위너", a: 29, b: 1 }, { n: "득점왕", a: 25, b: 0 }] }, people: { spouse: { name: "이서연" }, kids: [{ name: "박지후", bornAt: 33 }] } });
+  test("삶의 큰일이 이정표 장면으로 들어간다", () => {
+    const b = R.beats(rich(), { max: 15 });
+    const t = b.filter((x) => x.kind === "mile").map((x) => x.title).join("|");
+    expect(t).toContain("발롱도르 위너"); expect(t).toContain("가정을 이뤘다"); expect(t).toContain("독일로 떠났다");
+  });
+  test("max를 넘지 않고 나이순이며 모든 장면에 시기 이름이 있다", () => {
+    const b = R.beats(rich(), { max: 15 });
+    expect(b.length).toBeLessThanOrEqual(15);
+    expect(b.every((x) => x.stage)).toBe(true);
+    expect(b.map((x) => x.age)).toEqual([...b.map((x) => x.age)].sort((p, q) => p - q));
+  });
+  test("시기 이름", () => { expect([R.stageOf(5), R.stageOf(16), R.stageOf(28), R.stageOf(50), R.stageOf(72)]).toEqual(["어린 시절", "청소년기", "청년기", "중년기", "노년기"]); });
+});

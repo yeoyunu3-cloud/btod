@@ -86,7 +86,9 @@
     bike: { label: "자전거", cost: 30, fx: { health: 2 }, from: 7 },
     phone: { label: "스마트폰", cost: 100, fx: { happiness: 2, bond: 1 }, from: 10 },
     computer: { label: "컴퓨터·노트북", cost: 200, fx: { knowledge: 3 }, from: 10 },
-    car: { label: "자동차", cost: 3000, fx: { happiness: 3 }, upkeep: 200, from: 20 },
+    car: { label: "승용차", cost: 3000, fx: { happiness: 3 }, upkeep: 200, from: 20 },
+    truck: { label: "트럭", cost: 4000, fx: { happiness: 1, bond: 1 }, upkeep: 300, from: 21 },
+    supercar: { label: "슈퍼카", cost: 30000, fx: { happiness: 9, bond: 2 }, upkeep: 1500, from: 24 },
     house: { label: "내 집", from: 25 },
   };
   const ASSETS = {
@@ -98,8 +100,12 @@
   const housePrice = (s) => HOUSE_PRICE[(s.life || {}).home] || 45000;
   const DOWN = 0.3; // 집값 가운데 내 돈으로 내야 하는 몫
 
+  // 건물: 월세가 들어오는 투자용 부동산. 여러 채를 사고 팔 수 있다(최대 5채).
+  const BUILDING_X = 1.6, RENT = 0.04, MAX_BUILDINGS = 5;
+  const buildingPrice = (s) => Math.round(housePrice(s) * BUILDING_X);
+  const estateValue = (s) => (s.estate || []).reduce((t, e) => t + e.price, 0);
   const invested = (s) => Object.values(s.assets || {}).reduce((t, v) => t + v, 0);
-  const netWorth = (s) => Math.round((s.money || 0) + invested(s) + (s.house || 0) - (s.loan || 0));
+  const netWorth = (s) => Math.round((s.money || 0) + invested(s) + (s.house || 0) + estateValue(s) - (s.loan || 0));
 
   function spendBlock(s, key) {
     const x = SPEND[key];
@@ -118,6 +124,38 @@
     const cost = key === "house" ? Math.round(housePrice(s) * DOWN) : x.cost;
     if (s.money < cost) return "돈이 모자람";
     return null;
+  }
+  function buildingBlock(s) {
+    if (s.age < 28) return "28살부터";
+    if ((s.estate || []).length >= MAX_BUILDINGS) return "더는 살 수 없음";
+    if (s.money < Math.round(buildingPrice(s) * DOWN)) return "돈이 모자람";
+    return null;
+  }
+  function buyBuilding(s) {
+    const why = buildingBlock(s); if (why) throw new Error(why);
+    const price = buildingPrice(s), down = Math.round(price * DOWN), debt = price - down;
+    return {
+      ...s, money: s.money - down, loan: (s.loan || 0) + debt, estate: (s.estate || []).concat({ price, debt, age: s.age }),
+      stats: bump(s.stats, { happiness: 3 }),
+      moments: (s.moments || []).concat({ age: s.age, text: `${wealth(price)}짜리 건물을 샀다. 대출 ${wealth(debt)}.`, good: true }),
+    };
+  }
+  function sellBuilding(s, i) {
+    const e = (s.estate || [])[i]; if (!e) throw new Error("없는 건물");
+    const pay = Math.min(e.debt, s.loan || 0);
+    return {
+      ...s, money: s.money + e.price - pay, loan: (s.loan || 0) - pay, estate: s.estate.filter((_, k) => k !== i),
+      moments: (s.moments || []).concat({ age: s.age, text: `건물을 ${wealth(e.price)}에 팔았다.`, good: true }),
+    };
+  }
+  function sellHouse(s) {
+    if (!s.house) throw new Error("파는 집 없음");
+    const owe = Math.max(0, Math.min(s.loan || 0, (s.loan || 0) - (s.estate || []).reduce((t, e) => t + e.debt, 0)));
+    return {
+      ...s, money: s.money + s.house - owe, loan: (s.loan || 0) - owe, house: 0, owned: (s.owned || []).filter((k) => k !== "house"),
+      life: { ...s.life, owner: false, cost: Math.round(((s.life || {}).cost || 0) * 2) },
+      moments: (s.moments || []).concat({ age: s.age, text: `살던 집을 ${wealth(s.house)}에 팔았다.`, good: true }),
+    };
   }
   function investBlock(s, kind, amount) {
     const x = ASSETS[kind];
@@ -162,10 +200,14 @@
 
   // 한 해의 돈: 투자 수익, 집값, 대출 상환, 차 유지비, 어릴 때 용돈.
   function yearMoney(s, rng) {
-    const assets = { ...(s.assets || {}) }, ret = {};
+    const assets = { ...(s.assets || {}) }, ret = {}, jack = {};
     Object.entries(ASSETS).forEach(([k, a]) => {
       if (!assets[k]) return;
-      const r = rng ? a.mean + a.sd * ((rng() + rng() + rng()) - 1.5) * 2 : a.mean;
+      const know = (s.stats || {}).knowledge ?? 50;
+      let r = rng ? a.mean + a.sd * ((rng() + rng() + rng()) - 1.5) * 2 : a.mean;
+      // 공부한 만큼 보는 눈이 있다: 아는 것이 많을수록 대박이 날 확률이 올라간다.
+      const chance = k === "coin" ? 0.01 + know * 0.0012 : k === "stock" ? 0.01 + know * 0.0004 : 0;
+      if (rng && chance && rng() < chance) { r = k === "coin" ? 1.5 + rng() * 1.5 : 0.5 + rng() * 0.4; jack[k] = true; }
       ret[k] = Math.max(-0.9, r);
       assets[k] = Math.round(assets[k] * (1 + ret[k]));
     });
@@ -179,9 +221,12 @@
       if (spare > 0) pay = Math.min(owe, pay + spare * 0.5);
       loan = Math.max(0, Math.round(owe - pay)); money -= Math.round(pay);
     }
-    if ((s.owned || []).includes("car")) money -= GOODS.car.upkeep;
+    (s.owned || []).forEach((k) => { if (GOODS[k] && GOODS[k].upkeep) money -= GOODS[k].upkeep; });
+    // 건물은 해마다 월세(값의 4%)가 들어오고 값이 오르내린다.
+    const estate = (s.estate || []).map((e) => ({ ...e, price: Math.round(e.price * (1 + 0.03 + (rng ? (rng() - 0.5) * 0.1 : 0))) }));
+    estate.forEach((e) => { money += Math.round(e.price * RENT); });
     if (s.age >= 8 && s.age < 19) money += 20; // 용돈
-    return { money: Math.round(money), assets, loan, house, ret };
+    return { money: Math.round(money), assets, loan, house, ret, jack, estate };
   }
 
   // ── 사람들 ───────────────────────────────────────────
@@ -236,7 +281,7 @@
     return "가족과 오랜 친구들";
   }
 
-  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
+  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);

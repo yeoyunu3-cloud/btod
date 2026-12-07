@@ -107,3 +107,20 @@ test("체육 계열 고교를 나온 선수는 지식이 낮아도 체육 특기
   expect(E.available({ ...s, flags: ["academic"] }, after.choices[tk])).toBe(false);
   expect(E.choose(s, after, tk, () => 0).life).toMatchObject({ student: true, major: "체육" });
 });
+
+test("해외 구단이 먼저 영입 제안을 한다 (1·2부 국내 선수)", () => {
+  const e = M.events.find((x) => x.id === "sp_abroad");
+  const s = { ...st({ life: { job: "soccer", since: 20, pay: 3000, sport: { kind: "soccer", tier: 0, abroad: false, clubNo: 0 } } }), age: 26 };
+  expect(e.when(s)).toBe(true);
+  expect(e.when({ ...s, life: { ...s.life, sport: { ...s.life.sport, abroad: true } } })).toBe(false);
+  const moved = E.choose(s, e, 0);
+  expect(moved.life.sport.abroad).toBe(true);
+});
+test("은퇴한 선수는 해외 구단 지도자 제안을 받을 수 있다", () => {
+  const e = M.events.find((x) => x.id === "coach_abroad");
+  const s = { ...st({}), age: 40, life: { job: "coach", lastJob: "soccer", since: 36, pay: 2800 } };
+  expect(e.when(s)).toBe(true);
+  const t = E.choose(s, e, 0);
+  expect(t.life.coachAbroad).toBe(true);
+  expect(E.title(t)).toMatch(/^해외 구단 /);
+});

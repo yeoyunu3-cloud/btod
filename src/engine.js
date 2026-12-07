@@ -42,7 +42,7 @@
     ],
     work: [
       { at: 3, text: "일이 손에 익었다. 연봉이 조금 올랐다.", pay: 0.05, note: "연봉 +5%" },
-      { at: 5, text: "믿고 맡기는 사람이 되었다.", pay: 0.1, rank: 1, note: "연봉 +10%, 한 단계 승진" },
+      { at: 5, text: "믿고 맡기는 사람이 되었다.", pay: 0.1, rank: 1, note: "연봉 +10%, 한 단계 성장" },
       { at: 10, text: "업계에서 이름이 알려졌다.", pay: 0.15, sets: ["known"], note: "연봉 +15%, 지원할 때 +6%" },
     ],
     hobby: [
@@ -295,6 +295,21 @@
     };
   }
 
+  // 직업마다 해마다 오르는 연봉이 다릅니다(첫 연봉은 직업 표의 값 그대로).
+  const G = (s) => s.split(" ");
+  const RAISE_HIGH = G("doctor dentist oriental lawyer judge prosecutor patent pilot quant fund banker consultant vc ai dev data cloud chip blockchain autonomous devops embedded actuary analyst");
+  const RAISE_LOW = G("civil police firefighter soldier public corrections court coastGuard guard teacher librarian social caregiver nurseAide familyCare farmer fisher cleaner courier building warehouse craft");
+  const RAISE_ART = G("writer musician actor creator webtoon painter photo dancer composer voice progamer");
+  const TEAM = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
+  function yearlyRaise(s, rng) {
+    const job = (s.life || {}).job;
+    if (!job || job === "founder" || job === "politician") return 0;
+    if (TEAM.includes(job)) return s.age <= 30 ? 0.06 : s.age <= 34 ? 0 : -0.06;
+    if (RAISE_ART.includes(job)) return rng ? (rng() - 0.35) * 0.2 : 0.01;
+    if (RAISE_HIGH.includes(job)) return 0.04;
+    if (RAISE_LOW.includes(job)) return 0.012;
+    return 0.025;
+  }
   function applyPerk(s, perk) {
     const life = { ...(s.life || {}) }, yearly = { ...(s.yearly || {}) };
     if (perk.pay && life.pay) life.pay = Math.round(life.pay * (1 + perk.pay));
@@ -319,7 +334,8 @@
       let i = Math.min(l.rank || 0, 2); if (i === 2 && l.sport.tier > 1) i = 1;
       return `${Sports.label(l.sport, s.name)} ${ranks[i]}`;
     }
-    return ranks[Math.min(l.rank || 0, ranks.length - 1)];
+    const r = ranks[Math.min(l.rank || 0, ranks.length - 1)];
+    return l.coachAbroad ? `해외 구단 ${r}` : r;
   };
 
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
@@ -355,10 +371,11 @@
     const hobbies = (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + (s.focus === "hobby" ? 2 : age % 2)) }));
     let next = {
       ...s, age, stats, pending: null, hist, focusYears, pets, hobbies, focus: grownFocus({ ...s, age }),
-      money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
-      moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
+      money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, estate: yearMoney.estate, lastReturn: yearMoney.ret,
+      moments: (s.moments || []).concat(Object.keys(yearMoney.jack || {}).map((k) => ({ age, text: k === "coin" ? `코인이 ${Math.round(yearMoney.ret.coin * 100)}% 올랐다. 공부해 둔 것이 통했다.` : `주식이 ${Math.round(yearMoney.ret.stock * 100)}% 올랐다. 공부해 둔 것이 통했다.`, good: true })), small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
+    if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -392,12 +409,19 @@
   }
 
   // 삶이 끝난 이유. 우연한 죽음은 나이에 따라 정해진 목록에서 고릅니다.
-  const CAUSES = ["심장 질환", "폐렴", "뇌졸중", "암", "사고"];
+  // 사인은 나이대마다 다릅니다: 젊어서는 사고·불치병, 중년에는 암·심근경색·과로, 노년에는 뇌졸중·폐렴·노환.
+  const CAUSES = [
+    [0, 39, ["교통사고", "추락 사고", "희귀 불치병", "급성 폐렴", "뇌출혈", "화재 사고"]],
+    [40, 59, ["암", "심근경색", "간 질환", "교통사고", "뇌출혈", "과로", "희귀 불치병"]],
+    [60, 79, ["암", "뇌졸중", "폐렴", "심부전", "당뇨 합병증", "낙상 사고", "만성 폐 질환"]],
+    [80, 200, ["노환", "노환", "노환", "폐렴", "심부전", "치매 합병증", "뇌졸중", "대상포진 합병증"]],
+  ];
   function causeOf(s) {
     if (s.cause) return s.cause;
-    if (s.stats.health <= 0) return "오랜 병";
-    if (s.dead) return CAUSES[s.age % CAUSES.length];
-    return "노환";
+    const pool = CAUSES.find(([a, b]) => s.age >= a && s.age <= b)[2];
+    const pick = (list) => list[Math.floor(Life.hash(`${s.name}/${s.age}/cause`) * list.length)];
+    if (s.stats.health <= 0) return pick(["오랜 병", "만성 질환 악화", ...pool.filter((x) => !/사고/.test(x))]);
+    return pick(pool);
   }
 
   const josa = (word, a, b) => {
@@ -450,7 +474,7 @@
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

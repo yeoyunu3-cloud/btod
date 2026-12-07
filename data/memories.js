@@ -909,6 +909,16 @@
     r("sp_offer", 22, 38, "시즌이 끝났다. 이적 시장이 열렸고 에이전트에게서 전화가 왔다.", TRANSFER.concat([
       c("재계약하고 남는다", { bond: 3 }, "팬들이 내 이름을 외쳤다."),
     ]), { weight: 5, repeat: 2, when: teamAthlete }),
+    // 해외 구단이 먼저 연락해 오는 제안. 선수는 영입 제안을, 은퇴한 선수는 코치·감독 제안을 받는다.
+    r("sp_abroad", 20, 35, "해외 구단 스카우트가 경기를 보러 왔다는 소식이 들렸다. 에이전트가 계약서 초안을 보내왔다.", [
+      c("제안을 받아들여 해외로 간다", { happiness: 5, bond: -5, health: -1 }, "공항 출국장에서 가족과 마지막으로 손을 흔들었다.", { sportMove: "abroad", need: { health: 74 } }),
+      c("몸값을 더 높여 협상한다", { happiness: 3, bond: -4 }, "밤샘 협상 끝에 연봉이 두 배가 됐다.", { sportMove: "abroad", add: { pay: 1500 }, need: { health: 84 }, admit: true, fails: ["협상은 결렬됐다. 구단은 다른 선수를 데려갔다."], failFx: { happiness: -4 } }),
+      c("국내에 남는다", { bond: 3 }, "팬들 앞에서 '여기가 내 집'이라고 말했다."),
+    ], { weight: 4, repeat: 3, when: (s) => teamAthlete(s) && !SP(s).abroad && SP(s).tier <= 1 && s.age <= 34 }),
+    r("coach_abroad", 34, 58, "예전에 뛰던 종목의 해외 구단에서 지도자로 와 달라는 연락이 왔다.", [
+      c("해외 구단 지도자로 간다", { happiness: 4, bond: -4, knowledge: 2 }, "낯선 언어로 전술 회의를 이끌었다.", { add: { pay: 1500 }, life: { coachAbroad: true, cost: 600 }, need: { knowledge: 45 } }),
+      c("국내에서 가르친다", { bond: 3 }, "익숙한 운동장이 더 편했다."),
+    ], { weight: 3, repeat: 5, excludes: [], when: (s) => L(s).job === "coach" && !L(s).coachAbroad && ["soccer", "baseball", "basketball", "volleyball"].includes(L(s).lastJob) }),
     r("act_transfer", 20, 45, "이적 시장을 알아본다. 어느 길을 고를까?", TRANSFER.concat([
       c("이적하지 않는다", {}, "지금 구단에 남기로 했다."),
     ]), { chained: true, when: teamAthlete }),
@@ -1233,6 +1243,42 @@
       c("결혼을 생각하는 사람과 진지하게 만난다", { happiness: 4, bond: 3, money: -50 }, "첫 만남부터 결혼 이야기가 자연스럽게 나왔다.", { life: { partner: "그 사람" }, sets: ["early"], date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
       c("오늘은 그만둔다", {}, "약속을 다음으로 미뤘다."),
     ], { chained: true, when: (s) => s.age >= 20 && single(s) }),
+    // ── 어릴 때의 선택이 어른이 되어 돌아온다 ───────────────────
+    r("echo-coder", 24, 48, "책상 서랍에서 어릴 때 짜던 코드 공책이 나왔다. 줄마다 서툰 주석이 달려 있다.", [
+      c("퇴근 후에 다시 코드를 짜 본다", { knowledge: 5, happiness: 4, health: -1 }, "열 살의 나와 같은 방식으로 버그를 잡았다."),
+      c("아이에게 보여 주며 알려 준다", { bond: 5, happiness: 4 }, "작은 손이 키보드 위에서 신나게 움직였다.", { when: (s) => (L(s).kids || 0) > 0 }),
+      c("웃으며 다시 서랍에 넣는다", { happiness: 1 }, "그때가 있어서 지금이 있다고 생각했다."),
+    ], { requires: ["coder"], weight: 2, repeat: 8 }),
+    r("echo-music", 22, 55, "동네 카페 사장이 작은 공연을 해 보지 않겠냐고 묻는다. 어릴 때 연습하던 악기가 떠오른다.", [
+      c("기타를 꺼내 무대에 선다", { happiness: 7, bond: 4 }, "세 곡이 끝나자 앞자리에서 박수가 터졌다.", { hobby: "악기 연주" }),
+      c("연습할 시간이 없다고 거절한다", { happiness: -2 }, "먼지 쌓인 악기 케이스가 마음에 걸렸다."),
+    ], { requires: ["music"], weight: 2, repeat: 8 }),
+    r("echo-athlete", 28, 60, "계단만 올라도 숨이 찬다. 어릴 때 운동장을 누비던 몸이 어디로 갔을까.", [
+      c("다시 운동을 시작한다", { health: 7, happiness: 3 }, "몸이 옛 리듬을 기억해 냈다."),
+      c("그때의 친구들과 조기 축구회에 나간다", { health: 5, bond: 6 }, "일요일 아침마다 공을 따라 달렸다."),
+      c("바쁘다는 핑계로 넘긴다", { health: -3 }, "소파에서 옛날 경기 영상만 돌려 봤다."),
+    ], { requires: ["athlete"], excludes: ["nosport"], weight: 2, repeat: 6, when: (s) => !ATHLETE_JOBS.includes(L(s).job) }),
+    r("echo-smoker", 38, 70, "건강검진 결과지에 '폐 기능 저하'라고 적혀 있다. 대학 때 시작한 담배가 떠오른다.", [
+      c("오늘부터 금연한다", { health: 4, happiness: -2 }, "손이 허전해 껌을 오래 씹었다.", { clears: ["smoker"] }),
+      c("줄여 보겠다고 말한다", { health: -2 }, "말만 몇 번 반복됐다."),
+      c("계속 피운다", { health: -5 }, "기침 소리가 점점 길어졌다."),
+    ], { requires: ["smoker"], weight: 3, repeat: 5 }),
+    r("echo-gamer", 22, 45, "예전 게임 친구가 십 년 만에 길드 방에 접속했다. '야, 우리 오프라인에서 한번 보자.'", [
+      c("약속을 잡고 만나러 간다", { bond: 7, happiness: 5 }, "아이디로만 알던 얼굴이 생각보다 평범했다."),
+      c("채팅만 하고 만다", { bond: 1 }, "접속 종료 후 방이 조용해졌다."),
+    ], { requires: ["gamer"], weight: 2, repeat: 8 }),
+    r("echo-leader", 26, 50, "회사 팀 프로젝트의 리더를 맡을 사람이 없다. 사람들이 자연스럽게 나를 본다.", [
+      c("내가 해 보겠다고 한다", { knowledge: 3, bond: 4, health: -2 }, "반장 때 하던 방식대로 의견부터 모았다.", { when: desk, add: { pay: 300 } }),
+      c("다른 사람에게 양보한다", { happiness: 1 }, "뒤에서 조용히 돕는 쪽이 편했다.", { when: desk }),
+    ], { requires: ["leader"], weight: 3, repeat: 6, when: desk }),
+    r("echo-kept", 24, 50, "중학교 때 친구가 결혼한다며 청첩장을 보내왔다. 그때 우리, 아직 연락하고 있었다.", [
+      c("축사를 맡아 달려간다", { bond: 8, happiness: 6, money: -50 }, "사진 속 열네 살 얼굴이 슬라이드에 올라왔다."),
+      c("축의금만 보낸다", { bond: 2 }, "바쁜 일이 겹쳐 얼굴은 못 봤다."),
+    ], { requires: ["kept"], weight: 3, repeat: 5 }),
+    r("echo-scholar", 35, 70, "고향에서 편지가 왔다. 내가 만든 장학금으로 대학에 간 학생의 손편지였다.", [
+      c("답장을 쓰고 오래 편지를 주고받는다", { happiness: 9, bond: 5 }, "봉투를 열 때마다 하동의 냄새가 났다."),
+      c("조용히 장학금을 늘린다", { happiness: 6, money: -300 }, "이름 없는 기부자로 남았다."),
+    ], { requires: ["scholarship"], weight: 4, repeat: 10 }),
     r("bondlow", 14, 90, "며칠째 말을 한마디도 안 한 것 같다. 휴대폰에는 읽을 메시지가 없다.", [
       c("오랜 친구에게 먼저 연락한다", { bond: 7, happiness: 3 }, "'어, 웬일이야' 하는 반가운 목소리가 돌아왔다."),
       c("동네 모임에 나가 본다", { bond: 6, happiness: 2, money: -30 }, "이름표를 달고 어색하게 웃었다."),
@@ -1279,7 +1325,12 @@
       c("아이를 갖는다", { happiness: 8, health: -2, money: -500 }, "작은 손이 내 손가락을 꽉 잡았다.", { add: { kids: 1, cost: 400 } }),
       c("조금 더 있다가", { happiness: 1 }, "둘만의 시간을 더 보냈다."),
       c("아이 없이 둘이 산다", { happiness: 3 }, "둘이서 여행을 자주 다녔다.", { sets: ["nokids"] }),
-    ], { weight: 2, repeat: 3, excludes: ["nokids"], when: (s) => married(s) && (L(s).kids || 0) < 3 }),
+    ], { weight: 4, repeat: 2, excludes: ["nokids"], when: (s) => married(s) && (L(s).kids || 0) < 3 }),
+    r("babynews", 25, 42, "병원에서 돌아온 배우자가 조용히 검사지를 내민다. 아이가 생겼다.", [
+      c("기쁘게 맞는다", { happiness: 9, health: -1, money: -400 }, "초음파 사진을 냉장고에 붙였다.", { add: { kids: 1, cost: 400 } }),
+      c("놀랐지만 함께 키우기로 한다", { happiness: 4, bond: 3, money: -400 }, "밤새 아기 이름을 적어 보았다.", { add: { kids: 1, cost: 400 } }),
+      c("아직 준비가 안 됐다고 이야기한다", { happiness: -2, bond: -3 }, "긴 대화 끝에 시간을 더 갖기로 했다."),
+    ], { weight: 3, repeat: 3, excludes: ["nokids"], when: (s) => married(s) && !(L(s).kids || 0) && s.age - (L(s).marriedAt || s.age) >= 2 }),
     r("kidschool", 33, 60, "아이가 학교에 들어갔다.", [
       c("학원을 여러 개 보낸다", { money: -800, bond: -2 }, "아이의 저녁이 바빠졌다."),
       c("주말마다 같이 논다", { bond: 7, happiness: 5 }, "아이는 나를 제일 좋아했다."),

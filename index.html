@@ -22,7 +22,7 @@
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
     <p id="dexTitle" class="cardhint dexline" hidden></p>
-    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button></p>
+    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button> <button id="jobOpenT" type="button" class="link" hidden>직업 도감 보기</button></p>
     <details id="codeBox" class="codebox">
       <summary>다른 브라우저·기기에서 이어서 하기</summary>
       <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
@@ -90,6 +90,7 @@
         <p id="rarity" class="rarity" hidden></p>
         <p id="decisionText"></p>
         <div id="choices"></div>
+        <button id="shopFirst" type="button" class="link">잠깐, 돈 쓰러 가기 (고르기 전에 상점 열기)</button>
         <button id="autoOnce" class="link">이제부터 결정을 자동으로 넘기기</button>
       </div>
     </div>
@@ -110,6 +111,15 @@
       <ul id="colorGrid"></ul>
       <p id="colorInfo" class="colorinfo" role="status">색을 눌러 보세요. 그 빛깔이 무슨 뜻인지 알려 드려요.</p>
       <button id="colorClose" type="button" class="pill">닫기</button>
+    </div>
+  </div>
+  <div id="jobDex" class="overlay" hidden>
+    <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="직업 도감">
+      <h3>직업 도감</h3>
+      <p id="jobSum" class="cardhint"></p>
+      <ul id="jobGrid"></ul>
+      <p id="jobInfo" class="colorinfo" role="status">직업을 눌러 보세요. 어떤 길을 걷는지 알려 드려요.</p>
+      <button id="jobClose" type="button" class="pill">닫기</button>
     </div>
   </div>
   <div id="recap" class="overlay" hidden>
@@ -155,13 +165,14 @@
           <div class="card"><h3>인생 지도</h3><div id="endGrid" class="grid"></div></div>
           <ul id="endStats" class="bars"></ul>
           <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
-          <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off" placeholder="한 줄을 남겨 보세요"></div>
           <div id="dexBox" class="dexbox" hidden>
             <h3>삶 도감</h3>
             <p id="dexLine"></p>
             <ul id="dexNew"></ul>
             <p id="dexHint" class="cardhint"></p>
             <button id="colorOpen" type="button" class="pill ghost">색깔 도감 보기</button>
+            <button id="jobOpen" type="button" class="pill ghost">직업 도감 보기</button>
           </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">

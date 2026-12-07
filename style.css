@@ -234,6 +234,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .swatch { height:54px; border-radius:10px; background:radial-gradient(circle at 30% 40%, #fff6 0, transparent 45%), var(--c); }
 .colorname { margin:0; font-size:18px; font-weight:900; }
 .axes { display:grid; gap:5px; } .axis { display:grid; grid-template-columns:34px 1fr 28px; align-items:center; gap:8px; font-size:12px; font-weight:700; }
+@media (min-width:761px) { .recleft { position:sticky; top:16px; align-self:start; } .cardbox img { max-width:280px; align-self:center; } }
 @media (max-width:760px) { .recbody { grid-template-columns:minmax(0,1fr); padding:16px; } .record { margin:12px; } }
 @media (max-width:430px) { .facts { grid-template-columns:1fr; } .rows .row { flex-direction:column; align-items:stretch; } .acts { justify-content:flex-start; } }
 .facts div:last-child:nth-child(odd) { grid-column:1 / -1; }
@@ -395,18 +396,18 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
 /* 색깔 도감 */
 .colorbox { max-width:460px; width:100%; max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
-#colorGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-#colorGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
-#colorGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
-#colorGrid b { font-size:12px; line-height:1.25; } #colorGrid small { color:#777; } #colorGrid .lock b { color:#999; }
-@media (max-width:420px) { #colorGrid { grid-template-columns:repeat(3,1fr); } }
+#colorGrid, #jobGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+#colorGrid li, #jobGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
+#colorGrid .sw, #jobGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
+#colorGrid b, #jobGrid b { font-size:12px; line-height:1.25; } #colorGrid small, #jobGrid small { color:#777; } #colorGrid .lock b, #jobGrid .lock b { color:#999; }
+@media (max-width:420px) { #colorGrid, #jobGrid { grid-template-columns:repeat(3,1fr); } }
 
 .ordinary { display:flex; align-items:center; gap:8px; justify-content:center; font-size:14px; font-weight:700; cursor:pointer; }
 .ordinary input { width:20px; height:20px; accent-color:#111; }
 
 .colorbox { box-shadow:none; }
-#colorGrid .cell { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border-radius:12px; }
-#colorGrid .cell:focus-visible { outline:3px solid #4a7bf0; outline-offset:2px; }
+#colorGrid .cell, #jobGrid .cell { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border-radius:12px; }
+#colorGrid .cell:focus-visible, #jobGrid .cell:focus-visible { outline:3px solid #4a7bf0; outline-offset:2px; }
 .colorinfo { margin:0; padding:10px 12px; border-radius:12px; background:#fff; border:1.5px solid var(--ink); font-size:14px; line-height:1.5; min-height:3.2em; }
 
 .namebtn { margin-left:4px; }
@@ -443,3 +444,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   #game .card.fold:not(.open) > :not(h3) { display:none !important; }
   .card.fold.open > h3 { margin-bottom:8px; }
 }
+
+/* 줄바꿈: 한글은 단어 단위로 끊고, 선택 창의 글은 어색하게 잘리지 않게 한다 */
+#decisionText, #choices, #choices button, .rarity, #question { word-break:keep-all; overflow-wrap:break-word; line-break:strict; }
+#shopFirst { display:block; margin:6px auto 0; }

@@ -43,3 +43,18 @@ test("아이 이름을 바꿔도 직업·결혼 같은 앞날은 그대로", () 
   const a = L.kidNow(k, k.bornAt + 30), b = L.kidNow({ ...k, name: "박새이름" }, k.bornAt + 30);
   expect(b.text.replace("박새이름", k.name)).toBe(a.text);
 });
+
+describe("어릴 때의 선택이 어른이 되어 돌아온다", () => {
+  const M2 = require("../data/memories"), E2 = require("../src/engine");
+  const ids = ["echo-coder", "echo-music", "echo-athlete", "echo-smoker", "echo-gamer", "echo-leader", "echo-kept", "echo-scholar"];
+  test("표시가 있어야만 나온다", () => {
+    ids.forEach((id) => { const e = M2.events.find((x) => x.id === id); expect(e).toBeTruthy(); expect(e.requires).toHaveLength(1); });
+    const s = { ...E2.createState("나"), age: 30, flags: [], life: { job: "civil", since: 25 } };
+    ids.forEach((id) => expect(E2.nextEvent({ ...s, flags: [] }, M2.events.filter((e) => e.id === id))).toBeFalsy());
+  });
+  test("표시가 있으면 어른이 되어 열린다", () => {
+    const s = { ...E2.createState("나"), age: 30, flags: ["smoker"], life: { job: "civil", since: 25 } };
+    const e = M2.events.find((x) => x.id === "echo-smoker");
+    expect(E2.shown(s, e) !== false).toBe(true);
+  });
+});

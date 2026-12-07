@@ -242,6 +242,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .swatch { height:54px; border-radius:10px; background:radial-gradient(circle at 30% 40%, #fff6 0, transparent 45%), var(--c); }
 .colorname { margin:0; font-size:18px; font-weight:900; }
 .axes { display:grid; gap:5px; } .axis { display:grid; grid-template-columns:34px 1fr 28px; align-items:center; gap:8px; font-size:12px; font-weight:700; }
+@media (min-width:761px) { .recleft { position:sticky; top:16px; align-self:start; } .cardbox img { max-width:280px; align-self:center; } }
 @media (max-width:760px) { .recbody { grid-template-columns:minmax(0,1fr); padding:16px; } .record { margin:12px; } }
 @media (max-width:430px) { .facts { grid-template-columns:1fr; } .rows .row { flex-direction:column; align-items:stretch; } .acts { justify-content:flex-start; } }
 .facts div:last-child:nth-child(odd) { grid-column:1 / -1; }
@@ -403,18 +404,18 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
 /* 색깔 도감 */
 .colorbox { max-width:460px; width:100%; max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
-#colorGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-#colorGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
-#colorGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
-#colorGrid b { font-size:12px; line-height:1.25; } #colorGrid small { color:#777; } #colorGrid .lock b { color:#999; }
-@media (max-width:420px) { #colorGrid { grid-template-columns:repeat(3,1fr); } }
+#colorGrid, #jobGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+#colorGrid li, #jobGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
+#colorGrid .sw, #jobGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
+#colorGrid b, #jobGrid b { font-size:12px; line-height:1.25; } #colorGrid small, #jobGrid small { color:#777; } #colorGrid .lock b, #jobGrid .lock b { color:#999; }
+@media (max-width:420px) { #colorGrid, #jobGrid { grid-template-columns:repeat(3,1fr); } }
 
 .ordinary { display:flex; align-items:center; gap:8px; justify-content:center; font-size:14px; font-weight:700; cursor:pointer; }
 .ordinary input { width:20px; height:20px; accent-color:#111; }
 
 .colorbox { box-shadow:none; }
-#colorGrid .cell { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border-radius:12px; }
-#colorGrid .cell:focus-visible { outline:3px solid #4a7bf0; outline-offset:2px; }
+#colorGrid .cell, #jobGrid .cell { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border-radius:12px; }
+#colorGrid .cell:focus-visible, #jobGrid .cell:focus-visible { outline:3px solid #4a7bf0; outline-offset:2px; }
 .colorinfo { margin:0; padding:10px 12px; border-radius:12px; background:#fff; border:1.5px solid var(--ink); font-size:14px; line-height:1.5; min-height:3.2em; }
 
 .namebtn { margin-left:4px; }
@@ -451,6 +452,10 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   #game .card.fold:not(.open) > :not(h3) { display:none !important; }
   .card.fold.open > h3 { margin-bottom:8px; }
 }
+
+/* 줄바꿈: 한글은 단어 단위로 끊고, 선택 창의 글은 어색하게 잘리지 않게 한다 */
+#decisionText, #choices, #choices button, .rarity, #question { word-break:keep-all; overflow-wrap:break-word; line-break:strict; }
+#shopFirst { display:block; margin:6px auto 0; }
 </style>
 </head>
 <body>
@@ -465,7 +470,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
     <p id="dexTitle" class="cardhint dexline" hidden></p>
-    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button></p>
+    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button> <button id="jobOpenT" type="button" class="link" hidden>직업 도감 보기</button></p>
     <details id="codeBox" class="codebox">
       <summary>다른 브라우저·기기에서 이어서 하기</summary>
       <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
@@ -533,6 +538,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
         <p id="rarity" class="rarity" hidden></p>
         <p id="decisionText"></p>
         <div id="choices"></div>
+        <button id="shopFirst" type="button" class="link">잠깐, 돈 쓰러 가기 (고르기 전에 상점 열기)</button>
         <button id="autoOnce" class="link">이제부터 결정을 자동으로 넘기기</button>
       </div>
     </div>
@@ -553,6 +559,15 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       <ul id="colorGrid"></ul>
       <p id="colorInfo" class="colorinfo" role="status">색을 눌러 보세요. 그 빛깔이 무슨 뜻인지 알려 드려요.</p>
       <button id="colorClose" type="button" class="pill">닫기</button>
+    </div>
+  </div>
+  <div id="jobDex" class="overlay" hidden>
+    <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="직업 도감">
+      <h3>직업 도감</h3>
+      <p id="jobSum" class="cardhint"></p>
+      <ul id="jobGrid"></ul>
+      <p id="jobInfo" class="colorinfo" role="status">직업을 눌러 보세요. 어떤 길을 걷는지 알려 드려요.</p>
+      <button id="jobClose" type="button" class="pill">닫기</button>
     </div>
   </div>
   <div id="recap" class="overlay" hidden>
@@ -598,13 +613,14 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
           <div class="card"><h3>인생 지도</h3><div id="endGrid" class="grid"></div></div>
           <ul id="endStats" class="bars"></ul>
           <div id="notesBox" class="card"><h3>멈춰서 남긴 말</h3><ul id="notes"></ul></div>
-          <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off"></div>
+          <div id="lastBox"><label for="last">이 삶에게 마지막 한마디</label><input id="last" maxlength="60" autocomplete="off" placeholder="한 줄을 남겨 보세요"></div>
           <div id="dexBox" class="dexbox" hidden>
             <h3>삶 도감</h3>
             <p id="dexLine"></p>
             <ul id="dexNew"></ul>
             <p id="dexHint" class="cardhint"></p>
             <button id="colorOpen" type="button" class="pill ghost">색깔 도감 보기</button>
+            <button id="jobOpen" type="button" class="pill ghost">직업 도감 보기</button>
           </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">
@@ -1551,6 +1567,16 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     r("sp_offer", 22, 38, "시즌이 끝났다. 이적 시장이 열렸고 에이전트에게서 전화가 왔다.", TRANSFER.concat([
       c("재계약하고 남는다", { bond: 3 }, "팬들이 내 이름을 외쳤다."),
     ]), { weight: 5, repeat: 2, when: teamAthlete }),
+    // 해외 구단이 먼저 연락해 오는 제안. 선수는 영입 제안을, 은퇴한 선수는 코치·감독 제안을 받는다.
+    r("sp_abroad", 20, 35, "해외 구단 스카우트가 경기를 보러 왔다는 소식이 들렸다. 에이전트가 계약서 초안을 보내왔다.", [
+      c("제안을 받아들여 해외로 간다", { happiness: 5, bond: -5, health: -1 }, "공항 출국장에서 가족과 마지막으로 손을 흔들었다.", { sportMove: "abroad", need: { health: 74 } }),
+      c("몸값을 더 높여 협상한다", { happiness: 3, bond: -4 }, "밤샘 협상 끝에 연봉이 두 배가 됐다.", { sportMove: "abroad", add: { pay: 1500 }, need: { health: 84 }, admit: true, fails: ["협상은 결렬됐다. 구단은 다른 선수를 데려갔다."], failFx: { happiness: -4 } }),
+      c("국내에 남는다", { bond: 3 }, "팬들 앞에서 '여기가 내 집'이라고 말했다."),
+    ], { weight: 4, repeat: 3, when: (s) => teamAthlete(s) && !SP(s).abroad && SP(s).tier <= 1 && s.age <= 34 }),
+    r("coach_abroad", 34, 58, "예전에 뛰던 종목의 해외 구단에서 지도자로 와 달라는 연락이 왔다.", [
+      c("해외 구단 지도자로 간다", { happiness: 4, bond: -4, knowledge: 2 }, "낯선 언어로 전술 회의를 이끌었다.", { add: { pay: 1500 }, life: { coachAbroad: true, cost: 600 }, need: { knowledge: 45 } }),
+      c("국내에서 가르친다", { bond: 3 }, "익숙한 운동장이 더 편했다."),
+    ], { weight: 3, repeat: 5, excludes: [], when: (s) => L(s).job === "coach" && !L(s).coachAbroad && ["soccer", "baseball", "basketball", "volleyball"].includes(L(s).lastJob) }),
     r("act_transfer", 20, 45, "이적 시장을 알아본다. 어느 길을 고를까?", TRANSFER.concat([
       c("이적하지 않는다", {}, "지금 구단에 남기로 했다."),
     ]), { chained: true, when: teamAthlete }),
@@ -1875,6 +1901,42 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("결혼을 생각하는 사람과 진지하게 만난다", { happiness: 4, bond: 3, money: -50 }, "첫 만남부터 결혼 이야기가 자연스럽게 나왔다.", { life: { partner: "그 사람" }, sets: ["early"], date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
       c("오늘은 그만둔다", {}, "약속을 다음으로 미뤘다."),
     ], { chained: true, when: (s) => s.age >= 20 && single(s) }),
+    // ── 어릴 때의 선택이 어른이 되어 돌아온다 ───────────────────
+    r("echo-coder", 24, 48, "책상 서랍에서 어릴 때 짜던 코드 공책이 나왔다. 줄마다 서툰 주석이 달려 있다.", [
+      c("퇴근 후에 다시 코드를 짜 본다", { knowledge: 5, happiness: 4, health: -1 }, "열 살의 나와 같은 방식으로 버그를 잡았다."),
+      c("아이에게 보여 주며 알려 준다", { bond: 5, happiness: 4 }, "작은 손이 키보드 위에서 신나게 움직였다.", { when: (s) => (L(s).kids || 0) > 0 }),
+      c("웃으며 다시 서랍에 넣는다", { happiness: 1 }, "그때가 있어서 지금이 있다고 생각했다."),
+    ], { requires: ["coder"], weight: 2, repeat: 8 }),
+    r("echo-music", 22, 55, "동네 카페 사장이 작은 공연을 해 보지 않겠냐고 묻는다. 어릴 때 연습하던 악기가 떠오른다.", [
+      c("기타를 꺼내 무대에 선다", { happiness: 7, bond: 4 }, "세 곡이 끝나자 앞자리에서 박수가 터졌다.", { hobby: "악기 연주" }),
+      c("연습할 시간이 없다고 거절한다", { happiness: -2 }, "먼지 쌓인 악기 케이스가 마음에 걸렸다."),
+    ], { requires: ["music"], weight: 2, repeat: 8 }),
+    r("echo-athlete", 28, 60, "계단만 올라도 숨이 찬다. 어릴 때 운동장을 누비던 몸이 어디로 갔을까.", [
+      c("다시 운동을 시작한다", { health: 7, happiness: 3 }, "몸이 옛 리듬을 기억해 냈다."),
+      c("그때의 친구들과 조기 축구회에 나간다", { health: 5, bond: 6 }, "일요일 아침마다 공을 따라 달렸다."),
+      c("바쁘다는 핑계로 넘긴다", { health: -3 }, "소파에서 옛날 경기 영상만 돌려 봤다."),
+    ], { requires: ["athlete"], excludes: ["nosport"], weight: 2, repeat: 6, when: (s) => !ATHLETE_JOBS.includes(L(s).job) }),
+    r("echo-smoker", 38, 70, "건강검진 결과지에 '폐 기능 저하'라고 적혀 있다. 대학 때 시작한 담배가 떠오른다.", [
+      c("오늘부터 금연한다", { health: 4, happiness: -2 }, "손이 허전해 껌을 오래 씹었다.", { clears: ["smoker"] }),
+      c("줄여 보겠다고 말한다", { health: -2 }, "말만 몇 번 반복됐다."),
+      c("계속 피운다", { health: -5 }, "기침 소리가 점점 길어졌다."),
+    ], { requires: ["smoker"], weight: 3, repeat: 5 }),
+    r("echo-gamer", 22, 45, "예전 게임 친구가 십 년 만에 길드 방에 접속했다. '야, 우리 오프라인에서 한번 보자.'", [
+      c("약속을 잡고 만나러 간다", { bond: 7, happiness: 5 }, "아이디로만 알던 얼굴이 생각보다 평범했다."),
+      c("채팅만 하고 만다", { bond: 1 }, "접속 종료 후 방이 조용해졌다."),
+    ], { requires: ["gamer"], weight: 2, repeat: 8 }),
+    r("echo-leader", 26, 50, "회사 팀 프로젝트의 리더를 맡을 사람이 없다. 사람들이 자연스럽게 나를 본다.", [
+      c("내가 해 보겠다고 한다", { knowledge: 3, bond: 4, health: -2 }, "반장 때 하던 방식대로 의견부터 모았다.", { when: desk, add: { pay: 300 } }),
+      c("다른 사람에게 양보한다", { happiness: 1 }, "뒤에서 조용히 돕는 쪽이 편했다.", { when: desk }),
+    ], { requires: ["leader"], weight: 3, repeat: 6, when: desk }),
+    r("echo-kept", 24, 50, "중학교 때 친구가 결혼한다며 청첩장을 보내왔다. 그때 우리, 아직 연락하고 있었다.", [
+      c("축사를 맡아 달려간다", { bond: 8, happiness: 6, money: -50 }, "사진 속 열네 살 얼굴이 슬라이드에 올라왔다."),
+      c("축의금만 보낸다", { bond: 2 }, "바쁜 일이 겹쳐 얼굴은 못 봤다."),
+    ], { requires: ["kept"], weight: 3, repeat: 5 }),
+    r("echo-scholar", 35, 70, "고향에서 편지가 왔다. 내가 만든 장학금으로 대학에 간 학생의 손편지였다.", [
+      c("답장을 쓰고 오래 편지를 주고받는다", { happiness: 9, bond: 5 }, "봉투를 열 때마다 하동의 냄새가 났다."),
+      c("조용히 장학금을 늘린다", { happiness: 6, money: -300 }, "이름 없는 기부자로 남았다."),
+    ], { requires: ["scholarship"], weight: 4, repeat: 10 }),
     r("bondlow", 14, 90, "며칠째 말을 한마디도 안 한 것 같다. 휴대폰에는 읽을 메시지가 없다.", [
       c("오랜 친구에게 먼저 연락한다", { bond: 7, happiness: 3 }, "'어, 웬일이야' 하는 반가운 목소리가 돌아왔다."),
       c("동네 모임에 나가 본다", { bond: 6, happiness: 2, money: -30 }, "이름표를 달고 어색하게 웃었다."),
@@ -1921,7 +1983,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("아이를 갖는다", { happiness: 8, health: -2, money: -500 }, "작은 손이 내 손가락을 꽉 잡았다.", { add: { kids: 1, cost: 400 } }),
       c("조금 더 있다가", { happiness: 1 }, "둘만의 시간을 더 보냈다."),
       c("아이 없이 둘이 산다", { happiness: 3 }, "둘이서 여행을 자주 다녔다.", { sets: ["nokids"] }),
-    ], { weight: 2, repeat: 3, excludes: ["nokids"], when: (s) => married(s) && (L(s).kids || 0) < 3 }),
+    ], { weight: 4, repeat: 2, excludes: ["nokids"], when: (s) => married(s) && (L(s).kids || 0) < 3 }),
+    r("babynews", 25, 42, "병원에서 돌아온 배우자가 조용히 검사지를 내민다. 아이가 생겼다.", [
+      c("기쁘게 맞는다", { happiness: 9, health: -1, money: -400 }, "초음파 사진을 냉장고에 붙였다.", { add: { kids: 1, cost: 400 } }),
+      c("놀랐지만 함께 키우기로 한다", { happiness: 4, bond: 3, money: -400 }, "밤새 아기 이름을 적어 보았다.", { add: { kids: 1, cost: 400 } }),
+      c("아직 준비가 안 됐다고 이야기한다", { happiness: -2, bond: -3 }, "긴 대화 끝에 시간을 더 갖기로 했다."),
+    ], { weight: 3, repeat: 3, excludes: ["nokids"], when: (s) => married(s) && !(L(s).kids || 0) && s.age - (L(s).marriedAt || s.age) >= 2 }),
     r("kidschool", 33, 60, "아이가 학교에 들어갔다.", [
       c("학원을 여러 개 보낸다", { money: -800, bond: -2 }, "아이의 저녁이 바빠졌다."),
       c("주말마다 같이 논다", { bond: 7, happiness: 5 }, "아이는 나를 제일 좋아했다."),
@@ -2300,7 +2367,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.7,"old":91.9,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.7,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.6,"parttime":17.3,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.2,"burnout":16.3,"club":2.1,"grades":2.8,"exchange":2.3,"graduate":27.9,"phd":5.5,"latearmy":2.8,"retake":10.4,"jobhunt":70.3,"f_biz":16.4,"f_tech":15,"f_care":17.8,"f_public":16.4,"f_art":14.9,"f_service":17,"f_make":17.3,"f_state":17.1,"f_biz2":6.3,"f_tech2":5.5,"f_care2":4.7,"f_public2":3,"f_art2":3.2,"sp_offer":1.5,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.5,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.5,"f_athlete":6.1,"f_service2":2,"f_make2":1.9,"major":29,"m_tech":5.7,"m_med":5.4,"m_soc":5.8,"m_sci":4.9,"m_hum":6.4,"m_art":5.6,"college":8.7,"progamer":3.8,"switch":52.7,"viral":5.2,"stars":1.6,"election":1.8,"act_assembly":0,"act_startup":0,"term":0.1,"scandal":0.9,"indicted":0.2,"promote":60.6,"overtime":48.4,"sideproject":27.4,"layoff":22.5,"invest":16.4,"exit":3.4,"fail":18.3,"retire":55.1,"closeshop":14.8,"loner-work":33.7,"loner-friend":73.5,"mixer-work":30.1,"mixer-help":48.6,"meet":74.2,"earlyblind":39.3,"act_blind":0,"bondlow":0,"coworker":0.1,"fight":23,"propose":42.7,"ourwedding":15,"newlywed":2.7,"spouseJob":8.3,"anniversary":10.5,"baby":4.7,"kidschool":1.4,"crisis":5.8,"loss":6.6,"grandkid":1.4,"wedding":51.6,"sisjob":54.2,"homecall":50,"parents":89,"trip":88.4,"move":69.4,"act_emigrate":2.4,"mv_route":2.2,"act_status":1.4,"act_return":0,"house":61.7,"gohome":39.1,"checkup":90.1,"ill":78.8,"chronic":77.5,"quit":6.1,"hobby":94.7,"kidhobby":51.8,"market":80.9,"crash":24.4,"windfall":56.6,"passover":52,"credit":46.8,"fired":26.2,"bankrupt":16,"gapyear":13.8,"secondcall":13.1,"mentor":12.1,"scout":5.2,"station":5.7,"obituary":79.6,"knee":61.8,"scam":28.3,"classmates":66.4,"grandsit":0.6,"lonely":57.8,"will":48.8,"friendcall":91.2,"give":76.1,"volunteer":71.4,"act_switch":0};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"blind":99.8,"old":91.9,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":86.7,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2,"grades":2.7,"exchange":2.3,"graduate":27.8,"phd":5.9,"latearmy":2.6,"retake":10.5,"jobhunt":67.2,"f_biz":14.7,"f_tech":12.6,"f_care":16.2,"f_public":15.4,"f_art":13.8,"f_service":16.2,"f_make":14.5,"f_state":15.6,"f_biz2":6.5,"f_tech2":4.5,"f_care2":3.7,"f_public2":2.7,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.9,"f_make2":1.5,"major":29.1,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":47.6,"viral":4.4,"stars":1.4,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.9,"indicted":0.3,"promote":57.1,"overtime":43,"sideproject":23.1,"layoff":19.6,"invest":15.5,"exit":3,"fail":17.2,"retire":54.3,"closeshop":12.7,"loner-work":33.6,"loner-friend":72.5,"mixer-work":26.4,"mixer-help":47.5,"meet":69.7,"earlyblind":37.7,"act_blind":0,"echo-coder":33.3,"echo-music":12,"echo-athlete":29.2,"echo-smoker":5.2,"echo-gamer":20.6,"echo-leader":3.1,"echo-kept":29.1,"echo-scholar":8.3,"bondlow":0,"coworker":0,"fight":20.5,"propose":38.4,"ourwedding":14.1,"newlywed":1.6,"spouseJob":7.1,"anniversary":9.8,"baby":6.4,"babynews":2.7,"kidschool":2.1,"crisis":4.1,"loss":6.1,"grandkid":2.9,"wedding":46.2,"sisjob":48.8,"homecall":46.7,"parents":86.9,"trip":85.3,"move":63.9,"act_emigrate":2.6,"mv_route":2.5,"act_status":1.5,"act_return":0,"house":57.1,"gohome":42.2,"checkup":89,"ill":76.5,"chronic":74.8,"quit":5.1,"hobby":92.9,"kidhobby":51.8,"market":78.9,"crash":23.7,"windfall":52.1,"passover":50.2,"credit":39.6,"fired":24,"bankrupt":14.4,"gapyear":12.4,"secondcall":12.7,"mentor":10.8,"scout":5,"station":5.9,"obituary":79.5,"knee":61.9,"scam":30,"classmates":67.1,"grandsit":1.6,"lonely":56.7,"will":48.8,"friendcall":90.6,"give":76,"volunteer":69.7,"act_switch":0};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2405,7 +2472,9 @@ this.BTOD_CONFIG = {
     bike: { label: "자전거", cost: 30, fx: { health: 2 }, from: 7 },
     phone: { label: "스마트폰", cost: 100, fx: { happiness: 2, bond: 1 }, from: 10 },
     computer: { label: "컴퓨터·노트북", cost: 200, fx: { knowledge: 3 }, from: 10 },
-    car: { label: "자동차", cost: 3000, fx: { happiness: 3 }, upkeep: 200, from: 20 },
+    car: { label: "승용차", cost: 3000, fx: { happiness: 3 }, upkeep: 200, from: 20 },
+    truck: { label: "트럭", cost: 4000, fx: { happiness: 1, bond: 1 }, upkeep: 300, from: 21 },
+    supercar: { label: "슈퍼카", cost: 30000, fx: { happiness: 9, bond: 2 }, upkeep: 1500, from: 24 },
     house: { label: "내 집", from: 25 },
   };
   const ASSETS = {
@@ -2417,8 +2486,12 @@ this.BTOD_CONFIG = {
   const housePrice = (s) => HOUSE_PRICE[(s.life || {}).home] || 45000;
   const DOWN = 0.3; // 집값 가운데 내 돈으로 내야 하는 몫
 
+  // 건물: 월세가 들어오는 투자용 부동산. 여러 채를 사고 팔 수 있다(최대 5채).
+  const BUILDING_X = 1.6, RENT = 0.04, MAX_BUILDINGS = 5;
+  const buildingPrice = (s) => Math.round(housePrice(s) * BUILDING_X);
+  const estateValue = (s) => (s.estate || []).reduce((t, e) => t + e.price, 0);
   const invested = (s) => Object.values(s.assets || {}).reduce((t, v) => t + v, 0);
-  const netWorth = (s) => Math.round((s.money || 0) + invested(s) + (s.house || 0) - (s.loan || 0));
+  const netWorth = (s) => Math.round((s.money || 0) + invested(s) + (s.house || 0) + estateValue(s) - (s.loan || 0));
 
   function spendBlock(s, key) {
     const x = SPEND[key];
@@ -2437,6 +2510,38 @@ this.BTOD_CONFIG = {
     const cost = key === "house" ? Math.round(housePrice(s) * DOWN) : x.cost;
     if (s.money < cost) return "돈이 모자람";
     return null;
+  }
+  function buildingBlock(s) {
+    if (s.age < 28) return "28살부터";
+    if ((s.estate || []).length >= MAX_BUILDINGS) return "더는 살 수 없음";
+    if (s.money < Math.round(buildingPrice(s) * DOWN)) return "돈이 모자람";
+    return null;
+  }
+  function buyBuilding(s) {
+    const why = buildingBlock(s); if (why) throw new Error(why);
+    const price = buildingPrice(s), down = Math.round(price * DOWN), debt = price - down;
+    return {
+      ...s, money: s.money - down, loan: (s.loan || 0) + debt, estate: (s.estate || []).concat({ price, debt, age: s.age }),
+      stats: bump(s.stats, { happiness: 3 }),
+      moments: (s.moments || []).concat({ age: s.age, text: `${wealth(price)}짜리 건물을 샀다. 대출 ${wealth(debt)}.`, good: true }),
+    };
+  }
+  function sellBuilding(s, i) {
+    const e = (s.estate || [])[i]; if (!e) throw new Error("없는 건물");
+    const pay = Math.min(e.debt, s.loan || 0);
+    return {
+      ...s, money: s.money + e.price - pay, loan: (s.loan || 0) - pay, estate: s.estate.filter((_, k) => k !== i),
+      moments: (s.moments || []).concat({ age: s.age, text: `건물을 ${wealth(e.price)}에 팔았다.`, good: true }),
+    };
+  }
+  function sellHouse(s) {
+    if (!s.house) throw new Error("파는 집 없음");
+    const owe = Math.max(0, Math.min(s.loan || 0, (s.loan || 0) - (s.estate || []).reduce((t, e) => t + e.debt, 0)));
+    return {
+      ...s, money: s.money + s.house - owe, loan: (s.loan || 0) - owe, house: 0, owned: (s.owned || []).filter((k) => k !== "house"),
+      life: { ...s.life, owner: false, cost: Math.round(((s.life || {}).cost || 0) * 2) },
+      moments: (s.moments || []).concat({ age: s.age, text: `살던 집을 ${wealth(s.house)}에 팔았다.`, good: true }),
+    };
   }
   function investBlock(s, kind, amount) {
     const x = ASSETS[kind];
@@ -2481,10 +2586,14 @@ this.BTOD_CONFIG = {
 
   // 한 해의 돈: 투자 수익, 집값, 대출 상환, 차 유지비, 어릴 때 용돈.
   function yearMoney(s, rng) {
-    const assets = { ...(s.assets || {}) }, ret = {};
+    const assets = { ...(s.assets || {}) }, ret = {}, jack = {};
     Object.entries(ASSETS).forEach(([k, a]) => {
       if (!assets[k]) return;
-      const r = rng ? a.mean + a.sd * ((rng() + rng() + rng()) - 1.5) * 2 : a.mean;
+      const know = (s.stats || {}).knowledge ?? 50;
+      let r = rng ? a.mean + a.sd * ((rng() + rng() + rng()) - 1.5) * 2 : a.mean;
+      // 공부한 만큼 보는 눈이 있다: 아는 것이 많을수록 대박이 날 확률이 올라간다.
+      const chance = k === "coin" ? 0.01 + know * 0.0012 : k === "stock" ? 0.01 + know * 0.0004 : 0;
+      if (rng && chance && rng() < chance) { r = k === "coin" ? 1.5 + rng() * 1.5 : 0.5 + rng() * 0.4; jack[k] = true; }
       ret[k] = Math.max(-0.9, r);
       assets[k] = Math.round(assets[k] * (1 + ret[k]));
     });
@@ -2498,9 +2607,12 @@ this.BTOD_CONFIG = {
       if (spare > 0) pay = Math.min(owe, pay + spare * 0.5);
       loan = Math.max(0, Math.round(owe - pay)); money -= Math.round(pay);
     }
-    if ((s.owned || []).includes("car")) money -= GOODS.car.upkeep;
+    (s.owned || []).forEach((k) => { if (GOODS[k] && GOODS[k].upkeep) money -= GOODS[k].upkeep; });
+    // 건물은 해마다 월세(값의 4%)가 들어오고 값이 오르내린다.
+    const estate = (s.estate || []).map((e) => ({ ...e, price: Math.round(e.price * (1 + 0.03 + (rng ? (rng() - 0.5) * 0.1 : 0))) }));
+    estate.forEach((e) => { money += Math.round(e.price * RENT); });
     if (s.age >= 8 && s.age < 19) money += 20; // 용돈
-    return { money: Math.round(money), assets, loan, house, ret };
+    return { money: Math.round(money), assets, loan, house, ret, jack, estate };
   }
 
   // ── 사람들 ───────────────────────────────────────────
@@ -2555,7 +2667,7 @@ this.BTOD_CONFIG = {
     return "가족과 오랜 친구들";
   }
 
-  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
+  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);
@@ -2724,7 +2836,7 @@ this.BTOD_CONFIG = {
     ],
     work: [
       { at: 3, text: "일이 손에 익었다. 연봉이 조금 올랐다.", pay: 0.05, note: "연봉 +5%" },
-      { at: 5, text: "믿고 맡기는 사람이 되었다.", pay: 0.1, rank: 1, note: "연봉 +10%, 한 단계 승진" },
+      { at: 5, text: "믿고 맡기는 사람이 되었다.", pay: 0.1, rank: 1, note: "연봉 +10%, 한 단계 성장" },
       { at: 10, text: "업계에서 이름이 알려졌다.", pay: 0.15, sets: ["known"], note: "연봉 +15%, 지원할 때 +6%" },
     ],
     hobby: [
@@ -2977,6 +3089,21 @@ this.BTOD_CONFIG = {
     };
   }
 
+  // 직업마다 해마다 오르는 연봉이 다릅니다(첫 연봉은 직업 표의 값 그대로).
+  const G = (s) => s.split(" ");
+  const RAISE_HIGH = G("doctor dentist oriental lawyer judge prosecutor patent pilot quant fund banker consultant vc ai dev data cloud chip blockchain autonomous devops embedded actuary analyst");
+  const RAISE_LOW = G("civil police firefighter soldier public corrections court coastGuard guard teacher librarian social caregiver nurseAide familyCare farmer fisher cleaner courier building warehouse craft");
+  const RAISE_ART = G("writer musician actor creator webtoon painter photo dancer composer voice progamer");
+  const TEAM = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete");
+  function yearlyRaise(s, rng) {
+    const job = (s.life || {}).job;
+    if (!job || job === "founder" || job === "politician") return 0;
+    if (TEAM.includes(job)) return s.age <= 30 ? 0.06 : s.age <= 34 ? 0 : -0.06;
+    if (RAISE_ART.includes(job)) return rng ? (rng() - 0.35) * 0.2 : 0.01;
+    if (RAISE_HIGH.includes(job)) return 0.04;
+    if (RAISE_LOW.includes(job)) return 0.012;
+    return 0.025;
+  }
   function applyPerk(s, perk) {
     const life = { ...(s.life || {}) }, yearly = { ...(s.yearly || {}) };
     if (perk.pay && life.pay) life.pay = Math.round(life.pay * (1 + perk.pay));
@@ -3001,7 +3128,8 @@ this.BTOD_CONFIG = {
       let i = Math.min(l.rank || 0, 2); if (i === 2 && l.sport.tier > 1) i = 1;
       return `${Sports.label(l.sport, s.name)} ${ranks[i]}`;
     }
-    return ranks[Math.min(l.rank || 0, ranks.length - 1)];
+    const r = ranks[Math.min(l.rank || 0, ranks.length - 1)];
+    return l.coachAbroad ? `해외 구단 ${r}` : r;
   };
 
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
@@ -3037,10 +3165,11 @@ this.BTOD_CONFIG = {
     const hobbies = (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + (s.focus === "hobby" ? 2 : age % 2)) }));
     let next = {
       ...s, age, stats, pending: null, hist, focusYears, pets, hobbies, focus: grownFocus({ ...s, age }),
-      money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, lastReturn: yearMoney.ret,
-      moments: (s.moments || []).concat(small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
+      money: Math.round(yearMoney.money + income), assets: yearMoney.assets, loan: yearMoney.loan, house: yearMoney.house, estate: yearMoney.estate, lastReturn: yearMoney.ret,
+      moments: (s.moments || []).concat(Object.keys(yearMoney.jack || {}).map((k) => ({ age, text: k === "coin" ? `코인이 ${Math.round(yearMoney.ret.coin * 100)}% 올랐다. 공부해 둔 것이 통했다.` : `주식이 ${Math.round(yearMoney.ret.stock * 100)}% 올랐다. 공부해 둔 것이 통했다.`, good: true })), small.map((m) => ({ age, text: m.text, good: Object.values(m.effects || {}).reduce((t, v) => t + v, 0) >= 0 })), farewells),
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
+    if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -3074,12 +3203,19 @@ this.BTOD_CONFIG = {
   }
 
   // 삶이 끝난 이유. 우연한 죽음은 나이에 따라 정해진 목록에서 고릅니다.
-  const CAUSES = ["심장 질환", "폐렴", "뇌졸중", "암", "사고"];
+  // 사인은 나이대마다 다릅니다: 젊어서는 사고·불치병, 중년에는 암·심근경색·과로, 노년에는 뇌졸중·폐렴·노환.
+  const CAUSES = [
+    [0, 39, ["교통사고", "추락 사고", "희귀 불치병", "급성 폐렴", "뇌출혈", "화재 사고"]],
+    [40, 59, ["암", "심근경색", "간 질환", "교통사고", "뇌출혈", "과로", "희귀 불치병"]],
+    [60, 79, ["암", "뇌졸중", "폐렴", "심부전", "당뇨 합병증", "낙상 사고", "만성 폐 질환"]],
+    [80, 200, ["노환", "노환", "노환", "폐렴", "심부전", "치매 합병증", "뇌졸중", "대상포진 합병증"]],
+  ];
   function causeOf(s) {
     if (s.cause) return s.cause;
-    if (s.stats.health <= 0) return "오랜 병";
-    if (s.dead) return CAUSES[s.age % CAUSES.length];
-    return "노환";
+    const pool = CAUSES.find(([a, b]) => s.age >= a && s.age <= b)[2];
+    const pick = (list) => list[Math.floor(Life.hash(`${s.name}/${s.age}/cause`) * list.length)];
+    if (s.stats.health <= 0) return pick(["오랜 병", "만성 질환 악화", ...pool.filter((x) => !/사고/.test(x))]);
+    return pick(pool);
   }
 
   const josa = (word, a, b) => {
@@ -3132,7 +3268,7 @@ this.BTOD_CONFIG = {
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf };
+  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);
@@ -3549,18 +3685,31 @@ this.BTOD_CONFIG = {
 (function (root) {
   const clip = (t, n) => { const a = [...String(t || "")]; return a.length > n ? a.slice(0, n - 1).join("") + "…" : a.join(""); };
 
+  const stageOf = (age) => (age <= 12 ? "어린 시절" : age <= 19 ? "청소년기" : age <= 34 ? "청년기" : age <= 59 ? "중년기" : "노년기");
+  // 삶의 이정표: 선택 기록에는 안 남지만 삶의 모양을 바꾼 일들(결혼·아이·해외·수상·도전).
+  function milestones(state) {
+    const l = state.life || {}, pp = state.people || {}, out = [];
+    if (l.marriedAt) out.push({ age: l.marriedAt, pri: 3, title: `${(pp.spouse || {}).name ? pp.spouse.name + "와 " : ""}가정을 이뤘다`, body: "" });
+    (pp.kids || []).slice(0, 3).forEach((k, i) => out.push({ age: k.bornAt, pri: 3 - i * 0.1, title: `${k.name}이(가) 태어났다`, body: "" }));
+    if (l.abroadSince) out.push({ age: l.abroadSince, pri: 2.5, title: `${l.abroad || l.abroadLast || "먼 나라"}로 떠났다`, body: l.visa ? `체류 자격: ${l.visa}` : "" });
+    (l.honors || []).filter((h) => h.b).slice(0, 4).forEach((h) => out.push({ age: h.a, pri: 4, title: h.n, body: "정점의 순간" }));
+    return out.filter((m) => m.age > 0).sort((a, b) => b.pri - a.pri).slice(0, 6).map((m) => ({ age: m.age, kind: "mile", title: clip(m.title, 26), body: clip(m.body, 44) }));
+  }
   // 장면 고르기: 시작 + (만약에 갈림길 우선, 나머지는 나이에 고르게) + 끝. 같은 나이는 한 번만.
   function beats(state, o = {}) {
     const max = o.max || 10, birth = o.birthPlace || "하동";
     const log = (state.log || []).filter((x) => x && x.choice && x.age > 0);
     const byAge = new Map(); log.forEach((x) => { const p = byAge.get(x.age); if (!p || (x.whatIf && !p.whatIf)) byAge.set(x.age, x); });
     const pool = [...byAge.values()].sort((a, b) => a.age - b.age);
-    const room = Math.max(0, max - 2), forks = pool.filter((x) => x.whatIf), rest = pool.filter((x) => !x.whatIf);
+    const mile = milestones(state).slice(0, Math.max(0, Math.floor((max - 2) / 3)));
+    const taken = new Set(mile.map((m) => m.age));
+    const room = Math.max(0, max - 2 - mile.length), forks = pool.filter((x) => x.whatIf), rest = pool.filter((x) => !x.whatIf);
     const spread = (arr, n) => (n <= 0 || !arr.length ? [] : arr.length <= n ? arr.slice() : Array.from({ length: n }, (_, i) => arr[Math.floor(((i + 0.5) * arr.length) / n)]));
-    const takeForks = spread(forks, Math.min(forks.length, Math.ceil(room * 0.6)));
-    const chosen = takeForks.concat(spread(rest, room - takeForks.length)).sort((a, b) => a.age - b.age);
-    const mid = chosen.map((x) => ({ age: x.age, kind: x.failed ? "fail" : x.whatIf ? "fork" : "real", title: clip(x.choice, 26), body: clip(x.result, 44) }));
-    return [{ age: 0, kind: "birth", title: `${birth}에서 태어났다`, body: "" }, ...mid, { age: state.age, kind: "end", title: `${state.age}살, ${state.cause || "노환"}`, body: "" }];
+    const forks_ = forks.filter((x) => !taken.has(x.age)); const rest_ = rest.filter((x) => !taken.has(x.age));
+    const takeForks = spread(forks_, Math.min(forks_.length, Math.ceil(room * 0.6)));
+    const chosen = takeForks.concat(spread(rest_, room - takeForks.length)).concat(mile).sort((a, b) => a.age - b.age);
+    const mid = chosen.map((x) => (x.kind === "mile" ? { ...x, stage: stageOf(x.age) } : { stage: stageOf(x.age), age: x.age, kind: x.failed ? "fail" : x.whatIf ? "fork" : "real", title: clip(x.choice, 26), body: clip(x.result, 44) }));
+    return [{ age: 0, kind: "birth", stage: "어린 시절", title: `${birth}에서 태어났다`, body: "" }, ...mid, { age: state.age, kind: "end", stage: stageOf(state.age), title: `${state.age}살, ${state.cause || "노환"}`, body: "" }];
   }
 
   // 시간표: 시작 화면, 장면마다 per초, 끝 화면. t초일 때 무엇을 보여 줄지.
@@ -3577,7 +3726,7 @@ this.BTOD_CONFIG = {
     return { total, at };
   }
 
-  const api = { beats, timeline, clip };
+  const api = { beats, timeline, clip, stageOf, milestones };
   if (typeof module !== "undefined") module.exports = api;
   else root.Recap = api;
 })(this);
@@ -3692,6 +3841,7 @@ this.BTOD_CONFIG = {
     const rows = [["순자산", L.wealth(L.netWorth(state))], ["모은 돈", L.wealth(state.money)]];
     if (inv) rows.push(["투자", L.wealth(inv)]);
     if (state.house) rows.push(["집", L.wealth(state.house)]);
+    if ((state.estate || []).length) rows.push([`건물 ${state.estate.length}채`, L.wealth(L.estateValue(state))]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
     // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
     rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
@@ -3756,8 +3906,13 @@ this.BTOD_CONFIG = {
     $("shopGoods").replaceChildren(...Object.entries(L.GOODS).map(([k, x]) => {
       const house = k === "house", price = house ? L.housePrice(state) : x.cost;
       const note = house ? `${L.wealth(price)} · 계약금 ${L.wealth(Math.round(price * L.DOWN))}, 나머지는 대출` : L.wealth(price) + (x.upkeep ? ` · 해마다 유지비 ${L.wealth(x.upkeep)}` : "");
-      return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))]);
-    }));
+      const acts = [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))];
+      if (house && state.house) acts.push(act("팔기", null, (s) => L.sellHouse(s)));
+      return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), acts);
+    }).concat([
+      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 해마다 월세 4% · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
+      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04))}`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
+    ]));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }
   function closeShop() { shopOpen = false; $("shop").hidden = true; render(); }
@@ -4030,11 +4185,14 @@ this.BTOD_CONFIG = {
   }
   function openColorDex() {
     const d = Dex.load(dexStore()), got = d.colors || {}, list = allColors();
-    $("colorSum").textContent = `${list.filter((c) => got[c.name]).length} / ${list.length} 빛깔을 만났어요. 삶의 마지막에 네 가지 상태의 평균으로 빛깔이 정해져요.`;
-    $("colorGrid").replaceChildren(...list.map((c) => {
-      const n = got[c.name], li = el("li", "", n ? "got" : "lock"), btn = el("button", "", "cell"); btn.type = "button";
-      const sw = el("span", n ? "" : "?", "sw"); sw.style.background = c.bg;
-      btn.append(sw, el("b", c.name), el("small", n ? `${n}번 만남` : "아직 못 만남"));
+    const seen = list.filter((c) => got[c.name]);
+    // 아직 못 만난 빛깔은 이름도 설명도 보여 주지 않는다. 만난 것만 늘어난다.
+    $("colorSum").textContent = seen.length ? `${seen.length}가지 빛깔을 만났어요. 새로운 삶을 끝낼 때마다 아직 모르는 빛깔이 열릴지도 몰라요.` : "아직 만난 빛깔이 없어요. 삶을 끝까지 살아 보세요.";
+    $("colorInfo").textContent = "색을 눌러 보세요. 그 빛깔이 무슨 뜻인지 알려 드려요.";
+    $("colorGrid").replaceChildren(...seen.map((c) => {
+      const n = got[c.name], li = el("li", "", "got"), btn = el("button", "", "cell"); btn.type = "button";
+      const sw = el("span", "", "sw"); sw.style.background = c.bg;
+      btn.append(sw, el("b", c.name), el("small", `${n}번 만남`));
       btn.onclick = () => { $("colorInfo").textContent = `${c.name} — ${c.info}`; };
       li.append(btn);
       return li;
@@ -4042,6 +4200,24 @@ this.BTOD_CONFIG = {
     $("colorDex").hidden = false; $("colorClose").focus();
   }
   const closeColorDex = () => { $("colorDex").hidden = true; };
+  // 직업 도감: 만난 직업은 이름이 열리고, 못 만난 직업은 물음표 칸으로 남는다.
+  const SPORT_NAME = { soccer: "축구 선수", baseball: "야구 선수", basketball: "농구 선수", volleyball: "배구 선수", golf: "골프 선수", swimmer: "수영 선수", trackfield: "육상 선수", fighter: "격투기 선수" };
+  const jobName = (k) => SPORT_NAME[k] || M.jobs[k].ranks[0];
+  function openJobDex() {
+    const d = Dex.load(dexStore()), got = d.jobs || {}, keys = Object.keys(M.jobs).filter((k) => k !== "athlete");
+    const met = keys.filter((k) => got[k]), rest = keys.filter((k) => !got[k]);
+    $("jobSum").textContent = `${met.length} / ${keys.length} 직업을 만났어요. 새로운 직업을 가질 때마다 한 칸씩 열려요.`;
+    $("jobInfo").textContent = "직업을 눌러 보세요. 어떤 길을 걷는지 알려 드려요.";
+    $("jobGrid").replaceChildren(...met.map((k) => {
+      const li = el("li", "", "got"), btn = el("button", "", "cell"); btn.type = "button";
+      const sw = el("span", "", "sw"); sw.style.background = "#ffe9a8"; sw.textContent = jobName(k).slice(0, 2);
+      btn.append(sw, el("b", jobName(k)), el("small", `${got[k]}번`));
+      btn.onclick = () => { $("jobInfo").textContent = `${jobName(k)} — ${M.jobs[k].ranks.join(" → ")}`; };
+      li.append(btn); return li;
+    }), ...rest.map(() => { const li = el("li", "", "lock"), sw = el("span", "?", "sw"); sw.style.background = "#ece6da"; li.append(sw, el("b", "???")); return li; }));
+    $("jobDex").hidden = false; $("jobClose").focus();
+  }
+  const closeJobDex = () => { $("jobDex").hidden = true; };
   const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
   let dexNow = { id: null, fresh: [] };
   const dexStore = () => Dex.storage(window);
@@ -4051,9 +4227,9 @@ this.BTOD_CONFIG = {
     if (dexNow.id !== id) { const r = Dex.record(Dex.load(dexStore()), { id, job: l.job || l.lastJob, title: l.lastTitle, cause: E.causeOf(state), color: col.name }); Dex.persist(dexStore(), r.dex); dexNow = { id, fresh: r.fresh }; }
     return Dex.summary(Dex.load(dexStore()), dexTotals());
   }
-  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
+  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}가지 · 삶의 빛깔 ${d.colors}가지 · 사인 ${d.causes}가지`;
   function renderDexTitle() {
-    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
+    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; $("jobOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
     $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
   }
 
@@ -4088,7 +4264,7 @@ this.BTOD_CONFIG = {
     const sum = recordDex(col);
     $("dexBox").hidden = false; $("dexLine").textContent = dexText(sum);
     $("dexNew").replaceChildren(...dexNow.fresh.map((f) => el("li", `새로 열림 · ${f.kind} ${f.label}`)));
-    $("dexHint").textContent = sum.colors < sum.colorsAll ? `아직 열지 못한 빛깔이 ${sum.colorsAll - sum.colors}개, 못 가 본 직업이 ${sum.jobsAll - sum.jobs}개 남았어요. 다른 선택을 하면 다른 삶이 열려요.` : "삶의 빛깔을 모두 모았어요.";
+    $("dexHint").textContent = sum.colors < sum.colorsAll ? "다른 선택을 하면 다른 삶이 열려요. 아직 보지 못한 빛깔과 직업이 어딘가에 숨어 있어요." : "삶의 빛깔을 모두 모았어요.";
     renderAfter();
     paint();
     renderCardPreview(); // 초상 그림이 그려진 뒤에 카드를 만든다
@@ -4277,7 +4453,8 @@ this.BTOD_CONFIG = {
     // 글
     if (f.phase === "intro") { const al = fade(f.p, 0, .3, .8, 1); say(`${state.name}의 인생`, W / 2, 330, 40, { w: 800, al }); say("다시 보기", W / 2, 380, 28, { c: DIM, al }); }
     else if (f.phase === "scene") {
-      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : "";
+      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : b.kind === "mile" ? "삶의 이정표" : "";
+      if (b.stage) say(b.stage, W / 2, 735, 20, { c: DIM, al });
       if (tag) say(tag, W / 2, 770, 22, { w: 800, c: b.kind === "fork" ? INK : DIM, al });
       wrapText(b.title, 820, 32, 42, { w: 800, al }); if (b.body) wrapText(b.body, 905, 22, 30, { c: DIM, al });
     } else {
@@ -4294,7 +4471,7 @@ this.BTOD_CONFIG = {
   let recapRun = null;
   function playRecap(onDone) {
     if (recapRun) cancelAnimationFrame(recapRun.raf);
-    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 10 }), tl = Recap.timeline(list), t0 = performance.now();
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15 }), tl = Recap.timeline(list), t0 = performance.now();
     const run = { raf: 0 };
     const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
     recapRun = run; run.raf = requestAnimationFrame(frame);
@@ -4319,8 +4496,10 @@ this.BTOD_CONFIG = {
     rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
   }
   $("colorOpen").onclick = openColorDex; $("colorOpenT").onclick = openColorDex; $("colorClose").onclick = closeColorDex;
+  $("jobOpen").onclick = openJobDex; $("jobOpenT").onclick = openJobDex; $("jobClose").onclick = closeJobDex;
   $("colorDex").onclick = (e) => { if (e.target === $("colorDex")) closeColorDex(); };
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); });
+  $("jobDex").onclick = (e) => { if (e.target === $("jobDex")) closeJobDex(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); if (e.key === "Escape" && !$("jobDex").hidden) closeJobDex(); });
   $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
   $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
@@ -4415,7 +4594,7 @@ this.BTOD_CONFIG = {
     if (speed) { lastSpeed = speed; speed = 0; } else speed = lastSpeed;
     render();
   });
-  $("openShop").onclick = openShop;
+  $("openShop").onclick = openShop; $("shopFirst").onclick = openShop;
   $("closeShop").onclick = closeShop;
   $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && shopOpen && !touring) closeShop(); });

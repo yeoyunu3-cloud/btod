@@ -107,6 +107,7 @@
     const rows = [["순자산", L.wealth(L.netWorth(state))], ["모은 돈", L.wealth(state.money)]];
     if (inv) rows.push(["투자", L.wealth(inv)]);
     if (state.house) rows.push(["집", L.wealth(state.house)]);
+    if ((state.estate || []).length) rows.push([`건물 ${state.estate.length}채`, L.wealth(L.estateValue(state))]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
     // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
     rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
@@ -171,8 +172,13 @@
     $("shopGoods").replaceChildren(...Object.entries(L.GOODS).map(([k, x]) => {
       const house = k === "house", price = house ? L.housePrice(state) : x.cost;
       const note = house ? `${L.wealth(price)} · 계약금 ${L.wealth(Math.round(price * L.DOWN))}, 나머지는 대출` : L.wealth(price) + (x.upkeep ? ` · 해마다 유지비 ${L.wealth(x.upkeep)}` : "");
-      return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))]);
-    }));
+      const acts = [act("사기", L.buyBlock(state, k), (s) => L.buy(s, k))];
+      if (house && state.house) acts.push(act("팔기", null, (s) => L.sellHouse(s)));
+      return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), acts);
+    }).concat([
+      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 해마다 월세 4% · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
+      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04))}`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
+    ]));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }
   function closeShop() { shopOpen = false; $("shop").hidden = true; render(); }
@@ -445,11 +451,14 @@
   }
   function openColorDex() {
     const d = Dex.load(dexStore()), got = d.colors || {}, list = allColors();
-    $("colorSum").textContent = `${list.filter((c) => got[c.name]).length} / ${list.length} 빛깔을 만났어요. 삶의 마지막에 네 가지 상태의 평균으로 빛깔이 정해져요.`;
-    $("colorGrid").replaceChildren(...list.map((c) => {
-      const n = got[c.name], li = el("li", "", n ? "got" : "lock"), btn = el("button", "", "cell"); btn.type = "button";
-      const sw = el("span", n ? "" : "?", "sw"); sw.style.background = c.bg;
-      btn.append(sw, el("b", c.name), el("small", n ? `${n}번 만남` : "아직 못 만남"));
+    const seen = list.filter((c) => got[c.name]);
+    // 아직 못 만난 빛깔은 이름도 설명도 보여 주지 않는다. 만난 것만 늘어난다.
+    $("colorSum").textContent = seen.length ? `${seen.length}가지 빛깔을 만났어요. 새로운 삶을 끝낼 때마다 아직 모르는 빛깔이 열릴지도 몰라요.` : "아직 만난 빛깔이 없어요. 삶을 끝까지 살아 보세요.";
+    $("colorInfo").textContent = "색을 눌러 보세요. 그 빛깔이 무슨 뜻인지 알려 드려요.";
+    $("colorGrid").replaceChildren(...seen.map((c) => {
+      const n = got[c.name], li = el("li", "", "got"), btn = el("button", "", "cell"); btn.type = "button";
+      const sw = el("span", "", "sw"); sw.style.background = c.bg;
+      btn.append(sw, el("b", c.name), el("small", `${n}번 만남`));
       btn.onclick = () => { $("colorInfo").textContent = `${c.name} — ${c.info}`; };
       li.append(btn);
       return li;
@@ -457,6 +466,24 @@
     $("colorDex").hidden = false; $("colorClose").focus();
   }
   const closeColorDex = () => { $("colorDex").hidden = true; };
+  // 직업 도감: 만난 직업은 이름이 열리고, 못 만난 직업은 물음표 칸으로 남는다.
+  const SPORT_NAME = { soccer: "축구 선수", baseball: "야구 선수", basketball: "농구 선수", volleyball: "배구 선수", golf: "골프 선수", swimmer: "수영 선수", trackfield: "육상 선수", fighter: "격투기 선수" };
+  const jobName = (k) => SPORT_NAME[k] || M.jobs[k].ranks[0];
+  function openJobDex() {
+    const d = Dex.load(dexStore()), got = d.jobs || {}, keys = Object.keys(M.jobs).filter((k) => k !== "athlete");
+    const met = keys.filter((k) => got[k]), rest = keys.filter((k) => !got[k]);
+    $("jobSum").textContent = `${met.length} / ${keys.length} 직업을 만났어요. 새로운 직업을 가질 때마다 한 칸씩 열려요.`;
+    $("jobInfo").textContent = "직업을 눌러 보세요. 어떤 길을 걷는지 알려 드려요.";
+    $("jobGrid").replaceChildren(...met.map((k) => {
+      const li = el("li", "", "got"), btn = el("button", "", "cell"); btn.type = "button";
+      const sw = el("span", "", "sw"); sw.style.background = "#ffe9a8"; sw.textContent = jobName(k).slice(0, 2);
+      btn.append(sw, el("b", jobName(k)), el("small", `${got[k]}번`));
+      btn.onclick = () => { $("jobInfo").textContent = `${jobName(k)} — ${M.jobs[k].ranks.join(" → ")}`; };
+      li.append(btn); return li;
+    }), ...rest.map(() => { const li = el("li", "", "lock"), sw = el("span", "?", "sw"); sw.style.background = "#ece6da"; li.append(sw, el("b", "???")); return li; }));
+    $("jobDex").hidden = false; $("jobClose").focus();
+  }
+  const closeJobDex = () => { $("jobDex").hidden = true; };
   const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
   let dexNow = { id: null, fresh: [] };
   const dexStore = () => Dex.storage(window);
@@ -466,9 +493,9 @@
     if (dexNow.id !== id) { const r = Dex.record(Dex.load(dexStore()), { id, job: l.job || l.lastJob, title: l.lastTitle, cause: E.causeOf(state), color: col.name }); Dex.persist(dexStore(), r.dex); dexNow = { id, fresh: r.fresh }; }
     return Dex.summary(Dex.load(dexStore()), dexTotals());
   }
-  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
+  const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}가지 · 삶의 빛깔 ${d.colors}가지 · 사인 ${d.causes}가지`;
   function renderDexTitle() {
-    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
+    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; $("jobOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
     $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
   }
 
@@ -503,7 +530,7 @@
     const sum = recordDex(col);
     $("dexBox").hidden = false; $("dexLine").textContent = dexText(sum);
     $("dexNew").replaceChildren(...dexNow.fresh.map((f) => el("li", `새로 열림 · ${f.kind} ${f.label}`)));
-    $("dexHint").textContent = sum.colors < sum.colorsAll ? `아직 열지 못한 빛깔이 ${sum.colorsAll - sum.colors}개, 못 가 본 직업이 ${sum.jobsAll - sum.jobs}개 남았어요. 다른 선택을 하면 다른 삶이 열려요.` : "삶의 빛깔을 모두 모았어요.";
+    $("dexHint").textContent = sum.colors < sum.colorsAll ? "다른 선택을 하면 다른 삶이 열려요. 아직 보지 못한 빛깔과 직업이 어딘가에 숨어 있어요." : "삶의 빛깔을 모두 모았어요.";
     renderAfter();
     paint();
     renderCardPreview(); // 초상 그림이 그려진 뒤에 카드를 만든다
@@ -692,7 +719,8 @@
     // 글
     if (f.phase === "intro") { const al = fade(f.p, 0, .3, .8, 1); say(`${state.name}의 인생`, W / 2, 330, 40, { w: 800, al }); say("다시 보기", W / 2, 380, 28, { c: DIM, al }); }
     else if (f.phase === "scene") {
-      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : "";
+      const b = list[f.i], al = fade(f.p, .5, .68, .92, 1), tag = b.kind === "fork" ? "만약에" : b.kind === "fail" ? "불합격" : b.kind === "real" ? "실제의 기억" : b.kind === "mile" ? "삶의 이정표" : "";
+      if (b.stage) say(b.stage, W / 2, 735, 20, { c: DIM, al });
       if (tag) say(tag, W / 2, 770, 22, { w: 800, c: b.kind === "fork" ? INK : DIM, al });
       wrapText(b.title, 820, 32, 42, { w: 800, al }); if (b.body) wrapText(b.body, 905, 22, 30, { c: DIM, al });
     } else {
@@ -709,7 +737,7 @@
   let recapRun = null;
   function playRecap(onDone) {
     if (recapRun) cancelAnimationFrame(recapRun.raf);
-    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 10 }), tl = Recap.timeline(list), t0 = performance.now();
+    const cv = $("recapCv"), ctx = cv.getContext("2d"), list = Recap.beats(state, { birthPlace: P.birthPlace, max: 15 }), tl = Recap.timeline(list), t0 = performance.now();
     const run = { raf: 0 };
     const frame = (now) => { const t = (now - t0) / 1000; drawRecap(ctx, list, tl, t); if (t < tl.total) run.raf = requestAnimationFrame(frame); else { recapRun = null; if (onDone) onDone(); } };
     recapRun = run; run.raf = requestAnimationFrame(frame);
@@ -734,8 +762,10 @@
     rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
   }
   $("colorOpen").onclick = openColorDex; $("colorOpenT").onclick = openColorDex; $("colorClose").onclick = closeColorDex;
+  $("jobOpen").onclick = openJobDex; $("jobOpenT").onclick = openJobDex; $("jobClose").onclick = closeJobDex;
   $("colorDex").onclick = (e) => { if (e.target === $("colorDex")) closeColorDex(); };
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); });
+  $("jobDex").onclick = (e) => { if (e.target === $("jobDex")) closeJobDex(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); if (e.key === "Escape" && !$("jobDex").hidden) closeJobDex(); });
   $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
   $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
@@ -830,7 +860,7 @@
     if (speed) { lastSpeed = speed; speed = 0; } else speed = lastSpeed;
     render();
   });
-  $("openShop").onclick = openShop;
+  $("openShop").onclick = openShop; $("shopFirst").onclick = openShop;
   $("closeShop").onclick = closeShop;
   $("shop").onclick = (e) => { if (e.target === $("shop")) closeShop(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && shopOpen && !touring) closeShop(); });
