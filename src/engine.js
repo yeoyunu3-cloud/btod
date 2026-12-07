@@ -85,8 +85,10 @@
   // 실제로 있었던 선택과 창업에는 확률이 없습니다.
   function odds(s, c) {
     const life = c.life || {};
-    if (c.real || !(life.major || c.admit || (life.job && life.job !== "founder"))) return null;
+    if (c.real || !(life.major || c.admit || c.date || (life.job && life.job !== "founder"))) return null;
     const f = s.flags;
+    // 연애·청혼: 사람을 대하는 힘(관계)이 바닥이면 마음이 있어도 말을 못 꺼냅니다.
+    if (c.date) return Math.max(0.15, Math.min(0.95, 0.15 + (s.stats.bond / 100) * 0.9));
     // 선거는 실력만큼 사람들과의 관계(유대)가 표가 됩니다.
     // 그 밖에는 요구하는 능력치(예고는 행복, 체고는 건강) 가운데 가장 빠듯한 것이 합격을 가릅니다.
     const needs = Object.entries(c.need || {}).filter(([k]) => k !== "money");
@@ -329,6 +331,8 @@
     if (s.age >= 20) focusYears[s.focus] = (focusYears[s.focus] || 0) + 1;
     // 지금의 삶이 끄는 쪽으로 움직이고, 초점과 습관이 더해지고, 작은 일들이 일어납니다.
     let stats = Life.drift(s, s.stats, rng);
+    // 외로움: 관계가 25 밑으로 가라앉아 있으면 행복이 해마다 조금씩 깎입니다.
+    if (s.age >= 12 && s.stats.bond < 25) stats.happiness = Life.gain(stats.happiness, -1.5);
     if (age > 50) stats.health = clamp(stats.health - (age > 70 ? 1 : 0.5));
     const f = FOCUS[s.focus] || { effects: {} };
     // 같은 초점을 이어 갈수록 효과가 커집니다 (해마다 8%씩, 열 해까지).

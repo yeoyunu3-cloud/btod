@@ -58,6 +58,9 @@
   const dating = (s) => Boolean(L(s).partner) && !L(s).spouse;
   const married = (s) => Boolean(L(s).spouse) && !L(s).widowed;
   const founder = (s) => L(s).job === "founder";
+  // 사무실에서 일어나는 일(팀장·야근·회식)은 운동선수나 창업가에게는 맞지 않습니다.
+  const ATHLETE_JOBS = ["soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "athlete", "coach"];
+  const desk = (s) => working(s) && !founder(s) && !ATHLETE_JOBS.includes(L(s).job);
   // 나라에서 일하는 직업은 권고사직이나 부도가 없습니다.
   const STATE = ["civil", "public", "teacher", "police", "firefighter", "soldier", "judge", "prosecutor", "officer", "senior", "spy", "staffer", "diplomat", "court", "corrections", "investigator", "coastGuard", "politician"];
   const rank = (s) => L(s).rank || 0;
@@ -286,6 +289,8 @@
     c("국내 리그로 돌아온다", { happiness: 3, bond: 4 }, "익숙한 응원가가 다시 들렸다.", { sportMove: "home", when: (s) => Boolean(SP(s).abroad) }),
     c("하위 리그로 내려가 출전 기회를 찾는다", { happiness: -1, health: 2 }, "벤치보다 하위 리그의 주전이 낫다고 생각했다.", { sportMove: "down", when: (s) => SP(s).tier < (SP(s).abroad || SP(s).kind !== "soccer" ? 2 : 3) }),
   ];
+  const DATE_FAILS = ["할 말이 입 안에서 맴돌다 끝났다. 연락은 이어지지 않았다.", "어색한 침묵 끝에 '다음에 봐요'가 마지막 인사가 됐다.", "사람 앞에만 서면 말이 줄어드는 나를 또 확인했다."];
+  const PROPOSE_FAILS = ["마음을 꺼내지 못했다. 반지는 서랍에 들어갔다.", "'조금 더 생각해 보자'는 말이 돌아왔다."];
   const hasHonor = (s, n) => ((L(s).honors) || []).some((h) => h.n === n);
   const top = (s) => teamAthlete(s) ? SP(s).tier === 0 : true;
   const top1 = (s) => (teamAthlete(s) ? SP(s).tier <= 1 : true);
@@ -1151,22 +1156,22 @@
       c("받아들인다", { happiness: 4, health: -2, knowledge: 3 }, "책임이 늘었고 연봉도 올랐다.", { add: { rank: 1, pay: 900 } }),
       c("지금 자리에 남는다", { happiness: 2, bond: 2 }, "저녁이 있는 삶을 골랐다."),
       c("더 좋은 회사로 옮긴다", { happiness: 3 }, "새 명함을 받았다.", { need: { knowledge: 60 }, add: { rank: 1, pay: 1400 } }),
-    ], { weight: 2, repeat: 4, when: (s) => working(s) && !founder(s) && !["politician", "officer", "senior"].includes(L(s).job) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
+    ], { weight: 2, repeat: 4, when: (s) => desk(s) && !["politician", "officer", "senior"].includes(L(s).job) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 && s.age - (L(s).since || 0) >= 2 }),
     r("overtime", 23, 60, "마감이 코앞이다. 오늘도 야근이다.", [
       c("끝까지 남는다", { knowledge: 3, health: -4, money: 200 }, "자정 넘어 택시를 탔다."),
       c("정시에 퇴근한다", { health: 2, happiness: 2 }, "저녁 하늘이 오랜만이었다."),
       c("팀원들과 나눠서 끝낸다", { bond: 4, knowledge: 1 }, "같이 시킨 야식이 맛있었다."),
-    ], { repeat: 3, when: working }),
+    ], { repeat: 3, when: desk }),
     r("sideproject", 22, 45, "퇴근 후에 만들고 싶은 게 생겼다.", [
       c("주말마다 만든다", { knowledge: 5, health: -2 }, "앱 스토어에 내 이름이 올라갔다.", { effects: { knowledge: 5, health: -2, money: 300 } }),
       c("오픈소스로 공개한다", { knowledge: 4, bond: 4 }, "모르는 사람들이 별을 눌러 주었다."),
       c("쉬는 날엔 쉰다", { health: 3, happiness: 2 }, "소파에서 영화를 봤다."),
-    ], { when: working, repeat: 6 }),
+    ], { when: desk, repeat: 6 }),
     r("layoff", 28, 58, "회사가 어려워졌다. 구조조정 명단이 돈다.", [
       c("버틴다", { happiness: -5, health: -3 }, "남은 사람들끼리 눈치를 봤다."),
       c("위로금을 받고 나온다", { money: 2000, happiness: -3 }, "짐 상자 하나를 들고 나왔다.", { life: { job: null } }),
       c("이 기회에 창업한다", { money: 1000, happiness: 3, health: -2 }, "두려웠지만 설렜다.", { need: { knowledge: 55 }, life: hire("founder") }),
-    ], { weight: 0.5, when: (s) => working(s) && !founder(s) && !STATE.includes(L(s).job) }),
+    ], { weight: 0.5, when: (s) => desk(s) && !STATE.includes(L(s).job) }),
     r("invest", 22, 55, "만든 서비스에 관심 있다는 투자자가 연락해 왔다.", [
       c("투자를 받는다", { happiness: 5, health: -3 }, "직원이 열 명으로 늘었다.", { add: { pay: 3000 } }),
       c("혼자 천천히 키운다", { happiness: 3 }, "작지만 단단한 회사가 되었다.", { add: { pay: 1500 } }),
@@ -1197,7 +1202,7 @@
       c("이번에는 먼저 말을 걸어 본다", { bond: 5, happiness: 2 }, "어색했지만 한 명이 웃어 주었다. 혼자가 편하던 습관이 조금 풀렸다.", { clears: ["loner"], sets: ["opened"] }),
       c("혼자 점심을 먹는다", { bond: -4, happiness: -3 }, "일은 잘하는데 회사에 적응하지 못한다는 말이 돌았다."),
       c("회식에 억지로 따라간다", { bond: 2, happiness: -4, health: -2 }, "끝까지 앉아 있었지만 집에 와서 한참을 멍하니 있었다."),
-    ], { requires: ["loner"], excludes: ["opened"], when: working, weight: 6 }),
+    ], { requires: ["loner"], excludes: ["opened"], when: desk, weight: 6 }),
     r("loner-friend", 24, 55, "오랜만에 연락이 왔다. 모임에 나와 보라는데, 마지막으로 사람들과 길게 얘기한 게 언제였는지 모르겠다.", [
       c("용기를 내서 나간다", { bond: 6, happiness: 4 }, "생각보다 반가워해 주었다. 어릴 때는 몰랐던 일이다.", { clears: ["loner"], sets: ["opened"] }),
       c("바쁘다고 거절한다", { bond: -4, happiness: -2 }, "연락은 점점 뜸해졌다."),
@@ -1205,7 +1210,7 @@
     r("mixer-work", 22, 45, "새 직장. 어색한 것도 잠시, 점심 한 번에 팀 사람들과 금방 친해졌다.", [
       c("동료들과 어울려 지낸다", { bond: 5, happiness: 4 }, "어릴 때부터 사람들 사이에서 큰 덕을 본다."),
       c("일 얘기만 하고 선을 지킨다", { knowledge: 3 }, "편하지만 조금 거리가 있는 회사 생활이 이어졌다."),
-    ], { requires: ["mixer"], excludes: ["loner"], when: working, weight: 5 }),
+    ], { requires: ["mixer"], excludes: ["loner"], when: desk, weight: 5 }),
     r("mixer-help", 25, 60, "힘든 일이 닥쳤다. 연락할 사람이 떠올랐다.", [
       c("옛 친구에게 털어놓는다", { bond: 4, happiness: 5, health: 2 }, "함께 지낸 시간이 이런 때 힘이 된다."),
       c("혼자 견딘다", { happiness: -3 }, "도움을 청하는 게 아직 서툴다."),
@@ -1213,28 +1218,40 @@
 
     // ── 사랑과 가족 (무작위) ────────────────────────────────
     r("meet", 20, 45, "새로운 사람을 만날 기회가 생겼다.", [
-      c("소개팅에 나간다", { happiness: 5 }, "카페 창가 자리에서 처음 만났다.", { life: { partner: "그 사람" } }),
-      c("동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" } }),
+      c("소개팅에 나간다", { happiness: 5 }, "카페 창가 자리에서 처음 만났다.", { life: { partner: "그 사람" }, date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
+      c("동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" }, date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
       c("지금은 일에 집중한다", { knowledge: 3 }, "혼자인 저녁도 나쁘지 않았다."),
       c("혼자 사는 삶을 정한다", { happiness: 2 }, "내 속도대로 살기로 했다.", { sets: ["solo"] }),
     ], { weight: 2, repeat: 2, excludes: ["solo"], when: single }),
     r("earlyblind", 21, 28, "친구가 소개팅을 주선하겠다고 한다. 결혼을 생각하는 사람이라고 한다.", [
-      c("소개팅에 나간다", { happiness: 5, bond: 3 }, "첫 만남에서 오래 얘기했다. 결혼 얘기까지 나올 만큼 잘 맞았다.", { life: { partner: "그 사람" }, sets: ["early"] }),
+      c("소개팅에 나간다", { happiness: 5, bond: 3 }, "첫 만남에서 오래 얘기했다. 결혼 얘기까지 나올 만큼 잘 맞았다.", { life: { partner: "그 사람" }, sets: ["early"], date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
       c("아직은 이르다며 거절한다", { knowledge: 2 }, "친구는 아쉬워했다."),
     ], { weight: 3, repeat: 2, excludes: ["solo"], when: single }),
     r("act_blind", 20, 100, "소개팅 자리가 잡혔다. 어떤 만남을 해 볼까?", [
-      c("친구가 소개해 준 사람을 만난다", { happiness: 5, bond: 3 }, "카페 창가 자리에서 오래 이야기했다.", { life: { partner: "그 사람" } }),
-      c("모임·동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" } }),
-      c("결혼을 생각하는 사람과 진지하게 만난다", { happiness: 4, bond: 3, money: -50 }, "첫 만남부터 결혼 이야기가 자연스럽게 나왔다.", { life: { partner: "그 사람" }, sets: ["early"] }),
+      c("친구가 소개해 준 사람을 만난다", { happiness: 5, bond: 3 }, "카페 창가 자리에서 오래 이야기했다.", { life: { partner: "그 사람" }, date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
+      c("모임·동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" }, date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
+      c("결혼을 생각하는 사람과 진지하게 만난다", { happiness: 4, bond: 3, money: -50 }, "첫 만남부터 결혼 이야기가 자연스럽게 나왔다.", { life: { partner: "그 사람" }, sets: ["early"], date: true, fails: DATE_FAILS, failFx: { happiness: -3 } }),
       c("오늘은 그만둔다", {}, "약속을 다음으로 미뤘다."),
     ], { chained: true, when: (s) => s.age >= 20 && single(s) }),
+    r("bondlow", 14, 90, "며칠째 말을 한마디도 안 한 것 같다. 휴대폰에는 읽을 메시지가 없다.", [
+      c("오랜 친구에게 먼저 연락한다", { bond: 7, happiness: 3 }, "'어, 웬일이야' 하는 반가운 목소리가 돌아왔다."),
+      c("동네 모임에 나가 본다", { bond: 6, happiness: 2, money: -30 }, "이름표를 달고 어색하게 웃었다."),
+      c("혼자인 시간을 그대로 둔다", { happiness: -5 }, "저녁 불을 끄고도 한참 잠들지 못했다."),
+    ], { weight: 4, repeat: 3, when: (s) => s.stats.bond < 25 }),
+    // 회사 안의 관계: 입사 확률이 아니라, 같이 일하는 사람들을 견딜 수 있는가의 문제.
+    r("coworker", 22, 60, "같은 팀 사람들과 점심도, 회의도 겨우 버틴다. 오늘도 말이 엇갈렸다.", [
+      c("참고 견딘다", { happiness: -5, health: -2 }, "퇴근길 지하철에서 한숨이 길게 나왔다."),
+      c("한 사람씩 따로 대화해 본다", { bond: 6, happiness: 2, knowledge: 1 }, "일 얘기 말고 처음 나눈 대화가 의외로 편했다."),
+      c("다른 팀으로 옮겨 달라고 한다", { happiness: 2, bond: -2 }, "새 팀 자리는 창가 쪽이었다. 아직 이름도 낯설다."),
+      c("사람이 버거워 퇴사한다", { happiness: -3, bond: -2 }, "사직서를 내고 나오는 엘리베이터가 유난히 조용했다.", { life: { job: null, pay: 0 } }),
+    ], { weight: 4, repeat: 3, when: (s) => desk(s) && s.stats.bond < 40 }),
     r("fight", 20, 50, "연인과 크게 다퉜다.", [
       c("먼저 연락한다", { bond: 5 }, "서로 미안하다는 말이 겹쳤다."),
       c("시간을 갖는다", { happiness: -3 }, "일주일 뒤 다시 만났다."),
       c("헤어진다", { happiness: -8 }, "사진첩을 한참 넘겼다.", { life: { partner: null } }),
     ], { repeat: 3, when: dating }),
     r("propose", 22, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
-      c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding" }),
+      c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding", date: true, fails: PROPOSE_FAILS, failFx: { happiness: -6 } }),
       c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
       c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
     ], { weight: 2, repeat: 2, when: (s) => dating(s) && (s.age >= 24 || s.flags.includes("early")) }),
@@ -1428,22 +1445,22 @@
       c("말없이 참는다", { happiness: -5 }, "축하한다는 말이 목에 걸렸다."),
       c("상사에게 이유를 묻는다", { happiness: -2, bond: -4 }, "돌아온 건 '다음엔 꼭'이라는 말뿐이었다."),
       c("이직을 준비한다", { knowledge: 3, health: -2 }, "밤마다 이력서를 고쳤다."),
-    ], { weight: 1.5, repeat: 5, when: (s) => working(s) && !founder(s) && s.age - (L(s).since || 0) >= 3 }),
+    ], { weight: 1.5, repeat: 5, when: (s) => desk(s) && s.age - (L(s).since || 0) >= 3 }),
     r("credit", 24, 58, "내가 만든 결과를 팀장이 자기 이름으로 보고했다.", [
       c("넘어간다", { happiness: -4 }, "다음 분기 평가표에 내 이름은 작게 적혔다."),
       c("증거를 모아 알린다", { bond: -3, knowledge: 2, happiness: 1 }, "회의실 공기가 얼어붙었다. 그래도 내 이름은 돌아왔다."),
       c("다음엔 먼저 공유한다", { knowledge: 2 }, "보고서마다 내 이름부터 적었다."),
-    ], { repeat: 6, when: (s) => working(s) && !founder(s) }),
+    ], { repeat: 6, when: (s) => desk(s) }),
     r("fired", 32, 60, "인사팀이 조용히 불렀다. 권고사직이다.", [
       c("받아들인다", { happiness: -8, money: 1500 }, "열 해 가까운 일이 상자 하나에 들어갔다.", { life: { job: null, pay: 0 } }),
       c("나갈 수 없다고 버틴다", { happiness: -6, health: -4 }, "다음 날 내 자리는 창가 끝으로 옮겨져 있었다."),
       c("노동청에 문의한다", { happiness: -3, knowledge: 2, money: 2500 }, "법은 느렸지만 위로금은 조금 늘었다.", { life: { job: null, pay: 0 } }),
-    ], { weight: 0.6, repeat: 8, when: (s) => working(s) && !founder(s) && !STATE.includes(L(s).job) }),
+    ], { weight: 0.6, repeat: 8, when: (s) => desk(s) && !STATE.includes(L(s).job) }),
     r("bankrupt", 25, 60, "출근했더니 회사 문이 잠겨 있었다. 부도다.", [
       c("밀린 월급을 받으려 싸운다", { happiness: -6, health: -2, money: 500 }, "석 달 치 가운데 한 달 치를 받았다.", { life: { job: null, pay: 0 } }),
       c("털고 새 일을 찾는다", { happiness: -4 }, "남은 건 퇴직금 대신 사원증 하나였다.", { life: { job: null, pay: 0 } }),
       c("동료들과 다시 뭉쳐 창업한다", { happiness: 2, health: -3, money: -500 }, "망한 회사의 사람들로 새 회사를 차렸다.", { need: { knowledge: 55, money: 500 }, life: hire("founder") }),
-    ], { weight: 0.3, when: (s) => working(s) && !founder(s) && !STATE.includes(L(s).job) }),
+    ], { weight: 0.3, when: (s) => desk(s) && !STATE.includes(L(s).job) }),
     r("gapyear", 24, 55, "일을 쉰 지 꽤 되었다. 면접마다 공백기를 묻는다.", [
       c("눈을 낮춰 아무 일이나 시작한다", { happiness: -3 }, "물류센터 야간 일을 시작했다.", { life: hire("logistics") }),
       c("자격증을 따며 버틴다", { knowledge: 5, money: -200 }, "책상 위에 문제집이 쌓였다."),
@@ -1458,11 +1475,11 @@
     r("mentor", 22, 50, "일로 만난 선배가 먼저 손을 내밀었다. 같이 일해 보자고.", [
       c("따라간다", { happiness: 4, knowledge: 4 }, "배울 게 많은 사람 밑에서 일했다.", { add: { rank: 1, pay: 1200 } }),
       c("지금 자리를 지킨다", { bond: 2 }, "선배는 언제든 연락하라고 했다."),
-    ], { weight: 0.3, when: (s) => working(s) && !founder(s) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 }),
+    ], { weight: 0.3, when: (s) => desk(s) && (L(s).rank || 0) < (L(s).ranks || []).length - 1 }),
     r("scout", 28, 55, "헤드헌터에게 연락이 왔다. 연봉을 크게 올려 주겠다고 한다.", [
       c("옮긴다", { happiness: 4, health: -2 }, "새 회사의 출입증은 무거웠지만 통장은 가벼워지지 않았다.", { add: { pay: 2500 } }),
       c("남는다", { bond: 3 }, "익숙한 사람들과 남기로 했다."),
-    ], { weight: 0.25, repeat: 10, when: (s) => working(s) && !founder(s) && s.stats.knowledge >= 60 }),
+    ], { weight: 0.25, repeat: 10, when: (s) => desk(s) && s.stats.knowledge >= 60 }),
     r("station", 30, 80, "집 근처에 새 역이 들어선다는 발표가 났다.", [
       c("팔고 시세 차익을 챙긴다", { happiness: 4 }, "계약서에 찍힌 숫자를 몇 번이나 셌다.", { effects: { happiness: 4, money: 0 }, sell: true }),
       c("그대로 산다", { happiness: 3 }, "집값이 올랐다는 뉴스를 남 일처럼 봤다.", { houseUp: 0.3 }),
