@@ -18,10 +18,12 @@
     <form id="nameForm">
       <label for="heroName">주인공 이름</label>
       <input id="heroName" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off" required>
+      <label class="ordinary"><input type="checkbox" id="ordinary"> 하동 이야기 말고, 평범한 사람으로 시작하기</label>
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
     <p id="dexTitle" class="cardhint dexline" hidden></p>
+    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button></p>
     <details id="codeBox" class="codebox">
       <summary>다른 브라우저·기기에서 이어서 하기</summary>
       <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
@@ -101,6 +103,14 @@
     <button id="keep" class="pill invert">다시 흐르기</button>
   </section>
 
+  <div id="colorDex" class="overlay" hidden>
+    <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="색깔 도감">
+      <h3>색깔 도감</h3>
+      <p id="colorSum" class="cardhint"></p>
+      <ul id="colorGrid"></ul>
+      <button id="colorClose" type="button" class="pill">닫기</button>
+    </div>
+  </div>
   <div id="recap" class="overlay" hidden>
     <div class="dialog recapbox" role="dialog" aria-modal="true" aria-label="내 인생 다시보기">
       <canvas id="recapCv" width="540" height="960"></canvas>
@@ -150,6 +160,7 @@
             <p id="dexLine"></p>
             <ul id="dexNew"></ul>
             <p id="dexHint" class="cardhint"></p>
+            <button id="colorOpen" type="button" class="pill ghost">색깔 도감 보기</button>
           </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">

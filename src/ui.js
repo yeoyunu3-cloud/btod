@@ -18,7 +18,7 @@
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, onClick, cls) => { const b = el("button", text, cls); b.onclick = onClick; return b; };
 
-  const familyNow = (age) => P.family.filter((name) => name !== "여동생" || age >= 3);
+  const familyNow = (age) => P.family.filter((name) => (name !== "여동생" && name !== "동생") || age >= 3);
 
   const photo = (canvas, place, age, t = 0, moment) => Scene.draw(canvas, {
     place, age, tick: t, moment,
@@ -250,6 +250,7 @@
   function nextYear() { state = E.advance(state, Math.random, M.events, M.moments); result = null; save(); render(); }
 
   function render() {
+    syncMode();
     clearTimeout(timer);
     const event = result ? null : E.nextEvent(state, M.events);
     if (!result && !event) {
@@ -338,7 +339,7 @@
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : L.dating(state) ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
-    return [["출생", "경상남도 하동"], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
+    return [["출생", P.birthPlace], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
   }
 
   // 한글 이름을 로마자로 (국어의 로마자 표기법을 단순하게 따릅니다).
@@ -359,7 +360,7 @@
     root.querySelector(".mrz").textContent = `${line(`I<KOR${roman(state.name)}`)}\n${line(`HADONG<${String(state.age).padStart(3, "0")}<${job.toUpperCase()}`)}`;
   }
 
-  const summaryText = () => `하동에서 시작한 삶. 선택 ${state.log.length}번 가운데 "만약에"는 ${state.log.filter((l) => l.whatIf).length}번.`;
+  const summaryText = () => `${P.birthPlace.replace("경상남도 ", "")}에서 시작한 삶. 선택 ${state.log.length}번 가운데 "만약에"는 ${state.log.filter((l) => l.whatIf).length}번.`;
 
   // ── 사망 기록 ── 네 갈래(몸·마음·배움·곁)의 평균으로 이 삶의 빛깔을 정합니다.
   const AXES = [
@@ -412,6 +413,25 @@
   }
 
   // ── 삶 도감 ── 끝낸 삶을 모아 "아직 못 가 본 길"을 보여 준다
+  // 색깔 도감: 한 가지 빛깔 4개 + 가까운 두 빛깔의 순서 있는 짝 12개
+  function allColors() {
+    const grad = (i, j) => `linear-gradient(135deg, rgb(${AXES[i].rgb.join(",")}) 35%, rgb(${AXES[j === undefined ? i : j].rgb.join(",")}))`;
+    const out = AXES.map((a, i) => ({ name: a.name, bg: grad(i) }));
+    AXES.forEach((a, i) => AXES.forEach((b, j) => { if (i !== j) out.push({ name: `${a.name.replace("빛", "")}과 ${b.name}`, bg: grad(i, j) }); }));
+    return out;
+  }
+  function openColorDex() {
+    const d = Dex.load(dexStore()), got = d.colors || {}, list = allColors();
+    $("colorSum").textContent = `${list.filter((c) => got[c.name]).length} / ${list.length} 빛깔을 만났어요. 삶의 마지막에 네 가지 상태의 평균으로 빛깔이 정해져요.`;
+    $("colorGrid").replaceChildren(...list.map((c) => {
+      const n = got[c.name], li = el("li", "", n ? "got" : "lock");
+      const sw = el("span", n ? "" : "?", "sw"); if (n) sw.style.background = c.bg;
+      li.append(sw, el("b", n ? c.name : "아직 몰라요"), el("small", n ? `${n}번` : ""));
+      return li;
+    }));
+    $("colorDex").hidden = false; $("colorClose").focus();
+  }
+  const closeColorDex = () => { $("colorDex").hidden = true; };
   const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
   let dexNow = { id: null, fresh: [] };
   const dexStore = () => Dex.storage(window);
@@ -423,7 +443,7 @@
   }
   const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
   function renderDexTitle() {
-    const d = Dex.load(dexStore()); if (!d.lives) { $("dexTitle").hidden = true; return; }
+    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
     $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
   }
 
@@ -685,6 +705,9 @@
     };
     rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
   }
+  $("colorOpen").onclick = openColorDex; $("colorOpenT").onclick = openColorDex; $("colorClose").onclick = closeColorDex;
+  $("colorDex").onclick = (e) => { if (e.target === $("colorDex")) closeColorDex(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); });
   $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
   $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
@@ -727,10 +750,17 @@
     box.classList.remove("pulse"); void box.offsetWidth; box.classList.add("pulse");
   }
 
+  // 평범한 사람으로 시작한 삶이면 하동 이야기 대신 일반적인 판을 씁니다(저장된 삶도 표시로 알아봅니다).
+  let modeNow = null;
+  function syncMode() {
+    const on = Boolean(state && state.flags && state.flags.includes("ordinary"));
+    if (on === modeNow) return; modeNow = on; M.setOrdinary(on);
+    document.querySelectorAll(".recplace").forEach((n) => { n.textContent = P.birthPlace; });
+  }
   const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
-    state = E.createState(name); result = null; speed = 0; nameCover(state.name); save();
+    state = E.createState(name); if ($("ordinary").checked) state.flags = state.flags.concat("ordinary"); syncMode(); result = null; speed = 0; nameCover(state.name); save();
     $("birthName").textContent = state.name;
     $("birthLine").textContent = `${P.birthPlace}에서 태어났습니다. 곁에는 ${familyNow(0).join(", ")}가 있습니다.`;
     show("birth"); paint();

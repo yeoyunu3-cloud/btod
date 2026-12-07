@@ -102,6 +102,8 @@
     if (life.job && f.includes("loner")) p -= 0.05;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
+    // 마이스터고 졸업생은 졸업 무렵(19~21살) 학교 추천으로 취업이 거의 다 나갑니다.
+    if (life.job && life.job !== "founder" && f.includes("sw") && !f.includes("dropout") && s.age <= 21) return Math.max(0.95, p);
     return Math.max(0.05, Math.min(0.9, p));
   }
   const FAILS = [

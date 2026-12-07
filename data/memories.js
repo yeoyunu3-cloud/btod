@@ -1087,16 +1087,20 @@
       c("지금은 일에 집중한다", { knowledge: 3 }, "혼자인 저녁도 나쁘지 않았다."),
       c("혼자 사는 삶을 정한다", { happiness: 2 }, "내 속도대로 살기로 했다.", { sets: ["solo"] }),
     ], { weight: 2, repeat: 2, excludes: ["solo"], when: single }),
+    r("earlyblind", 21, 28, "친구가 소개팅을 주선하겠다고 한다. 결혼을 생각하는 사람이라고 한다.", [
+      c("소개팅에 나간다", { happiness: 5, bond: 3 }, "첫 만남에서 오래 얘기했다. 결혼 얘기까지 나올 만큼 잘 맞았다.", { life: { partner: "그 사람" }, sets: ["early"] }),
+      c("아직은 이르다며 거절한다", { knowledge: 2 }, "친구는 아쉬워했다."),
+    ], { weight: 3, repeat: 2, excludes: ["solo"], when: single }),
     r("fight", 20, 50, "연인과 크게 다퉜다.", [
       c("먼저 연락한다", { bond: 5 }, "서로 미안하다는 말이 겹쳤다."),
       c("시간을 갖는다", { happiness: -3 }, "일주일 뒤 다시 만났다."),
       c("헤어진다", { happiness: -8 }, "사진첩을 한참 넘겼다.", { life: { partner: null } }),
     ], { repeat: 3, when: dating }),
-    r("propose", 24, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
+    r("propose", 22, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
       c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding" }),
       c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
       c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
-    ], { weight: 2, repeat: 2, when: (s) => dating(s) && s.age >= 24 }),
+    ], { weight: 2, repeat: 2, when: (s) => dating(s) && (s.age >= 24 || s.flags.includes("early")) }),
     r("ourwedding", 0, 120, "결혼식을 어떻게 할까?", [
       c("고향 하동에서 가족끼리 작은 결혼식", { bond: 6, happiness: 5, money: -1000 }, "섬진강이 보이는 마당에서 식을 올렸다.", { life: { spouse: "배우자" } }),
       c("예식장에서 크게 한다", { bond: 8, happiness: 6, money: -3500 }, "하객이 너무 많아 얼굴을 다 못 봤다.", { life: { spouse: "배우자" } }),
@@ -1404,7 +1408,63 @@
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
 
-  const api = { profile, events, daily, moments, jobs: JOBS };
+  // ── 평범한 사람으로 시작하기 ───────────────────────────────
+  // 하동 이야기를 모르는 사람도 몰입할 수 있게, 실제 추억(어릴 때의 고정 사건)을 걷어 내고
+  // 고향 이름·가족 호칭을 일반적인 말로 바꾼 판을 만듭니다. 선택지와 능력치 규칙은 그대로입니다.
+  const REAL_IDS = ["birth", "sister", "tall", "bike", "smallschool", "bigschool", "twowheel", "bestfriend", "entry", "friends", "self", "dad", "february", "memoir"];
+  const TERMS = [["하동의 인문계 고등학교", "집 근처 인문계 고등학교"], ["하동군의원", "시의원"], ["하동 읍내", "동네"], ["하동 가는 고속도로", "고향 가는 고속도로"],
+    ["경상남도 하동", "고향"], ["하동 녹차 농부", "농부"], ["하동 녹차 브랜드", "지역 특산 브랜드"], ["하동 녹차밭", "고향 들판"], ["하동 도자기 공방", "도자기 공방"],
+    ["하동 장터", "동네 장터"], ["하동 풍경", "고향 풍경"], ["하동 근처", "고향 근처"], ["하동", "고향"], ["섬진강 어부", "강 어부"], ["섬진강", "강"], ["녹차 농사", "농사"], ["녹차밭", "들판"], ["녹차 묘목", "묘목"],
+    ["킁킁이, 왕코, 토끼, 초콜릿", "오랜 친구들"], ["킁킁이", "오랜 친구"], ["여동생", "동생"], ["누나", "형제"], ["'섬진이'", "'콩이'"], ["'녹차'", "'보리'"]];
+  const swap = (t) => (typeof t === "string" ? TERMS.reduce((x, [from, to]) => x.split(from).join(to), t) : t);
+  const reword = (ev) => ({ ...ev, text: swap(ev.text), choices: ev.choices.map((ch) => ({ ...ch, text: swap(ch.text), result: swap(ch.result) })) });
+  const kid = (id, age, text, choices) => ({ id, age, text, choices });
+  const OWN = [
+    kid("o_birth", 0, "작은 도시에서 내가 태어났다. 아빠와 엄마가 있다.", [
+      c("가족의 품에서 자란다", { bond: 3 }, "아주 어릴 때의 일은 잘 기억나지 않는다.", { jumpTo: 5 }),
+    ]),
+    kid("o_play", 5, "유치원생. 놀이터에는 처음 보는 아이들이 있다.", [
+      c("친구들과 술래잡기를 한다", { bond: 5, happiness: 4 }, "웃음소리가 놀이터에 가득했다.", { sets: ["mixer"] }),
+      c("혼자 조용히 블록을 쌓는다", { knowledge: 3, bond: -3 }, "조용한 오후가 지나갔다.", { sets: ["loner"] }),
+      c("놀이터 구석에서 구경한다", { happiness: 1 }, "한참을 지켜보다 집에 갔다."),
+    ]),
+    kid("o_school", 8, "초등학교 저학년. 반에서 짝이 정해졌다.", [
+      c("짝과 금방 친해진다", { bond: 5, happiness: 2 }, "쉬는 시간이 기다려졌다.", { sets: ["mixer"] }),
+      c("혼자 지내는 데 익숙해진다", { knowledge: 3, bond: -4 }, "교실이 조금 멀게 느껴졌다.", { sets: ["loner"] }),
+      c("선생님 심부름을 도맡는다", { knowledge: 2, bond: 3 }, "선생님이 내 이름을 제일 먼저 외웠다."),
+    ]),
+    kid("o_friend", 11, "초등학교 고학년. 같은 반 아이가 같이 놀자고 한다.", [
+      c("같이 어울린다", { bond: 10, happiness: 6 }, "처음으로 제일 친한 친구가 생겼다.", { sets: ["mixer"] }),
+      c("거리를 둔다", { bond: -6 }, "그 애와는 인사만 하는 사이로 남았다.", { sets: ["loner"] }),
+    ]),
+    kid("o_dream", 12, "장래희망을 적어 내라고 한다.", [
+      c("좋아하는 걸 솔직하게 적는다", { happiness: 3 }, "선생님이 웃으며 고개를 끄덕였다."),
+      c("부모님이 좋아할 만한 걸 적는다", { knowledge: 2 }, "칸을 채우고 나니 조금 허전했다."),
+      c("아직 모르겠다고 쓴다", { knowledge: 1 }, "모르는 것도 답이라고 했다."),
+    ]),
+    kid("o_mid", 14, "중학교. 새 친구들과 한 반이 되었다.", [
+      c("친구들과 몰려다닌다", { bond: 9, happiness: 7 }, "지금도 가장 그리운 날들이다.", { sets: ["mixer"] }),
+      c("공부에만 집중한다", { knowledge: 8, bond: -7 }, "성적표는 남았고 추억은 줄었다.", { sets: ["loner"] }),
+      c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
+    ]),
+  ];
+  const ordinary = () => {
+    const keep = events.filter((e) => !REAL_IDS.includes(e.id)).map((e) => {
+      const r = reword(e);
+      return e.id === "highschool" ? { ...r, choices: r.choices.filter((ch) => !(ch.sets || []).includes("sw")) } : r;
+    });
+    return {
+      events: OWN.concat(keep),
+      moments: moments.map((x) => ({ ...x, text: swap(x.text) })),
+      daily,
+      profile: { ...profile, birthPlace: "작은 도시", family: ["아빠", "엄마", "형제", "동생"], currentAge: -1, ordinary: true },
+    };
+  };
+  const real = { events, moments, daily, profile: { ...profile } };
+  const api = { profile, events, daily, moments, jobs: JOBS, ordinary, real,
+    // 평범한 사람 판으로 바꾸거나 되돌립니다. 화면은 api.events 같은 값을 그때그때 읽습니다.
+    setOrdinary(on) { const set = on ? ordinary() : real; api.events = set.events; api.moments = set.moments; api.daily = set.daily; Object.keys(api.profile).forEach((k) => delete api.profile[k]); Object.assign(api.profile, set.profile); },
+  };
   if (typeof module !== "undefined") module.exports = api;
   else root.Memories = api;
 })(this);

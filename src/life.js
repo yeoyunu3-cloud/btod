@@ -13,7 +13,11 @@
   const SPOUSE_JOBS = ["간호사", "회사원", "교사", "디자이너", "개발자", "요리사", "공무원", "약사", "작가", "자영업자", "연구원", "은행원"];
   const KID_JOBS = ["회사원", "개발자", "교사", "간호사", "디자이너", "요리사", "공무원", "연구원", "유튜버", "의사", "기자", "녹차 농부"];
   const PLACES = ["서울", "부산", "하동", "대전", "광주", "제주", "진주"];
-  const personName = (key) => pick(SURNAMES, key + "/s") + pick(GIVEN, key + "/g");
+  const FEMALE = ["서연", "지우", "하은", "예린", "수아", "유나", "채원", "지안", "윤서", "다은", "소율", "나연", "가은"];
+  const MALE = ["민준", "도윤", "서준", "지호", "시우", "은우", "하준", "현우", "건우", "태윤", "주원"];
+  const personName = (key, given) => pick(SURNAMES, key + "/s") + pick(given || GIVEN, key + "/g");
+  // 아이는 플레이어의 성씨를 따릅니다. 이름이 세 글자 이상일 때만 첫 글자를 성으로 봅니다.
+  const surnameOf = (name) => (SURNAMES.includes(String(name || "")[0]) && String(name).length >= 3 ? String(name)[0] : null);
 
   // ── 해마다 변하는 수치 ─────────────────────────────────
   // 수치마다 지금의 삶이 끌어당기는 자리(목표)가 있고, 해마다 그쪽으로 조금씩 움직입니다.
@@ -35,13 +39,14 @@
   const gain = (cur, d) => clamp(cur + (d > 0 && cur > 50 ? d * Math.max(0.1, (100 - cur) / 35) : d));
 
   // 지금 사는 곳. 정해 둔 집이 없으면 20~64세는 일과 공부가 있는 도시, 그 밖에는 하동으로 봅니다(배경 그림과 같은 기준).
+  const HOME = (s) => ((s.flags || []).includes("ordinary") ? "고향" : "경상남도 하동");
   function homeOf(s) {
     const l = s.life || {}, a = s.age, f = s.flags;
     if (l.home === "해외") return l.abroad || "해외";
-    if (l.home) return l.home === "하동" ? "경상남도 하동" : l.home;
-    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : "경상남도 하동";
+    if (l.home) return l.home === "하동" ? HOME(s) : l.home;
+    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
     if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
-    return "경상남도 하동";
+    return HOME(s);
   }
 
   function drift(s, stats, rng) {
@@ -176,14 +181,16 @@
   }
 
   // ── 사람들 ───────────────────────────────────────────
-  function meet(s) { return { name: personName(`${s.name}/${s.age}/partner`) }; }
+  function meet(s) { return { name: personName(`${s.name}/${s.age}/partner`, FEMALE) }; }
   function marry(s) {
     const p = (s.people || {}).partner || meet(s);
     return { name: p.name, job: pick(SPOUSE_JOBS, p.name + "/job"), offset: Math.floor(hash(p.name + "/age") * 7) - 3 };
   }
   function baby(s) {
     const key = `${s.name}/${s.age}/${((s.people || {}).kids || []).length}`;
-    return { name: personName(key), gender: hash(key + "/g") < 0.5 ? "아들" : "딸", bornAt: s.age };
+    const gender = hash(key + "/g") < 0.5 ? "아들" : "딸", sur = surnameOf(s.name);
+    const name = sur ? sur + pick(gender === "아들" ? MALE : FEMALE, key + "/g") : personName(key, gender === "아들" ? MALE : FEMALE);
+    return { name, gender, bornAt: s.age };
   }
   function kidNow(kid, heroAge) {
     const a = heroAge - kid.bornAt, marryAt = 27 + Math.floor(hash(kid.name + "/m") * 9);
@@ -205,7 +212,7 @@
 
   // 사망 기록의 '살았던 곳': 고향, 고교 시절, 어른이 되어 산 곳, 해외, 마지막 집. 바로 이어지는 같은 곳은 한 번만.
   function placesLived(s) {
-    const l = s.life || {}, seq = ["경상남도 하동"];
+    const l = s.life || {}, seq = [HOME(s)];
     if ((s.flags || []).includes("sw")) seq.push("부산");
     if (s.age >= 20) seq.push(l.home ? homeOf(s) : homeOf({ ...s, age: Math.min(s.age, 30) }));
     if (l.abroad && !seq.includes(l.abroad)) seq.push(l.abroad);

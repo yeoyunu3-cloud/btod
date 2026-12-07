@@ -400,6 +400,17 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .selfnow li.new { animation:selfnew 1.6s ease; }
 @keyframes selfnew { 0% { background:#fff1cc; } 100% { background:transparent; } }
 @media (prefers-reduced-motion:reduce) { .selfnow li.new { animation:none; } }
+
+/* 색깔 도감 */
+.colorbox { max-width:460px; width:100%; max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+#colorGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+#colorGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
+#colorGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
+#colorGrid b { font-size:12px; line-height:1.25; } #colorGrid small { color:#777; } #colorGrid .lock b { color:#999; }
+@media (max-width:420px) { #colorGrid { grid-template-columns:repeat(3,1fr); } }
+
+.ordinary { display:flex; align-items:center; gap:8px; justify-content:center; font-size:14px; font-weight:700; cursor:pointer; }
+.ordinary input { width:20px; height:20px; accent-color:#111; }
 </style>
 </head>
 <body>
@@ -410,10 +421,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     <form id="nameForm">
       <label for="heroName">주인공 이름</label>
       <input id="heroName" maxlength="12" placeholder="이름을 지어 주세요" autocomplete="off" required>
+      <label class="ordinary"><input type="checkbox" id="ordinary"> 하동 이야기 말고, 평범한 사람으로 시작하기</label>
       <button id="start" class="pill">✦ 태어나기 ✦</button>
     </form>
     <button id="resume" class="pill ghost" hidden>이어서 살기</button>
     <p id="dexTitle" class="cardhint dexline" hidden></p>
+    <p class="dexline"><button id="colorOpenT" type="button" class="link" hidden>색깔 도감 보기</button></p>
     <details id="codeBox" class="codebox">
       <summary>다른 브라우저·기기에서 이어서 하기</summary>
       <p class="cardhint">카카오톡 같은 앱 안 브라우저는 저장이 따로라서 진행이 사라질 수 있어요. 아래 링크를 복사해 두었다가, 이어서 할 곳의 주소창에 붙여 넣거나 여기에 붙여 넣으세요.</p>
@@ -493,6 +506,14 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     <button id="keep" class="pill invert">다시 흐르기</button>
   </section>
 
+  <div id="colorDex" class="overlay" hidden>
+    <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="색깔 도감">
+      <h3>색깔 도감</h3>
+      <p id="colorSum" class="cardhint"></p>
+      <ul id="colorGrid"></ul>
+      <button id="colorClose" type="button" class="pill">닫기</button>
+    </div>
+  </div>
   <div id="recap" class="overlay" hidden>
     <div class="dialog recapbox" role="dialog" aria-modal="true" aria-label="내 인생 다시보기">
       <canvas id="recapCv" width="540" height="960"></canvas>
@@ -542,6 +563,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
             <p id="dexLine"></p>
             <ul id="dexNew"></ul>
             <p id="dexHint" class="cardhint"></p>
+            <button id="colorOpen" type="button" class="pill ghost">색깔 도감 보기</button>
           </div>
           <div id="cardBox" class="cardbox">
             <img id="cardImg" alt="결과 카드 이미지">
@@ -1666,16 +1688,20 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("지금은 일에 집중한다", { knowledge: 3 }, "혼자인 저녁도 나쁘지 않았다."),
       c("혼자 사는 삶을 정한다", { happiness: 2 }, "내 속도대로 살기로 했다.", { sets: ["solo"] }),
     ], { weight: 2, repeat: 2, excludes: ["solo"], when: single }),
+    r("earlyblind", 21, 28, "친구가 소개팅을 주선하겠다고 한다. 결혼을 생각하는 사람이라고 한다.", [
+      c("소개팅에 나간다", { happiness: 5, bond: 3 }, "첫 만남에서 오래 얘기했다. 결혼 얘기까지 나올 만큼 잘 맞았다.", { life: { partner: "그 사람" }, sets: ["early"] }),
+      c("아직은 이르다며 거절한다", { knowledge: 2 }, "친구는 아쉬워했다."),
+    ], { weight: 3, repeat: 2, excludes: ["solo"], when: single }),
     r("fight", 20, 50, "연인과 크게 다퉜다.", [
       c("먼저 연락한다", { bond: 5 }, "서로 미안하다는 말이 겹쳤다."),
       c("시간을 갖는다", { happiness: -3 }, "일주일 뒤 다시 만났다."),
       c("헤어진다", { happiness: -8 }, "사진첩을 한참 넘겼다.", { life: { partner: null } }),
     ], { repeat: 3, when: dating }),
-    r("propose", 24, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
+    r("propose", 22, 50, "함께한 지 꽤 되었다. 결혼 이야기가 나온다.", [
       c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding" }),
       c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
       c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
-    ], { weight: 2, repeat: 2, when: (s) => dating(s) && s.age >= 24 }),
+    ], { weight: 2, repeat: 2, when: (s) => dating(s) && (s.age >= 24 || s.flags.includes("early")) }),
     r("ourwedding", 0, 120, "결혼식을 어떻게 할까?", [
       c("고향 하동에서 가족끼리 작은 결혼식", { bond: 6, happiness: 5, money: -1000 }, "섬진강이 보이는 마당에서 식을 올렸다.", { life: { spouse: "배우자" } }),
       c("예식장에서 크게 한다", { bond: 8, happiness: 6, money: -3500 }, "하객이 너무 많아 얼굴을 다 못 봤다.", { life: { spouse: "배우자" } }),
@@ -1983,7 +2009,63 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
 
-  const api = { profile, events, daily, moments, jobs: JOBS };
+  // ── 평범한 사람으로 시작하기 ───────────────────────────────
+  // 하동 이야기를 모르는 사람도 몰입할 수 있게, 실제 추억(어릴 때의 고정 사건)을 걷어 내고
+  // 고향 이름·가족 호칭을 일반적인 말로 바꾼 판을 만듭니다. 선택지와 능력치 규칙은 그대로입니다.
+  const REAL_IDS = ["birth", "sister", "tall", "bike", "smallschool", "bigschool", "twowheel", "bestfriend", "entry", "friends", "self", "dad", "february", "memoir"];
+  const TERMS = [["하동의 인문계 고등학교", "집 근처 인문계 고등학교"], ["하동군의원", "시의원"], ["하동 읍내", "동네"], ["하동 가는 고속도로", "고향 가는 고속도로"],
+    ["경상남도 하동", "고향"], ["하동 녹차 농부", "농부"], ["하동 녹차 브랜드", "지역 특산 브랜드"], ["하동 녹차밭", "고향 들판"], ["하동 도자기 공방", "도자기 공방"],
+    ["하동 장터", "동네 장터"], ["하동 풍경", "고향 풍경"], ["하동 근처", "고향 근처"], ["하동", "고향"], ["섬진강 어부", "강 어부"], ["섬진강", "강"], ["녹차 농사", "농사"], ["녹차밭", "들판"], ["녹차 묘목", "묘목"],
+    ["킁킁이, 왕코, 토끼, 초콜릿", "오랜 친구들"], ["킁킁이", "오랜 친구"], ["여동생", "동생"], ["누나", "형제"], ["'섬진이'", "'콩이'"], ["'녹차'", "'보리'"]];
+  const swap = (t) => (typeof t === "string" ? TERMS.reduce((x, [from, to]) => x.split(from).join(to), t) : t);
+  const reword = (ev) => ({ ...ev, text: swap(ev.text), choices: ev.choices.map((ch) => ({ ...ch, text: swap(ch.text), result: swap(ch.result) })) });
+  const kid = (id, age, text, choices) => ({ id, age, text, choices });
+  const OWN = [
+    kid("o_birth", 0, "작은 도시에서 내가 태어났다. 아빠와 엄마가 있다.", [
+      c("가족의 품에서 자란다", { bond: 3 }, "아주 어릴 때의 일은 잘 기억나지 않는다.", { jumpTo: 5 }),
+    ]),
+    kid("o_play", 5, "유치원생. 놀이터에는 처음 보는 아이들이 있다.", [
+      c("친구들과 술래잡기를 한다", { bond: 5, happiness: 4 }, "웃음소리가 놀이터에 가득했다.", { sets: ["mixer"] }),
+      c("혼자 조용히 블록을 쌓는다", { knowledge: 3, bond: -3 }, "조용한 오후가 지나갔다.", { sets: ["loner"] }),
+      c("놀이터 구석에서 구경한다", { happiness: 1 }, "한참을 지켜보다 집에 갔다."),
+    ]),
+    kid("o_school", 8, "초등학교 저학년. 반에서 짝이 정해졌다.", [
+      c("짝과 금방 친해진다", { bond: 5, happiness: 2 }, "쉬는 시간이 기다려졌다.", { sets: ["mixer"] }),
+      c("혼자 지내는 데 익숙해진다", { knowledge: 3, bond: -4 }, "교실이 조금 멀게 느껴졌다.", { sets: ["loner"] }),
+      c("선생님 심부름을 도맡는다", { knowledge: 2, bond: 3 }, "선생님이 내 이름을 제일 먼저 외웠다."),
+    ]),
+    kid("o_friend", 11, "초등학교 고학년. 같은 반 아이가 같이 놀자고 한다.", [
+      c("같이 어울린다", { bond: 10, happiness: 6 }, "처음으로 제일 친한 친구가 생겼다.", { sets: ["mixer"] }),
+      c("거리를 둔다", { bond: -6 }, "그 애와는 인사만 하는 사이로 남았다.", { sets: ["loner"] }),
+    ]),
+    kid("o_dream", 12, "장래희망을 적어 내라고 한다.", [
+      c("좋아하는 걸 솔직하게 적는다", { happiness: 3 }, "선생님이 웃으며 고개를 끄덕였다."),
+      c("부모님이 좋아할 만한 걸 적는다", { knowledge: 2 }, "칸을 채우고 나니 조금 허전했다."),
+      c("아직 모르겠다고 쓴다", { knowledge: 1 }, "모르는 것도 답이라고 했다."),
+    ]),
+    kid("o_mid", 14, "중학교. 새 친구들과 한 반이 되었다.", [
+      c("친구들과 몰려다닌다", { bond: 9, happiness: 7 }, "지금도 가장 그리운 날들이다.", { sets: ["mixer"] }),
+      c("공부에만 집중한다", { knowledge: 8, bond: -7 }, "성적표는 남았고 추억은 줄었다.", { sets: ["loner"] }),
+      c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
+    ]),
+  ];
+  const ordinary = () => {
+    const keep = events.filter((e) => !REAL_IDS.includes(e.id)).map((e) => {
+      const r = reword(e);
+      return e.id === "highschool" ? { ...r, choices: r.choices.filter((ch) => !(ch.sets || []).includes("sw")) } : r;
+    });
+    return {
+      events: OWN.concat(keep),
+      moments: moments.map((x) => ({ ...x, text: swap(x.text) })),
+      daily,
+      profile: { ...profile, birthPlace: "작은 도시", family: ["아빠", "엄마", "형제", "동생"], currentAge: -1, ordinary: true },
+    };
+  };
+  const real = { events, moments, daily, profile: { ...profile } };
+  const api = { profile, events, daily, moments, jobs: JOBS, ordinary, real,
+    // 평범한 사람 판으로 바꾸거나 되돌립니다. 화면은 api.events 같은 값을 그때그때 읽습니다.
+    setOrdinary(on) { const set = on ? ordinary() : real; api.events = set.events; api.moments = set.moments; api.daily = set.daily; Object.keys(api.profile).forEach((k) => delete api.profile[k]); Object.assign(api.profile, set.profile); },
+  };
   if (typeof module !== "undefined") module.exports = api;
   else root.Memories = api;
 })(this);
@@ -1991,7 +2073,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.7,"old":90.3,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":89,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.5,"grades":3,"exchange":2.4,"graduate":26.3,"phd":5.4,"latearmy":2.9,"retake":9.8,"jobhunt":71.2,"f_biz":16.6,"f_tech":16.5,"f_care":18.2,"f_public":18.1,"f_art":15.7,"f_service":17.3,"f_make":17.3,"f_state":16.8,"f_biz2":6.5,"f_tech2":6.3,"f_care2":4.6,"f_public2":3,"f_art2":2.4,"f_service2":1.9,"f_make2":1.4,"major":31.2,"m_tech":5.9,"m_med":6.2,"m_soc":6.2,"m_sci":5.3,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.9,"switch":52.1,"viral":5.5,"stars":1.6,"election":1.3,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.2,"promote":60.7,"overtime":61,"sideproject":38.8,"layoff":24.3,"invest":16.5,"exit":3.5,"fail":21.4,"retire":55.3,"closeshop":13.1,"loner-work":47.5,"loner-friend":69.7,"mixer-work":38.3,"mixer-help":48.7,"meet":83,"fight":18.8,"propose":38.8,"ourwedding":17.1,"newlywed":2.6,"spouseJob":10.2,"anniversary":12.2,"baby":5.2,"kidschool":1.2,"crisis":5.7,"loss":7.9,"grandkid":1.2,"wedding":52.2,"sisjob":55.2,"homecall":47.5,"parents":87.9,"trip":86.3,"move":68.9,"house":60.9,"gohome":39.7,"checkup":89.3,"ill":79.1,"chronic":79.2,"quit":6.5,"hobby":95.6,"kidhobby":51.8,"market":81.3,"crash":24,"windfall":56,"passover":54.1,"credit":47.3,"fired":26.7,"bankrupt":15.5,"gapyear":12.6,"secondcall":11.6,"mentor":13.6,"scout":5.8,"station":5.8,"obituary":78.4,"knee":61.7,"scam":30.7,"classmates":66.7,"grandsit":0.4,"lonely":57.5,"will":47.3,"friendcall":91.7,"give":74.7,"volunteer":69.5};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.6,"old":90.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.7,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.4,"grades":2.6,"exchange":2.2,"graduate":26.2,"phd":5.4,"latearmy":2.9,"retake":9.7,"jobhunt":69.6,"f_biz":15.3,"f_tech":15.4,"f_care":16.9,"f_public":17.2,"f_art":15.2,"f_service":17,"f_make":16.4,"f_state":16.9,"f_biz2":6,"f_tech2":5.7,"f_care2":4.7,"f_public2":3.2,"f_art2":2.7,"f_service2":2,"f_make2":1.9,"major":31.1,"m_tech":6,"m_med":5.9,"m_soc":6.1,"m_sci":5.3,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.9,"switch":50.7,"viral":4.6,"stars":1.3,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.8,"indicted":0.2,"promote":60.6,"overtime":60,"sideproject":36.8,"layoff":23.1,"invest":15.6,"exit":3,"fail":20.3,"retire":54.9,"closeshop":13.1,"loner-work":47.2,"loner-friend":69.8,"mixer-work":37,"mixer-help":49.3,"meet":71.7,"earlyblind":36.9,"fight":23.9,"propose":47.8,"ourwedding":20.4,"newlywed":3.2,"spouseJob":11.8,"anniversary":14.5,"baby":7.6,"kidschool":1.8,"crisis":8,"loss":8.8,"grandkid":1.8,"wedding":52.1,"sisjob":51.2,"homecall":48.5,"parents":88.5,"trip":85.5,"move":66.1,"house":59.6,"gohome":41.5,"checkup":89.1,"ill":78.3,"chronic":77.5,"quit":6.3,"hobby":94.5,"kidhobby":51.8,"market":79.4,"crash":24,"windfall":56.4,"passover":52.5,"credit":46.4,"fired":26.4,"bankrupt":14.9,"gapyear":11.1,"secondcall":11.5,"mentor":13.1,"scout":5.4,"station":5.7,"obituary":78.4,"knee":60,"scam":31.4,"classmates":66.8,"grandsit":0.7,"lonely":57.6,"will":45.8,"friendcall":91,"give":74.7,"volunteer":70.5};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2023,7 +2105,11 @@ this.BTOD_CONFIG = {
   const SPOUSE_JOBS = ["간호사", "회사원", "교사", "디자이너", "개발자", "요리사", "공무원", "약사", "작가", "자영업자", "연구원", "은행원"];
   const KID_JOBS = ["회사원", "개발자", "교사", "간호사", "디자이너", "요리사", "공무원", "연구원", "유튜버", "의사", "기자", "녹차 농부"];
   const PLACES = ["서울", "부산", "하동", "대전", "광주", "제주", "진주"];
-  const personName = (key) => pick(SURNAMES, key + "/s") + pick(GIVEN, key + "/g");
+  const FEMALE = ["서연", "지우", "하은", "예린", "수아", "유나", "채원", "지안", "윤서", "다은", "소율", "나연", "가은"];
+  const MALE = ["민준", "도윤", "서준", "지호", "시우", "은우", "하준", "현우", "건우", "태윤", "주원"];
+  const personName = (key, given) => pick(SURNAMES, key + "/s") + pick(given || GIVEN, key + "/g");
+  // 아이는 플레이어의 성씨를 따릅니다. 이름이 세 글자 이상일 때만 첫 글자를 성으로 봅니다.
+  const surnameOf = (name) => (SURNAMES.includes(String(name || "")[0]) && String(name).length >= 3 ? String(name)[0] : null);
 
   // ── 해마다 변하는 수치 ─────────────────────────────────
   // 수치마다 지금의 삶이 끌어당기는 자리(목표)가 있고, 해마다 그쪽으로 조금씩 움직입니다.
@@ -2045,13 +2131,14 @@ this.BTOD_CONFIG = {
   const gain = (cur, d) => clamp(cur + (d > 0 && cur > 50 ? d * Math.max(0.1, (100 - cur) / 35) : d));
 
   // 지금 사는 곳. 정해 둔 집이 없으면 20~64세는 일과 공부가 있는 도시, 그 밖에는 하동으로 봅니다(배경 그림과 같은 기준).
+  const HOME = (s) => ((s.flags || []).includes("ordinary") ? "고향" : "경상남도 하동");
   function homeOf(s) {
     const l = s.life || {}, a = s.age, f = s.flags;
     if (l.home === "해외") return l.abroad || "해외";
-    if (l.home) return l.home === "하동" ? "경상남도 하동" : l.home;
-    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : "경상남도 하동";
+    if (l.home) return l.home === "하동" ? HOME(s) : l.home;
+    if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
     if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
-    return "경상남도 하동";
+    return HOME(s);
   }
 
   function drift(s, stats, rng) {
@@ -2186,14 +2273,16 @@ this.BTOD_CONFIG = {
   }
 
   // ── 사람들 ───────────────────────────────────────────
-  function meet(s) { return { name: personName(`${s.name}/${s.age}/partner`) }; }
+  function meet(s) { return { name: personName(`${s.name}/${s.age}/partner`, FEMALE) }; }
   function marry(s) {
     const p = (s.people || {}).partner || meet(s);
     return { name: p.name, job: pick(SPOUSE_JOBS, p.name + "/job"), offset: Math.floor(hash(p.name + "/age") * 7) - 3 };
   }
   function baby(s) {
     const key = `${s.name}/${s.age}/${((s.people || {}).kids || []).length}`;
-    return { name: personName(key), gender: hash(key + "/g") < 0.5 ? "아들" : "딸", bornAt: s.age };
+    const gender = hash(key + "/g") < 0.5 ? "아들" : "딸", sur = surnameOf(s.name);
+    const name = sur ? sur + pick(gender === "아들" ? MALE : FEMALE, key + "/g") : personName(key, gender === "아들" ? MALE : FEMALE);
+    return { name, gender, bornAt: s.age };
   }
   function kidNow(kid, heroAge) {
     const a = heroAge - kid.bornAt, marryAt = 27 + Math.floor(hash(kid.name + "/m") * 9);
@@ -2215,7 +2304,7 @@ this.BTOD_CONFIG = {
 
   // 사망 기록의 '살았던 곳': 고향, 고교 시절, 어른이 되어 산 곳, 해외, 마지막 집. 바로 이어지는 같은 곳은 한 번만.
   function placesLived(s) {
-    const l = s.life || {}, seq = ["경상남도 하동"];
+    const l = s.life || {}, seq = [HOME(s)];
     if ((s.flags || []).includes("sw")) seq.push("부산");
     if (s.age >= 20) seq.push(l.home ? homeOf(s) : homeOf({ ...s, age: Math.min(s.age, 30) }));
     if (l.abroad && !seq.includes(l.abroad)) seq.push(l.abroad);
@@ -2419,6 +2508,8 @@ this.BTOD_CONFIG = {
     if (life.job && f.includes("loner")) p -= 0.05;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
+    // 마이스터고 졸업생은 졸업 무렵(19~21살) 학교 추천으로 취업이 거의 다 나갑니다.
+    if (life.job && life.job !== "founder" && f.includes("sw") && !f.includes("dropout") && s.age <= 21) return Math.max(0.95, p);
     return Math.max(0.05, Math.min(0.9, p));
   }
   const FAILS = [
@@ -3196,7 +3287,7 @@ this.BTOD_CONFIG = {
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, onClick, cls) => { const b = el("button", text, cls); b.onclick = onClick; return b; };
 
-  const familyNow = (age) => P.family.filter((name) => name !== "여동생" || age >= 3);
+  const familyNow = (age) => P.family.filter((name) => (name !== "여동생" && name !== "동생") || age >= 3);
 
   const photo = (canvas, place, age, t = 0, moment) => Scene.draw(canvas, {
     place, age, tick: t, moment,
@@ -3428,6 +3519,7 @@ this.BTOD_CONFIG = {
   function nextYear() { state = E.advance(state, Math.random, M.events, M.moments); result = null; save(); render(); }
 
   function render() {
+    syncMode();
     clearTimeout(timer);
     const event = result ? null : E.nextEvent(state, M.events);
     if (!result && !event) {
@@ -3516,7 +3608,7 @@ this.BTOD_CONFIG = {
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : L.dating(state) ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
-    return [["출생", "경상남도 하동"], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
+    return [["출생", P.birthPlace], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
   }
 
   // 한글 이름을 로마자로 (국어의 로마자 표기법을 단순하게 따릅니다).
@@ -3537,7 +3629,7 @@ this.BTOD_CONFIG = {
     root.querySelector(".mrz").textContent = `${line(`I<KOR${roman(state.name)}`)}\n${line(`HADONG<${String(state.age).padStart(3, "0")}<${job.toUpperCase()}`)}`;
   }
 
-  const summaryText = () => `하동에서 시작한 삶. 선택 ${state.log.length}번 가운데 "만약에"는 ${state.log.filter((l) => l.whatIf).length}번.`;
+  const summaryText = () => `${P.birthPlace.replace("경상남도 ", "")}에서 시작한 삶. 선택 ${state.log.length}번 가운데 "만약에"는 ${state.log.filter((l) => l.whatIf).length}번.`;
 
   // ── 사망 기록 ── 네 갈래(몸·마음·배움·곁)의 평균으로 이 삶의 빛깔을 정합니다.
   const AXES = [
@@ -3590,6 +3682,25 @@ this.BTOD_CONFIG = {
   }
 
   // ── 삶 도감 ── 끝낸 삶을 모아 "아직 못 가 본 길"을 보여 준다
+  // 색깔 도감: 한 가지 빛깔 4개 + 가까운 두 빛깔의 순서 있는 짝 12개
+  function allColors() {
+    const grad = (i, j) => `linear-gradient(135deg, rgb(${AXES[i].rgb.join(",")}) 35%, rgb(${AXES[j === undefined ? i : j].rgb.join(",")}))`;
+    const out = AXES.map((a, i) => ({ name: a.name, bg: grad(i) }));
+    AXES.forEach((a, i) => AXES.forEach((b, j) => { if (i !== j) out.push({ name: `${a.name.replace("빛", "")}과 ${b.name}`, bg: grad(i, j) }); }));
+    return out;
+  }
+  function openColorDex() {
+    const d = Dex.load(dexStore()), got = d.colors || {}, list = allColors();
+    $("colorSum").textContent = `${list.filter((c) => got[c.name]).length} / ${list.length} 빛깔을 만났어요. 삶의 마지막에 네 가지 상태의 평균으로 빛깔이 정해져요.`;
+    $("colorGrid").replaceChildren(...list.map((c) => {
+      const n = got[c.name], li = el("li", "", n ? "got" : "lock");
+      const sw = el("span", n ? "" : "?", "sw"); if (n) sw.style.background = c.bg;
+      li.append(sw, el("b", n ? c.name : "아직 몰라요"), el("small", n ? `${n}번` : ""));
+      return li;
+    }));
+    $("colorDex").hidden = false; $("colorClose").focus();
+  }
+  const closeColorDex = () => { $("colorDex").hidden = true; };
   const COLOR_TOTAL = 16; // 한 가지 빛깔 4 + 가까운 두 빛깔의 순서 있는 짝 12
   let dexNow = { id: null, fresh: [] };
   const dexStore = () => Dex.storage(window);
@@ -3601,7 +3712,7 @@ this.BTOD_CONFIG = {
   }
   const dexText = (d) => `삶 ${d.lives}번 · 만난 직업 ${d.jobs}/${d.jobsAll} · 삶의 빛깔 ${d.colors}/${d.colorsAll} · 사인 ${d.causes}가지`;
   function renderDexTitle() {
-    const d = Dex.load(dexStore()); if (!d.lives) { $("dexTitle").hidden = true; return; }
+    const d = Dex.load(dexStore()); $("colorOpenT").hidden = !d.lives; if (!d.lives) { $("dexTitle").hidden = true; return; }
     $("dexTitle").hidden = false; $("dexTitle").textContent = `삶 도감 · ${dexText(Dex.summary(d, dexTotals()))}`;
   }
 
@@ -3863,6 +3974,9 @@ this.BTOD_CONFIG = {
     };
     rec.start(); playRecap(() => setTimeout(() => rec.stop(), 300));
   }
+  $("colorOpen").onclick = openColorDex; $("colorOpenT").onclick = openColorDex; $("colorClose").onclick = closeColorDex;
+  $("colorDex").onclick = (e) => { if (e.target === $("colorDex")) closeColorDex(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("colorDex").hidden) closeColorDex(); });
   $("recapOpen").onclick = openRecap; $("recapAgain").onclick = () => playRecap(); $("recapSave").onclick = saveRecap; $("recapClose").onclick = closeRecap;
   $("recap").onclick = (e) => { if (e.target === $("recap")) closeRecap(); };
 
@@ -3905,10 +4019,17 @@ this.BTOD_CONFIG = {
     box.classList.remove("pulse"); void box.offsetWidth; box.classList.add("pulse");
   }
 
+  // 평범한 사람으로 시작한 삶이면 하동 이야기 대신 일반적인 판을 씁니다(저장된 삶도 표시로 알아봅니다).
+  let modeNow = null;
+  function syncMode() {
+    const on = Boolean(state && state.flags && state.flags.includes("ordinary"));
+    if (on === modeNow) return; modeNow = on; M.setOrdinary(on);
+    document.querySelectorAll(".recplace").forEach((n) => { n.textContent = P.birthPlace; });
+  }
   const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
-    state = E.createState(name); result = null; speed = 0; nameCover(state.name); save();
+    state = E.createState(name); if ($("ordinary").checked) state.flags = state.flags.concat("ordinary"); syncMode(); result = null; speed = 0; nameCover(state.name); save();
     $("birthName").textContent = state.name;
     $("birthLine").textContent = `${P.birthPlace}에서 태어났습니다. 곁에는 ${familyNow(0).join(", ")}가 있습니다.`;
     show("birth"); paint();

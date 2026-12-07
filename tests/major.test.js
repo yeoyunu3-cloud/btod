@@ -26,3 +26,10 @@ describe("전공 가산점", () => {
     expect(E.odds(s, job("judge"))).toBeLessThanOrEqual(0.9);
   });
 });
+
+test("마이스터고 졸업생은 19살 취업 확률이 거의 확실하다", () => {
+  const s = { ...E.createState("나"), age: 19, flags: ["sw"], stats: { health: 70, happiness: 60, knowledge: 36, bond: 50 } };
+  expect(E.odds(s, { life: { job: "dev" } })).toBeGreaterThanOrEqual(0.95);
+  expect(E.odds({ ...s, flags: [] }, { life: { job: "dev" } })).toBeLessThan(0.95);
+  expect(E.odds({ ...s, age: 30 }, { life: { job: "dev" } })).toBeLessThan(0.95);
+});
