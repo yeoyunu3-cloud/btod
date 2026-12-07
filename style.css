@@ -93,6 +93,7 @@ textarea { width:min(100%,420px); background:transparent; color:#fff; border:1.5
 .guestlist li.empty { color:var(--dim); }
 .feedback .pill { margin-top:8px; text-decoration:none; text-align:center; border:1.5px solid var(--ink); box-sizing:border-box; }
 @media (max-width:760px) { .after { grid-template-columns:1fr; } }
+.after { grid-template-columns:minmax(0,1fr); justify-items:center; } .after .card { width:min(100%,460px); text-align:center; } .feedback .pill { max-width:320px; margin-left:auto; margin-right:auto; }
 
 @media (max-width:760px) { .columns { grid-template-columns:minmax(0,1fr); } .album { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion:reduce) { .pill, .bar i, .life i { transition:none; } }
@@ -235,8 +236,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .colorname { margin:0; font-size:18px; font-weight:900; }
 .axes { display:grid; gap:5px; } .axis { display:grid; grid-template-columns:34px 1fr 28px; align-items:center; gap:8px; font-size:12px; font-weight:700; }
 @media (min-width:761px) { .cardbox img { max-width:280px; align-self:center; } }
-.recfoot { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:26px; align-items:center; padding:20px 22px 24px; border-top:2px dashed var(--soft); }
-.recact { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:center; } .recact #copyMsg { grid-column:1 / -1; margin:0; } .recact #recapOpen, .recact #again { grid-column:1 / -1; }
+.recfoot { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:26px; align-items:center; padding:20px 22px 24px; border-bottom:2px dashed var(--soft); }
+.recact { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-content:center; } .recact .pill { padding:16px 22px; } .recact #copyMsg { grid-column:1 / -1; margin:0; } .recact #recapOpen, .recact #again { grid-column:1 / -1; }
 @media (max-width:760px) { .recfoot { grid-template-columns:minmax(0,1fr); padding:16px; } .recact { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:760px) { .recbody { grid-template-columns:minmax(0,1fr); padding:16px; } .record { margin:12px; } }
 @media (max-width:430px) { .facts { grid-template-columns:1fr; } .rows .row { flex-direction:column; align-items:stretch; } .acts { justify-content:flex-start; } }
