@@ -1091,6 +1091,12 @@
       c("소개팅에 나간다", { happiness: 5, bond: 3 }, "첫 만남에서 오래 얘기했다. 결혼 얘기까지 나올 만큼 잘 맞았다.", { life: { partner: "그 사람" }, sets: ["early"] }),
       c("아직은 이르다며 거절한다", { knowledge: 2 }, "친구는 아쉬워했다."),
     ], { weight: 3, repeat: 2, excludes: ["solo"], when: single }),
+    r("act_blind", 20, 100, "소개팅 자리가 잡혔다. 어떤 만남을 해 볼까?", [
+      c("친구가 소개해 준 사람을 만난다", { happiness: 5, bond: 3 }, "카페 창가 자리에서 오래 이야기했다.", { life: { partner: "그 사람" } }),
+      c("모임·동호회에서 만난 사람에게 연락한다", { happiness: 5, bond: 3 }, "취미가 같아 할 말이 많았다.", { life: { partner: "그 사람" } }),
+      c("결혼을 생각하는 사람과 진지하게 만난다", { happiness: 4, bond: 3, money: -50 }, "첫 만남부터 결혼 이야기가 자연스럽게 나왔다.", { life: { partner: "그 사람" }, sets: ["early"] }),
+      c("오늘은 그만둔다", {}, "약속을 다음으로 미뤘다."),
+    ], { chained: true, when: (s) => s.age >= 20 && single(s) }),
     r("fight", 20, 50, "연인과 크게 다퉜다.", [
       c("먼저 연락한다", { bond: 5 }, "서로 미안하다는 말이 겹쳤다."),
       c("시간을 갖는다", { happiness: -3 }, "일주일 뒤 다시 만났다."),
@@ -1407,6 +1413,13 @@
   ];
 
   const daily = ["평범한 한 해가 지나갔다.", "계절이 네 번 바뀌었다.", "가족과 밥을 먹는 날들이 쌓였다.", "조금 더 자랐고, 조금 더 알게 되었다.", "별일 없는 날들이 고마웠다.", "바쁘게 한 해가 지나갔다."];
+
+  // 이직 버튼: 무작위 "전직" 사건과 같은 길에 더해, 같은 일로 더 큰 곳으로 옮기는 길을 둡니다.
+  const sw0 = events.find((e) => e.id === "switch");
+  events.push({ ...sw0, id: "act_switch", min: 22, max: 64, text: "다른 곳으로 옮겨 볼까? 어떤 길을 고를까?", repeat: undefined, chained: true,
+    when: (s) => Boolean(L(s).job) && L(s).job !== "founder" && s.age >= 22,
+    choices: [c("같은 일로 더 큰 회사에 옮긴다", { knowledge: 2, happiness: 2, bond: -2 }, "연봉이 올랐지만 새 팀에서 다시 시작이다.", { add: { pay: 400 } })]
+      .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
 
   // ── 평범한 사람으로 시작하기 ───────────────────────────────
   // 하동 이야기를 모르는 사람도 몰입할 수 있게, 실제 추억(어릴 때의 고정 사건)을 걷어 내고

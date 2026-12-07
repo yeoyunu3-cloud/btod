@@ -172,8 +172,12 @@
     let money = s.money, loan = s.loan || 0, house = s.house || 0;
     if (house) house = Math.round(house * (1 + 0.03 + (rng ? (rng() - 0.5) * 0.1 : 0)));
     if (loan) {
-      const pay = Math.min(loan * 1.04, Math.max(1200, ((s.life || {}).pay || 0) * 0.25));
-      loan = Math.max(0, Math.round(loan * 1.04 - pay)); money -= Math.round(pay);
+      // 연봉의 40%를 갚고, 손에 여유 돈(5,000만 원 넘는 부분)이 있으면 절반을 더 갚습니다.
+      const owe = loan * 1.04;
+      let pay = Math.min(owe, Math.max(1200, ((s.life || {}).pay || 0) * 0.4));
+      const spare = money - pay - 5000;
+      if (spare > 0) pay = Math.min(owe, pay + spare * 0.5);
+      loan = Math.max(0, Math.round(owe - pay)); money -= Math.round(pay);
     }
     if ((s.owned || []).includes("car")) money -= GOODS.car.upkeep;
     if (s.age >= 8 && s.age < 19) money += 20; // 용돈
@@ -190,16 +194,16 @@
     const key = `${s.name}/${s.age}/${((s.people || {}).kids || []).length}`;
     const gender = hash(key + "/g") < 0.5 ? "아들" : "딸", sur = surnameOf(s.name);
     const name = sur ? sur + pick(gender === "아들" ? MALE : FEMALE, key + "/g") : personName(key, gender === "아들" ? MALE : FEMALE);
-    return { name, gender, bornAt: s.age };
+    return { name, key: name, gender, bornAt: s.age };
   }
   function kidNow(kid, heroAge) {
-    const a = heroAge - kid.bornAt, marryAt = 27 + Math.floor(hash(kid.name + "/m") * 9);
-    const job = a < 8 ? "아이" : a < 14 ? "초등학생" : a < 17 ? "중학생" : a < 20 ? "고등학생" : a < 24 ? "대학생" : pick(KID_JOBS, kid.name + "/job");
+    const id = kid.key || kid.name, a = heroAge - kid.bornAt, marryAt = 27 + Math.floor(hash(id + "/m") * 9);
+    const job = a < 8 ? "아이" : a < 14 ? "초등학생" : a < 17 ? "중학생" : a < 20 ? "고등학생" : a < 24 ? "대학생" : pick(KID_JOBS, id + "/job");
     const parts = [kid.name, `${a}세`, job];
     if (a >= marryAt) parts.push("기혼");
-    if (a >= marryAt + 3) parts.push(`아이 ${1 + Math.floor(hash(kid.name + "/k") * 2)}명`);
-    if (a >= 24) parts.push(`${pick(PLACES, kid.name + "/p")}에서 삶`);
-    return { age: a, text: parts.join(" · "), kids: a >= marryAt + 3 ? 1 + Math.floor(hash(kid.name + "/k") * 2) : 0 };
+    if (a >= marryAt + 3) parts.push(`아이 ${1 + Math.floor(hash(id + "/k") * 2)}명`);
+    if (a >= 24) parts.push(`${pick(PLACES, id + "/p")}에서 삶`);
+    return { age: a, text: parts.join(" · "), kids: a >= marryAt + 3 ? 1 + Math.floor(hash(id + "/k") * 2) : 0 };
   }
   const closeness = (v) => (v >= 75 ? "가까운 사이" : v >= 45 ? "무난한 사이" : "멀어진 사이");
 

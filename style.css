@@ -403,3 +403,13 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
 .ordinary { display:flex; align-items:center; gap:8px; justify-content:center; font-size:14px; font-weight:700; cursor:pointer; }
 .ordinary input { width:20px; height:20px; accent-color:#111; }
+
+.colorbox { box-shadow:none; }
+#colorGrid .cell { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border-radius:12px; }
+#colorGrid .cell:focus-visible { outline:3px solid #4a7bf0; outline-offset:2px; }
+.colorinfo { margin:0; padding:10px 12px; border-radius:12px; background:#fff; border:1.5px solid var(--ink); font-size:14px; line-height:1.5; min-height:3.2em; }
+
+.namebtn { margin-left:4px; }
+.namefix { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.namefix input { flex:1; min-width:90px; font-size:16px; padding:6px 10px; border:1.5px solid var(--ink); border-radius:10px; background:#fff; }
+.namefix .pill { padding:6px 14px; min-height:0; font-size:14px; }

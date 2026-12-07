@@ -118,7 +118,7 @@
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }];
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
     if (state.age < ev.min) return `${ev.min}살부터`;
@@ -190,7 +190,7 @@
       rows.push(l.widowed ? ["배우자", `${pp.spouse.name} · 먼저 떠남`, STRIKE] : ["배우자", `${pp.spouse.name} · ${gap} · ${pp.spouse.job} · ${near(8)}`]);
     }
     let grand = 0;
-    (pp.kids || []).forEach((k) => { const n = L.kidNow(k, a); grand += n.kids; rows.push([k.gender, `${n.text} · ${near(n.age > 24 ? -6 : 6)}`]); });
+    (pp.kids || []).forEach((k, i) => { const n = L.kidNow(k, a); grand += n.kids; rows.push([k.gender, `${n.text} · ${near(n.age > 24 ? -6 : 6)}`, undefined, i]); });
     if (grand) rows.push(["손주", `${grand}명`]);
     if (a >= 14) rows.push(["친구", `킁킁이 · 왕코 · 토끼 · 초콜릿 · ${near(a > 35 ? -15 : 0)}`]);
     (state.pets || []).forEach((p) => rows.push(p.gone ? ["반려동물", `${p.name} (${p.kind})`, STRIKE] : ["반려동물", `${p.name} (${p.kind}) · ${a - p.since}살`]));
@@ -201,7 +201,26 @@
     return rows;
   }
   function renderFamily() {
-    $("familyLife").replaceChildren(...familyRows().map(([k, v, gone]) => { const d = el("div", undefined, gone ? "gone" : ""); d.append(el("dt", k), el("dd", v)); return d; }));
+    $("familyLife").replaceChildren(...familyRows().map(([k, v, gone, kidAt]) => {
+      const d = el("div", undefined, gone ? "gone" : ""), dd = el("dd", v);
+      if (kidAt !== undefined) {
+        const b = button("이름 짓기", () => renameKid(kidAt, d), "mini namebtn"); b.title = "아이 이름 바꾸기"; dd.append(" ", b);
+      }
+      d.append(el("dt", k), dd); return d;
+    }));
+  }
+  // 아이 이름 짓기: 글자 입력칸을 열어 이름을 정합니다(성은 직접 바꿀 수도 있어요).
+  function renameKid(i, row) {
+    const kid = ((state.people || {}).kids || [])[i]; if (!kid) return;
+    const form = el("form", undefined, "namefix"), inp = el("input"), ok = el("button", "정하기", "pill"), no = button("취소", () => renderFamily(), "mini");
+    inp.value = kid.name; inp.maxLength = 6; inp.setAttribute("aria-label", "아이 이름"); ok.type = "submit";
+    form.append(inp, ok, no);
+    form.onsubmit = (e) => {
+      e.preventDefault(); const name = inp.value.trim().slice(0, 6); if (!name) return;
+      const kids = state.people.kids.map((k, j) => (j === i ? { ...k, key: k.key || k.name, name } : k));
+      state = { ...state, people: { ...state.people, kids } }; save(); renderFamily(); renderSide();
+    };
+    row.replaceChildren(form); inp.focus(); inp.select();
   }
 
   // 인생 지도: 한 칸이 한 해. 진할수록 행복했던 해.
@@ -336,7 +355,8 @@
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
     if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
     const job = E.jobNow(state);
-    const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed ? " · 배우자" : L.dating(state) ? " · 연인" : "") + (l.kids ? ` · 아이 ${l.kids}` : "");
+    const pp0 = state.people || {}, kidNames = (pp0.kids || []).map((k) => k.name).join(", ");
+    const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed && pp0.spouse ? ` · 배우자 ${pp0.spouse.name}` : L.dating(state) && pp0.partner ? ` · 연인 ${pp0.partner.name}` : "") + (kidNames ? ` · 아이 ${kidNames}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
     return [["출생", P.birthPlace], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
@@ -364,10 +384,10 @@
 
   // ── 사망 기록 ── 네 갈래(몸·마음·배움·곁)의 평균으로 이 삶의 빛깔을 정합니다.
   const AXES = [
-    { key: "health", label: "몸", name: "녹차밭빛", rgb: [76, 160, 92] },
-    { key: "happiness", label: "마음", name: "벚꽃길빛", rgb: [236, 128, 160] },
-    { key: "knowledge", label: "배움", name: "섬진강빛", rgb: [70, 130, 210] },
-    { key: "bond", label: "곁", name: "노을빛", rgb: [240, 150, 60] },
+    { key: "health", label: "몸", name: "녹차밭빛", rgb: [76, 160, 92], feel: "싱그럽고 단단한 느낌이에요. 오래 걷고 잘 쉰 삶." },
+    { key: "happiness", label: "마음", name: "벚꽃길빛", rgb: [236, 128, 160], feel: "설레고 가벼운 느낌이에요. 좋아하는 걸 따라간 삶." },
+    { key: "knowledge", label: "배움", name: "섬진강빛", rgb: [70, 130, 210], feel: "깊고 잔잔한 느낌이에요. 늘 무언가를 알아 가던 삶." },
+    { key: "bond", label: "곁", name: "노을빛", rgb: [240, 150, 60], feel: "따뜻하고 포근한 느낌이에요. 곁에 늘 누군가 있던 삶." },
   ];
   function lifeColor() {
     const hist = (state.hist || []).length ? state.hist : [state.stats];
@@ -414,19 +434,22 @@
 
   // ── 삶 도감 ── 끝낸 삶을 모아 "아직 못 가 본 길"을 보여 준다
   // 색깔 도감: 한 가지 빛깔 4개 + 가까운 두 빛깔의 순서 있는 짝 12개
+  const STAT = { health: "건강", happiness: "행복", knowledge: "지식", bond: "관계" };
   function allColors() {
     const grad = (i, j) => `linear-gradient(135deg, rgb(${AXES[i].rgb.join(",")}) 35%, rgb(${AXES[j === undefined ? i : j].rgb.join(",")}))`;
-    const out = AXES.map((a, i) => ({ name: a.name, bg: grad(i) }));
-    AXES.forEach((a, i) => AXES.forEach((b, j) => { if (i !== j) out.push({ name: `${a.name.replace("빛", "")}과 ${b.name}`, bg: grad(i, j) }); }));
+    const out = AXES.map((a, i) => ({ name: a.name, bg: grad(i), info: `${a.label}(${STAT[a.key]})이 평생 가장 높았던 삶의 빛깔이에요. ${a.feel}` }));
+    AXES.forEach((a, i) => AXES.forEach((b, j) => { if (i !== j) out.push({ name: `${a.name.replace("빛", "")}과 ${b.name}`, bg: grad(i, j), info: `${a.label}(${STAT[a.key]})이 가장 높고 ${b.label}(${STAT[b.key]})이 바로 뒤를 이은 삶이에요. ${a.feel} ${b.feel}` }); }));
     return out;
   }
   function openColorDex() {
     const d = Dex.load(dexStore()), got = d.colors || {}, list = allColors();
     $("colorSum").textContent = `${list.filter((c) => got[c.name]).length} / ${list.length} 빛깔을 만났어요. 삶의 마지막에 네 가지 상태의 평균으로 빛깔이 정해져요.`;
     $("colorGrid").replaceChildren(...list.map((c) => {
-      const n = got[c.name], li = el("li", "", n ? "got" : "lock");
-      const sw = el("span", n ? "" : "?", "sw"); if (n) sw.style.background = c.bg;
-      li.append(sw, el("b", n ? c.name : "아직 몰라요"), el("small", n ? `${n}번` : ""));
+      const n = got[c.name], li = el("li", "", n ? "got" : "lock"), btn = el("button", "", "cell"); btn.type = "button";
+      const sw = el("span", n ? "" : "?", "sw"); sw.style.background = c.bg;
+      btn.append(sw, el("b", c.name), el("small", n ? `${n}번 만남` : "아직 못 만남"));
+      btn.onclick = () => { $("colorInfo").textContent = `${c.name} — ${c.info}`; };
+      li.append(btn);
       return li;
     }));
     $("colorDex").hidden = false; $("colorClose").focus();
@@ -672,9 +695,12 @@
       wrapText(b.title, 820, 32, 42, { w: 800, al }); if (b.body) wrapText(b.body, 905, 22, 30, { c: DIM, al });
     } else {
       const al = fade(f.p, 0, .35, 2, 3), col = lifeColor(), gap = state.age - 80;
-      ctx.fillStyle = "rgba(251,247,239,.93)"; ctx.fillRect(0, 100, W, 440); ctx.globalAlpha = al; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - sw) / 2, 540 - sh, sw, sh); ctx.globalAlpha = 1;
-      say(`향년 ${state.age}세`, W / 2, 250, 64, { w: 800, al }); say(`사인: ${E.causeOf(state)}`, W / 2, 310, 28, { c: DIM, al });
-      say(`삶의 빛깔 · ${col.name}`, W / 2, 370, 26, { al }); say(gap === 0 ? "기대수명만큼" : `기대수명보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"}`, W / 2, 415, 24, { c: DIM, al });
+      // 마지막 장면: 위쪽을 배경색으로 완전히 덮고, 글을 위로 올린 뒤 인물은 글 아래에 작게 세웁니다(겹침 방지).
+      const ek = Math.max(1, Math.min(12, Math.floor(160 / sp.h))), ew = sp.w * ek, eh = sp.h * ek;
+      ctx.fillStyle = "#fbf7ef"; ctx.fillRect(0, 100, W, 440);
+      ctx.globalAlpha = al; ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h, (W - ew) / 2, 540 - eh, ew, eh); ctx.globalAlpha = 1;
+      say(`향년 ${state.age}세`, W / 2, 195, 64, { w: 800, al }); say(`사인: ${E.causeOf(state)}`, W / 2, 252, 28, { c: DIM, al });
+      say(`삶의 빛깔 · ${col.name}`, W / 2, 298, 26, { al }); say(gap === 0 ? "기대수명만큼" : `기대수명보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"}`, W / 2, 338, 24, { c: DIM, al });
       say("너는 어떤 삶을 살래?", W / 2, 840, 30, { w: 800, al }); say("yeoyunu3-cloud.github.io/btod", W / 2, 885, 20, { c: DIM, al });
     }
   }
