@@ -97,3 +97,13 @@ test("뛰는 동안에는 감독 직급이 나오지 않고, 하위 리그 선�
   s.life.rank = 3; expect(E.jobNow(s)).toMatch(/국가대표 선수$/);
   s.life.sport.tier = 3; expect(E.jobNow(s)).toMatch(/주전 선수$/);
 });
+
+test("체육 계열 고교를 나온 선수는 지식이 낮아도 체육 특기자·프로 입단으로 갈 수 있다", () => {
+  const after = M.events.find((e) => e.id === "after");
+  const s = { ...st({ life: {} }), age: 19, flags: ["athlete", "academic"], stats: { health: 90, happiness: 60, knowledge: 10, bond: 50 } };
+  const tk = after.choices.findIndex((c) => /체육 특기자/.test(c.text)), pro = after.choices.findIndex((c) => /입단 테스트/.test(c.text));
+  expect(E.available(s, after.choices[tk])).toBe(true);
+  expect(E.available(s, after.choices[pro])).toBe(true);
+  expect(E.available({ ...s, flags: ["academic"] }, after.choices[tk])).toBe(false);
+  expect(E.choose(s, after, tk, () => 0).life).toMatchObject({ student: true, major: "체육" });
+});

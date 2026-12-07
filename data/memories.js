@@ -513,6 +513,8 @@
     e("after", 19, "졸업이 다가온다. 이제 무엇을 할까?", [
       c("대학에 간다", {}, "", { when: meister, lock: () => MEISTER_LOCK }),
       c("대학에 간다", { knowledge: 3 }, "어느 과에 갈지 고민했다.", { when: (s) => !meister(s), need: { knowledge: 30 }, then: "major" }),
+      c("체육 특기자로 대학에 간다", { health: 3, knowledge: 2 }, "실기 시험장에서 운동복 번호표를 달았다.", { when: (s) => s.flags.includes("athlete") && !meister(s), need: { health: 70 }, life: { student: true, major: "체육" } }),
+      c("프로 구단 입단 테스트를 본다", { health: 3, happiness: 2 }, "테스트장 가장자리에서 스카우트가 수첩을 펼쳤다.", { when: (s) => s.flags.includes("athlete") && !meister(s), need: { health: 78 }, then: "f_athlete" }),
       c("바로 개발자로 취업한다", { happiness: 4, knowledge: 3 }, "첫 월급으로 가족에게 밥을 샀다.", { requires: ["sw"], need: { knowledge: 35 }, life: hire("dev") }),
       c("보안 회사에 들어간다", { knowledge: 4, happiness: 2 }, "화이트해커라는 명함을 받았다.", { requires: ["sw"], need: { knowledge: 50 }, life: hire("security") }),
       c("공기업에 입사한다", { happiness: 4 }, "부모님이 동네에 자랑을 하셨다.", { when: (s) => meister(s) || s.flags.includes("other"), need: { knowledge: 45 }, life: hire("public") }),
