@@ -789,6 +789,15 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     travel: J(["여행상품 기획자", "기획 팀장"], 3000),
     athlete: J(["스포츠 선수", "국가대표 선수", "감독"], 3000),
     coach: J(["트레이너", "수석 트레이너", "체육관 대표"], 2800),
+    // 운동선수는 종목별로 나눕니다(athlete는 예전 저장을 위해 남겨 둡니다).
+    soccer: J(["유소년 선수", "프로 축구 선수", "국가대표 선수", "축구 감독"], 3200),
+    baseball: J(["육성 선수", "프로 야구 선수", "올스타 선수", "야구 감독"], 3600),
+    basketball: J(["신인 선수", "프로 농구 선수", "국가대표 선수", "농구 감독"], 3200),
+    volleyball: J(["신인 선수", "프로 배구 선수", "국가대표 선수", "배구 감독"], 2800),
+    golf: J(["투어 프로", "프로 골퍼", "메이저 대회 우승자", "골프 아카데미 대표"], 3000),
+    swimmer: J(["수영 선수", "국가대표 수영 선수", "올림픽 메달리스트", "수영 감독"], 2200),
+    trackfield: J(["육상 선수", "국가대표 육상 선수", "육상 감독"], 2200),
+    fighter: J(["격투기 선수", "프로 파이터", "챔피언", "체육관 관장"], 2400),
     progamer: J(["프로게이머 연습생", "프로게이머", "프로팀 감독"], 2000),
     // 생산·교통·농림어업
     architect: J(["건축가", "건축 사무소 대표"], 3600),
@@ -1322,7 +1331,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("호텔리어", { bond: 3 }, "로비에서 손님을 맞았다.", { life: hire("hotelier") }),
       c("항공 승무원", { happiness: 4, health: -1 }, "구름 위에서 아침을 맞았다.", { need: { health: 65, knowledge: 45 }, life: hire("attendant") }),
       c("여행상품 기획자", { happiness: 4 }, "내가 짠 여행에 사람들이 떠났다.", { when: major("호텔관광"), life: hire("travel") }),
-      c("스포츠 선수", { health: 5, happiness: 4 }, "관중의 함성이 귀를 울렸다.", { when: (s) => major("체육")(s) || s.flags.includes("athlete"), need: { health: 85 }, life: hire("athlete") }),
+      c("스포츠 선수 (종목 고르기)", { health: 3 }, "어느 종목으로 갈지 정해야 했다.", { when: (s) => major("체육")(s) || s.flags.includes("athlete"), need: { health: 70 }, then: "f_athlete" }),
       c("트레이너·코치", { health: 4 }, "회원들의 운동 일지를 썼다.", { need: { health: 70 }, life: hire("coach") }),
       c("프로게이머", { happiness: 7, health: -3 }, "대회 무대의 조명이 눈부셨다.", { requires: ["gamer"], need: { happiness: 50 }, life: hire("progamer") }),
       c("다른 직업 더 보기", {}, "", { then: "f_service2" }),
@@ -1439,6 +1448,17 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("화가", { happiness: 6 }, "첫 개인전에 엄마가 꽃을 들고 왔다.", { need: { knowledge: 35 }, life: hire("painter") }),
       c("앞 목록으로", {}, "", { then: "f_art" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
+    ], { chained: true }),
+    r("f_athlete", 0, 120, "프로 선수로 뛰어 보기로 했다. 어느 종목일까?", [
+      c("축구 선수", { health: 5, happiness: 4 }, "운동장 가득한 응원가가 귀를 울렸다.", { need: { health: 80 }, life: hire("soccer") }),
+      c("야구 선수", { health: 4, happiness: 4 }, "9회 말, 타석에 들어서며 숨을 골랐다.", { need: { health: 78 }, life: hire("baseball") }),
+      c("농구 선수", { health: 5, happiness: 4 }, "체육관 마룻바닥에 운동화 소리가 울렸다.", { need: { health: 82 }, life: hire("basketball") }),
+      c("배구 선수", { health: 4, happiness: 4 }, "마지막 세트, 코트 위에서 서로의 이름을 불렀다.", { need: { health: 80 }, life: hire("volleyball") }),
+      c("골프 선수", { health: 3, happiness: 4 }, "새벽 안개 낀 필드에서 첫 티샷을 쳤다.", { need: { health: 70, knowledge: 35 }, life: hire("golf") }),
+      c("수영 선수", { health: 5, happiness: 3 }, "물속에서 듣는 건 내 숨소리뿐이었다.", { need: { health: 85 }, life: hire("swimmer") }),
+      c("육상 선수", { health: 5, happiness: 3 }, "출발 총성이 울리고 0.01초를 다퉜다.", { need: { health: 85 }, life: hire("trackfield") }),
+      c("격투기 선수", { health: 4, happiness: 3, bond: -1 }, "링 위에서 내 이름이 불렸다.", { need: { health: 80 }, life: hire("fighter") }),
+      c("다시 생각한다", {}, "다른 길도 둘러보기로 했다."),
     ], { chained: true }),
     r("f_service2", 0, 120, "서비스·관광·스포츠. 다른 길도 있다. 어디에 지원할까?", [
       c("소믈리에", { happiness: 3 }, "향만 맡고 산지를 맞혔다.", { need: { knowledge: 42 }, life: hire("sommelier") }),
@@ -2127,7 +2147,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.6,"old":90.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.7,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.4,"grades":2.6,"exchange":2.2,"graduate":26.2,"phd":5.4,"latearmy":2.9,"retake":9.7,"jobhunt":69.5,"f_biz":15.3,"f_tech":15.4,"f_care":16.9,"f_public":17.2,"f_art":15.2,"f_service":17,"f_make":16.5,"f_state":16.9,"f_biz2":6,"f_tech2":5.7,"f_care2":4.7,"f_public2":3.2,"f_art2":2.7,"f_service2":2,"f_make2":1.9,"major":31.1,"m_tech":6,"m_med":5.9,"m_soc":6.1,"m_sci":5.3,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.9,"switch":50.8,"viral":4.6,"stars":1.3,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.8,"indicted":0.2,"promote":60.6,"overtime":60.1,"sideproject":36.9,"layoff":23.1,"invest":15.6,"exit":3,"fail":20.3,"retire":54.8,"closeshop":13,"loner-work":47.2,"loner-friend":69.8,"mixer-work":37,"mixer-help":49.2,"meet":71.7,"earlyblind":36.9,"act_blind":0,"fight":23.9,"propose":47.8,"ourwedding":20.4,"newlywed":3.2,"spouseJob":11.9,"anniversary":14.6,"baby":7.6,"kidschool":1.8,"crisis":8,"loss":8.8,"grandkid":1.8,"wedding":52.1,"sisjob":51.3,"homecall":48.5,"parents":88.7,"trip":85.3,"move":66.1,"house":59.6,"gohome":41.4,"checkup":89,"ill":78.3,"chronic":77.7,"quit":6.3,"hobby":94.5,"kidhobby":51.8,"market":79.3,"crash":24,"windfall":56.4,"passover":52.5,"credit":46.5,"fired":26.3,"bankrupt":15.1,"gapyear":11.1,"secondcall":11.5,"mentor":13.3,"scout":5.3,"station":5.7,"obituary":78.4,"knee":60.1,"scam":31.1,"classmates":66.7,"grandsit":0.7,"lonely":57.8,"will":46.3,"friendcall":91,"give":74.8,"volunteer":70.4,"act_switch":0};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"blind":99.6,"old":90.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.8,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.2,"smoke":22.7,"parttime":17.3,"pcbang":26.3,"drink":13,"gamble":12.8,"nightcode":2.7,"crush":21,"burnout":16.5,"club":2.4,"grades":2.6,"exchange":2.2,"graduate":26.2,"phd":5.4,"latearmy":2.9,"retake":9.7,"jobhunt":69.5,"f_biz":15.2,"f_tech":15.3,"f_care":16.8,"f_public":17.1,"f_art":15.2,"f_service":17,"f_make":16.5,"f_state":17,"f_biz2":5.9,"f_tech2":5.7,"f_care2":4.7,"f_public2":3.1,"f_art2":2.7,"f_athlete":0.6,"f_service2":1.9,"f_make2":1.9,"major":31.1,"m_tech":6,"m_med":5.9,"m_soc":6.1,"m_sci":5.3,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.9,"switch":50.9,"viral":4.6,"stars":1.3,"election":1.7,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.8,"indicted":0.2,"promote":60.7,"overtime":60.4,"sideproject":36.9,"layoff":23.2,"invest":15.5,"exit":3,"fail":20.3,"retire":54.9,"closeshop":13.2,"loner-work":47.3,"loner-friend":69.8,"mixer-work":37.1,"mixer-help":49.2,"meet":71.9,"earlyblind":36.8,"act_blind":0,"fight":23.9,"propose":47.8,"ourwedding":20.5,"newlywed":3.2,"spouseJob":11.9,"anniversary":14.6,"baby":7.6,"kidschool":1.8,"crisis":8,"loss":8.8,"grandkid":1.8,"wedding":52.1,"sisjob":51.1,"homecall":48.6,"parents":88.8,"trip":85.5,"move":66,"house":59.3,"gohome":41.3,"checkup":89,"ill":78.1,"chronic":77.7,"quit":6.3,"hobby":94.4,"kidhobby":51.8,"market":79.3,"crash":23.9,"windfall":56.3,"passover":52.4,"credit":46.6,"fired":26.3,"bankrupt":15,"gapyear":11,"secondcall":11.5,"mentor":13.2,"scout":5.4,"station":5.7,"obituary":78.4,"knee":60.1,"scam":31.1,"classmates":66.7,"grandsit":0.7,"lonely":57.7,"will":46.1,"friendcall":91.1,"give":74.9,"volunteer":70.3,"act_switch":0};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2537,7 +2557,7 @@ this.BTOD_CONFIG = {
     [["미디어·언론", "문예창작", "국어국문학", "광고홍보학", "사학", "철학"], ["writer", "reporter", "pd", "announcer", "editor", "copy", "curator"]],
     [["시각디자인", "산업디자인", "영상디자인", "패션디자인", "게임 디자인", "애니메이션", "사진", "공예"], ["designer", "uxd", "product", "motion", "webtoon", "photo", "camera", "game"]],
     [["음악", "실용음악", "연극영화", "무용"], ["musician", "composer", "actor", "voice", "sound", "dancer"]],
-    [["체육", "스포츠과학", "e스포츠"], ["athlete", "coach", "referee", "esports", "progamer"]],
+    [["체육", "스포츠과학", "e스포츠"], ["athlete", "soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "coach", "referee", "esports", "progamer"]],
     [["호텔관광", "항공서비스", "조리·외식", "뷰티·미용"], ["hotelier", "attendant", "travel", "chef", "patissier", "barista", "sommelier", "guide", "makeup", "nail", "hair", "wedding"]],
     [["경찰행정학", "군사학"], ["police", "officer", "coastGuard", "corrections", "guard", "investigator", "firefighter", "soldier"]],
     [["생명공학", "생명과학", "화학", "물리학", "지구과학·천문학", "해양학", "농생명과학", "산림·조경학"], ["research", "bio", "bioinfo", "physchem", "smartfarm", "forest", "aqua", "farmer"]],

@@ -73,7 +73,7 @@
     [["미디어·언론", "문예창작", "국어국문학", "광고홍보학", "사학", "철학"], ["writer", "reporter", "pd", "announcer", "editor", "copy", "curator"]],
     [["시각디자인", "산업디자인", "영상디자인", "패션디자인", "게임 디자인", "애니메이션", "사진", "공예"], ["designer", "uxd", "product", "motion", "webtoon", "photo", "camera", "game"]],
     [["음악", "실용음악", "연극영화", "무용"], ["musician", "composer", "actor", "voice", "sound", "dancer"]],
-    [["체육", "스포츠과학", "e스포츠"], ["athlete", "coach", "referee", "esports", "progamer"]],
+    [["체육", "스포츠과학", "e스포츠"], ["athlete", "soccer", "baseball", "basketball", "volleyball", "golf", "swimmer", "trackfield", "fighter", "coach", "referee", "esports", "progamer"]],
     [["호텔관광", "항공서비스", "조리·외식", "뷰티·미용"], ["hotelier", "attendant", "travel", "chef", "patissier", "barista", "sommelier", "guide", "makeup", "nail", "hair", "wedding"]],
     [["경찰행정학", "군사학"], ["police", "officer", "coastGuard", "corrections", "guard", "investigator", "firefighter", "soldier"]],
     [["생명공학", "생명과학", "화학", "물리학", "지구과학·천문학", "해양학", "농생명과학", "산림·조경학"], ["research", "bio", "bioinfo", "physchem", "smartfarm", "forest", "aqua", "farmer"]],
