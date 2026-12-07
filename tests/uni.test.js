@@ -44,3 +44,9 @@ test("유언: 기부하면 이야기에 남고, 자녀가 없으면 자녀 선�
   expect(s.life.will).toBe("all");
   expect(E.story({ ...s, money: 50000 }).join(" ")).toMatch(/기부했습니다/);
 });
+
+test("아이는 아버지(플레이어)의 성을 따른다", () => {
+  const L2 = require("../src/life");
+  const k = (name, n) => L2.baby({ name, age: 30 + n, people: { kids: [] }, life: {} }).name;
+  for (let n = 0; n < 6; n++) { expect(k("한지우", n)[0]).toBe("한"); expect(k("남궁민수", n).startsWith("남궁")).toBe(true); }
+});

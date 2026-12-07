@@ -2434,8 +2434,10 @@ this.BTOD_CONFIG = {
   const FEMALE = ["서연", "지우", "하은", "예린", "수아", "유나", "채원", "지안", "윤서", "다은", "소율", "나연", "가은"];
   const MALE = ["민준", "도윤", "서준", "지호", "시우", "은우", "하준", "현우", "건우", "태윤", "주원"];
   const personName = (key, given) => pick(SURNAMES, key + "/s") + pick(given || GIVEN, key + "/g");
-  // 아이는 플레이어의 성씨를 따릅니다. 이름이 세 글자 이상일 때만 첫 글자를 성으로 봅니다.
-  const surnameOf = (name) => (SURNAMES.includes(String(name || "")[0]) && String(name).length >= 3 ? String(name)[0] : null);
+  // 아이는 아버지(플레이어)의 성을 따릅니다(부성우선). 세 글자 이상이면 첫 글자를 성으로 보고,
+  // 네 글자 이상이면서 앞 두 글자가 복성(남궁·황보…)이면 두 글자를 성으로 봅니다. 두 글자 이름은 성이 없다고 봅니다.
+  const DOUBLE = ["남궁", "선우", "황보", "제갈", "독고", "사공", "서문", "동방", "어금", "망절"];
+  const surnameOf = (name) => { const n = String(name || ""); return n.length >= 4 && DOUBLE.includes(n.slice(0, 2)) ? n.slice(0, 2) : n.length >= 3 ? n[0] : null; };
 
   // ── 해마다 변하는 수치 ─────────────────────────────────
   // 수치마다 지금의 삶이 끌어당기는 자리(목표)가 있고, 해마다 그쪽으로 조금씩 움직입니다.
