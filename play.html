@@ -456,6 +456,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 /* 줄바꿈: 한글은 단어 단위로 끊고, 선택 창의 글은 어색하게 잘리지 않게 한다 */
 #decisionText, #choices, #choices button, .rarity, #question { word-break:keep-all; overflow-wrap:break-word; line-break:strict; }
 #shopFirst { display:block; margin:6px auto 0; }
+#choices .backstep { display:block; margin:6px auto 0; padding:8px; }
 </style>
 </head>
 <body>
@@ -4005,9 +4006,19 @@ this.BTOD_CONFIG = {
     }, AUTO_MS / speed);
   }
 
-  function decide(event, i) { state = E.choose(state, event, i, Math.random); result = state.log[state.log.length - 1]; save(); render(); }
+  // 단계를 거치는 고르기(대학 → 계열 → 과)는 중간에 '계속'을 누르지 않고 바로 다음 단계로 넘어가고,
+  // 잘못 골랐으면 한 단계씩 되돌아갈 수 있다. 되돌리기는 이 화면을 열어 둔 동안만 된다.
+  let undo = [];
+  function decide(event, i) {
+    const before = state;
+    state = E.choose(state, event, i, Math.random);
+    const last = state.log[state.log.length - 1];
+    if (event.choices[i].then && !last.failed) { undo.push(before); result = null; } else { undo = []; result = last; }
+    save(); render();
+  }
+  function goBack() { if (!undo.length) return; state = undo.pop(); result = null; save(); render(); }
 
-  function nextYear() { state = E.advance(state, Math.random, M.events, M.moments); result = null; save(); render(); }
+  function nextYear() { undo = []; state = E.advance(state, Math.random, M.events, M.moments); result = null; save(); render(); }
 
   function render() {
     syncMode();
@@ -4069,6 +4080,7 @@ this.BTOD_CONFIG = {
         b.append(el("em", String(++n)), body);
         return b;
       }));
+      if (undo.length && event.chained) { const back = button("← 뒤로 (앞 단계로 돌아가기)", goBack, "link backstep"); $("choices").append(back); }
       kind = "choice";
     } else {
       $("text").textContent = M.daily[state.age % M.daily.length];
@@ -4552,7 +4564,7 @@ this.BTOD_CONFIG = {
   const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
-    state = E.createState(name); syncMode(); result = null; speed = 0; nameCover(state.name); save();
+    undo = []; state = E.createState(name); syncMode(); result = null; speed = 0; nameCover(state.name); save();
     $("birthName").textContent = state.name;
     $("birthLine").textContent = `${P.birthPlace}에서 태어났습니다. 곁에는 ${familyNow(0).join(", ")}가 있습니다.`;
     show("birth"); paint();

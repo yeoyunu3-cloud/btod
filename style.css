@@ -448,3 +448,4 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 /* 줄바꿈: 한글은 단어 단위로 끊고, 선택 창의 글은 어색하게 잘리지 않게 한다 */
 #decisionText, #choices, #choices button, .rarity, #question { word-break:keep-all; overflow-wrap:break-word; line-break:strict; }
 #shopFirst { display:block; margin:6px auto 0; }
+#choices .backstep { display:block; margin:6px auto 0; padding:8px; }
