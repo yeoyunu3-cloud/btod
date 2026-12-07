@@ -242,7 +242,10 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .swatch { height:54px; border-radius:10px; background:radial-gradient(circle at 30% 40%, #fff6 0, transparent 45%), var(--c); }
 .colorname { margin:0; font-size:18px; font-weight:900; }
 .axes { display:grid; gap:5px; } .axis { display:grid; grid-template-columns:34px 1fr 28px; align-items:center; gap:8px; font-size:12px; font-weight:700; }
-@media (min-width:761px) { .recleft { position:sticky; top:16px; align-self:start; } .cardbox img { max-width:280px; align-self:center; } }
+@media (min-width:761px) { .cardbox img { max-width:280px; align-self:center; } }
+.recfoot { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:26px; align-items:center; padding:20px 22px 24px; border-top:2px dashed var(--soft); }
+.recact { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-content:center; } .recact #copyMsg { grid-column:1 / -1; margin:0; } .recact #recapOpen, .recact #again { grid-column:1 / -1; }
+@media (max-width:760px) { .recfoot { grid-template-columns:minmax(0,1fr); padding:16px; } .recact { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:760px) { .recbody { grid-template-columns:minmax(0,1fr); padding:16px; } .record { margin:12px; } }
 @media (max-width:430px) { .facts { grid-template-columns:1fr; } .rows .row { flex-direction:column; align-items:stretch; } .acts { justify-content:flex-start; } }
 .facts div:last-child:nth-child(odd) { grid-column:1 / -1; }
@@ -404,6 +407,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 
 /* 색깔 도감 */
 .colorbox { max-width:460px; width:100%; max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+.colorbox > * { flex-shrink:0; }
 #colorGrid, #jobGrid { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
 #colorGrid li, #jobGrid li { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:12px; }
 #colorGrid .sw, #jobGrid .sw { width:100%; aspect-ratio:1; border-radius:12px; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:20px; background:#e8e4dc; color:#9a958a; }
@@ -623,11 +627,15 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
             <button id="colorOpen" type="button" class="pill ghost">색깔 도감 보기</button>
             <button id="jobOpen" type="button" class="pill ghost">직업 도감 보기</button>
           </div>
-          <div id="cardBox" class="cardbox">
-            <img id="cardImg" alt="결과 카드 이미지">
-            <p class="cardhint">휴대폰에서는 이 카드를 <b>길게 눌러 ‘이미지 저장’</b> 하세요.<br>컴퓨터는 아래 버튼으로 받을 수 있어요.</p>
-            <a id="cardExt" class="link" hidden>카카오톡에서 저장이 안 되면, 다른 브라우저로 열기</a>
-          </div>
+        </div>
+      </div>
+      <div class="recfoot">
+        <div id="cardBox" class="cardbox">
+          <img id="cardImg" alt="결과 카드 이미지">
+          <p class="cardhint">휴대폰에서는 이 카드를 <b>길게 눌러 ‘이미지 저장’</b> 하세요.<br>컴퓨터는 아래 버튼으로 받을 수 있어요.</p>
+          <a id="cardExt" class="link" hidden>카카오톡에서 저장이 안 되면, 다른 브라우저로 열기</a>
+        </div>
+        <div class="recact">
           <button id="recapOpen" class="pill">▶ 내 인생 다시보기</button>
           <button id="saveCard" class="pill">결과 카드 저장</button>
           <button id="copyLink" type="button" class="pill ghost">이어하기 링크 복사</button>
