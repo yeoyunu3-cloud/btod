@@ -43,6 +43,7 @@
   function homeOf(s) {
     const l = s.life || {}, a = s.age, f = s.flags;
     if (l.home === "해외") return l.abroad || "해외";
+    if (l.student && l.uniRegion) return l.uniRegion;
     if (l.home) return l.home === "하동" ? HOME(s) : l.home;
     if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
     if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");

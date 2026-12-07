@@ -372,7 +372,7 @@
     const live = L.homeOf(state);
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
-    if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
+    if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.uni ? l.uni + " · " : ""}${l.major}${l.student ? " (재학)" : ""}`;
     const job = E.jobNow(state);
     const pp0 = state.people || {}, kidNames = (pp0.kids || []).map((k) => k.name).join(", ");
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed && pp0.spouse ? ` · 배우자 ${pp0.spouse.name}` : L.dating(state) && pp0.partner ? ` · 연인 ${pp0.partner.name}` : "") + (kidNames ? ` · 아이 ${kidNames}` : "");
@@ -524,6 +524,8 @@
     $("recCauseNote").textContent = gap === 0 ? "한국 남성 기대수명(약 80세)만큼 살았습니다." : `한국 남성 기대수명(약 80세)보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"} ${gap > 0 ? "살았습니다." : "떠났습니다."}`;
     $("recFacts").replaceChildren(...endFacts().map(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); return d; }));
     const fy = Object.entries(state.focusYears || {}).sort((p, q) => q[1] - p[1]);
+    const cr = E.careerOf(state); $("careerBox").hidden = !cr.length;
+    $("recCareer").textContent = cr.map((x) => `${x.t} (${x.a}~${x.b}살)`).join(" → ");
     $("recTime").textContent = fy.map(([k, n]) => `${FOCUS_WORD[k] || k} ${n}년`).join(" · ") || "-";
     $("recSwatch").style.setProperty("--c", col.rgb);
     $("recColorName").textContent = col.name;

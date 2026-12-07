@@ -624,6 +624,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
         <div class="recright">
           <dl id="recFacts" class="facts"></dl>
           <div class="factline"><span>어른이 되어 시간을 쓴 곳</span><b id="recTime"></b></div>
+          <div id="careerBox" class="factline" hidden><span>살아생전의 일</span><b id="recCareer"></b></div>
           <div class="colorbox">
             <p class="sub">이 삶의 빛깔</p>
             <div id="recSwatch" class="swatch"></div>
@@ -747,7 +748,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   // 마이스터고를 졸업하면 3년 동안 대학에 갈 수 없습니다 (19살 졸업 → 22살부터).
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
-  const major = (...m) => (s) => m.includes(L(s).major);
+  const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
+const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
 
   // 직업마다 오를 수 있는 자리와 첫 연봉(만 원). 분야는 직업 분야 표를 따릅니다.
@@ -1207,6 +1209,12 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("다음에 하기로 한다", { bond: -5 }, "다음이라는 말이 길어졌다."),
       c("단체방에 사진 한 장을 올린다", { bond: 5, happiness: 4 }, "답장이 밤새 이어졌다."),
     ]),
+    e("testament", 70, "남길 것을 정리할 때가 왔다. 유언장에 무엇을 적을까?", [
+      c("재산을 아이들에게 물려준다", { bond: 4, happiness: 3 }, "아이들이 유언장 앞에서 말없이 손을 잡았다.", { when: (s) => (L(s).kids || 0) > 0, life: { will: "kids" } }),
+      c("재산의 절반을 기부한다", { happiness: 6 }, "남은 절반은 가족에게, 절반은 필요한 곳으로 가기로 했다.", { life: { will: "half" } }),
+      c("재산 전부를 기부한다", { happiness: 8, bond: 2 }, "이름 없는 장학재단이 내 이름으로 문을 열기로 했다.", { life: { will: "all" } }),
+      c("따로 정하지 않는다", { happiness: -1 }, "서랍 속 빈 봉투만 남겼다.", { life: { will: "none" } }),
+    ]),
     e("blind", 55, "눈은 바깥만 보았다. 이제 나를 들여다볼 시간이 생겼다.", [
       c("회고록을 쓴다", { knowledge: 6, happiness: 6 }, "추억 속에서 몰랐던 내가 보였다."),
       c("계속 앞만 본다", { happiness: -2, money: 1000 }, "하루는 여전히 빠르게 지나갔다."),
@@ -1657,6 +1665,18 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("인문·교육 계열", {}, "", { then: "m_hum" }),
       c("사회·상경 계열", {}, "", { then: "m_soc" }),
       c("예술·체육·서비스 계열", {}, "", { then: "m_art" }),
+    ], { chained: true }),
+    // ── 대학 선택: 계열·과를 고르면 이어서 대학(과 지역)을 고릅니다. 높은 곳일수록 실력이 필요하고, 취업에 가산점이 붙습니다.
+    r("uni_pick", 0, 120, "어느 대학에 갈까?", [
+      c("서울대학교 (월드클래스 · 서울)", { knowledge: 6, bond: -2 }, "관악산 중턱의 캠퍼스에서 서울살이가 시작됐다.", { need: { knowledge: 70 }, life: UNI("서울대학교", 3, "서울") }),
+      c("연세대학교 (월드클래스 · 서울)", { knowledge: 6 }, "신촌 거리에서 새내기 생활이 시작됐다.", { need: { knowledge: 70 }, life: UNI("연세대학교", 3, "서울") }),
+      c("고려대학교 (월드클래스 · 서울)", { knowledge: 6 }, "안암 잔디밭에서 막걸리 잔이 돌았다.", { need: { knowledge: 70 }, life: UNI("고려대학교", 3, "서울") }),
+      c("KAIST (월드클래스 · 대전)", { knowledge: 7, happiness: -2 }, "밤새 불 켜진 연구동이 집 같았다.", { need: { knowledge: 72 }, life: UNI("KAIST", 3, "대전") }),
+      c("UNIST (월드클래스 · 울산)", { knowledge: 6 }, "울산 캠퍼스의 호수가 눈에 들어왔다.", { need: { knowledge: 70 }, life: UNI("UNIST", 3, "울산") }),
+      c("한양대학교 (탑클래스 · 서울)", { knowledge: 4 }, "왕십리 역에서 캠퍼스까지 걸었다.", { need: { knowledge: 60 }, life: UNI("한양대학교", 2, "서울") }),
+      c("부산대학교 (탑클래스 · 부산)", { knowledge: 4, happiness: 2 }, "금정산 아래 캠퍼스에서 바다 냄새가 났다.", { need: { knowledge: 60 }, life: UNI("부산대학교", 2, "부산") }),
+      c("경상국립대학교 (진주)", { knowledge: 3, happiness: 2 }, "하동에서 가까워 주말마다 집에 갈 수 있었다.", { need: { knowledge: 50 }, life: UNI("경상국립대학교", 1, "진주") }),
+      c("지역 사립대 (진주)", { knowledge: 2, happiness: 3 }, "작은 캠퍼스에서 모두가 서로를 알았다.", { life: UNI("지역 사립대", 0, "진주") }),
     ], { chained: true }),
     r("m_tech", 0, 120, "공학·IT 계열. 어느 과에 갈까?", [
       c("컴퓨터공학", { knowledge: 6 }, "강의실 맨 앞자리에 앉았다.", { life: { student: true, major: "컴퓨터공학" }, need: { knowledge: 40 } }),
@@ -2353,6 +2373,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
     ]),
   ];
+  // 과를 고르면 이어서 대학을 고릅니다(과 선택 선택지가 모두 같은 흐름을 갖도록 한 번에 붙입니다).
+  events.forEach((ev) => { if (/^m_/.test(ev.id)) ev.choices.forEach((ch) => { if (ch.life && ch.life.major && !ch.then) ch.then = "uni_pick"; }); });
   const ordinary = () => {
     const keep = events.filter((e) => !REAL_IDS.includes(e.id)).map((e) => {
       const r = reword(e);
@@ -2377,7 +2399,7 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"blind":99.8,"old":91.9,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":86.7,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2,"grades":2.7,"exchange":2.3,"graduate":27.8,"phd":5.9,"latearmy":2.6,"retake":10.5,"jobhunt":67.2,"f_biz":14.7,"f_tech":12.6,"f_care":16.2,"f_public":15.4,"f_art":13.8,"f_service":16.2,"f_make":14.5,"f_state":15.6,"f_biz2":6.5,"f_tech2":4.5,"f_care2":3.7,"f_public2":2.7,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.9,"f_make2":1.5,"major":29.1,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":47.6,"viral":4.4,"stars":1.4,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.9,"indicted":0.3,"promote":57.1,"overtime":43,"sideproject":23.1,"layoff":19.6,"invest":15.5,"exit":3,"fail":17.2,"retire":54.3,"closeshop":12.7,"loner-work":33.6,"loner-friend":72.5,"mixer-work":26.4,"mixer-help":47.5,"meet":69.7,"earlyblind":37.7,"act_blind":0,"echo-coder":33.3,"echo-music":12,"echo-athlete":29.2,"echo-smoker":5.2,"echo-gamer":20.6,"echo-leader":3.1,"echo-kept":29.1,"echo-scholar":8.3,"bondlow":0,"coworker":0,"fight":20.5,"propose":38.4,"ourwedding":14.1,"newlywed":1.6,"spouseJob":7.1,"anniversary":9.8,"baby":6.4,"babynews":2.7,"kidschool":2.1,"crisis":4.1,"loss":6.1,"grandkid":2.9,"wedding":46.2,"sisjob":48.8,"homecall":46.7,"parents":86.9,"trip":85.3,"move":63.9,"act_emigrate":2.6,"mv_route":2.5,"act_status":1.5,"act_return":0,"house":57.1,"gohome":42.2,"checkup":89,"ill":76.5,"chronic":74.8,"quit":5.1,"hobby":92.9,"kidhobby":51.8,"market":78.9,"crash":23.7,"windfall":52.1,"passover":50.2,"credit":39.6,"fired":24,"bankrupt":14.4,"gapyear":12.4,"secondcall":12.7,"mentor":10.8,"scout":5,"station":5.9,"obituary":79.5,"knee":61.9,"scam":30,"classmates":67.1,"grandsit":1.6,"lonely":56.7,"will":48.8,"friendcall":90.6,"give":76,"volunteer":69.7,"act_switch":0};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":92.2,"blind":99.8,"old":92.2,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.8,"phd":6.3,"latearmy":2.5,"retake":10.5,"jobhunt":66.7,"f_biz":14.6,"f_tech":12.7,"f_care":16.3,"f_public":14.9,"f_art":13.8,"f_service":15.6,"f_make":14.2,"f_state":15.3,"f_biz2":6.2,"f_tech2":4.5,"f_care2":3.9,"f_public2":2.5,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":29.1,"uni_pick":24.5,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":48.1,"viral":4.6,"stars":1.3,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":57.3,"overtime":43.9,"sideproject":23.4,"layoff":19.8,"invest":15.6,"exit":3,"fail":17.6,"retire":54.9,"closeshop":13.3,"loner-work":33.8,"loner-friend":72.4,"mixer-work":26.3,"mixer-help":47.4,"meet":70,"earlyblind":38.6,"act_blind":0,"echo-coder":33.4,"echo-music":12.2,"echo-athlete":29.3,"echo-smoker":5,"echo-gamer":20.3,"echo-leader":3.3,"echo-kept":29.8,"echo-scholar":8.6,"bondlow":0,"coworker":0,"fight":20.7,"propose":38.2,"ourwedding":14.6,"newlywed":1.8,"spouseJob":7.1,"anniversary":10.1,"baby":6.5,"babynews":2.9,"kidschool":2.2,"crisis":4,"loss":6.8,"grandkid":3.1,"wedding":47,"sisjob":47.2,"homecall":46,"parents":87.2,"trip":84.7,"move":63.5,"act_emigrate":2.8,"mv_route":2.7,"act_status":1.5,"act_return":0,"house":58.2,"gohome":41.9,"checkup":88.7,"ill":76.5,"chronic":75.7,"quit":5.1,"hobby":92.7,"kidhobby":51.8,"market":79,"crash":23.9,"windfall":52.8,"passover":50.2,"credit":39.6,"fired":24,"bankrupt":14.3,"gapyear":12.8,"secondcall":12.3,"mentor":10.8,"scout":5.1,"station":6.2,"obituary":78.6,"knee":61.7,"scam":29.8,"classmates":67.7,"grandsit":1.4,"lonely":57,"will":49.6,"friendcall":90.3,"give":74.6,"volunteer":70.2,"act_switch":0};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2439,6 +2461,7 @@ this.BTOD_CONFIG = {
   function homeOf(s) {
     const l = s.life || {}, a = s.age, f = s.flags;
     if (l.home === "해외") return l.abroad || "해외";
+    if (l.student && l.uniRegion) return l.uniRegion;
     if (l.home) return l.home === "하동" ? HOME(s) : l.home;
     if (a >= 17 && a < 20) return f.includes("sw") ? "부산" : f.includes("dorm") ? "학교 기숙사" : HOME(s);
     if (a >= 20 && a < 65) return pick(PLACES.filter((p) => p !== "하동"), (s.name || "나") + "/city");
@@ -2907,6 +2930,7 @@ this.BTOD_CONFIG = {
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
+    if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     // 마이스터고 졸업생은 졸업 무렵(19~21살) 학교 추천으로 취업이 거의 다 나갑니다.
@@ -3044,7 +3068,7 @@ this.BTOD_CONFIG = {
     }
     if (c.sportMove && life.sport) { life.sport = Sports.move(life.sport, c.sportMove); life.pay = Math.round((life.pay || 0) * (Sports.PAY[c.sportMove] || 1)); }
     if (c.life && "job" in c.life) {
-      if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
+      if ((s.life || {}).job) { life.jobHist = (life.jobHist || []).concat({ t: title(s), a: s.life.since == null ? s.age : s.life.since, b: s.age }); life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
@@ -3273,12 +3297,22 @@ this.BTOD_CONFIG = {
     if (has(s, "caregiver")) out.push("나이 드신 부모님을 곁에서 돌봤습니다.");
     if (has(s, "scholarship")) out.push("고향에 장학금을 만들었습니다.");
     if (has(s, "maker")) out.push("추억을 게임으로 만들었습니다.");
-    out.push(`남긴 재산 ${wealth(Life.netWorth(s))}.`);
+    const nw = Life.netWorth(s), kidNames = ((s.people || {}).kids || []).map((k) => k.name).join(", ");
+    if (l.will === "kids" && nw > 0) out.push(`재산 ${wealth(nw)}을 ${kidNames ? kidNames + "에게" : "아이들에게"} 남겼습니다.`);
+    else if (l.will === "half" && nw > 0) out.push(`유언으로 재산의 절반인 ${wealth(Math.round(nw / 2))}을 기부했습니다.`);
+    else if (l.will === "all" && nw > 0) out.push(`유언으로 재산 ${wealth(nw)} 전부를 기부했습니다.`);
+    out.push(`남긴 재산 ${wealth(nw)}.`);
     out.push(`${s.age}세에 ${josa(causeOf(s), "으로", "로")} 세상을 떠났습니다.`);
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
+  // 살아생전의 일: 거쳐 온 직업을 순서대로 {t, a, b}로 돌려줍니다(현재 직업 포함).
+  function careerOf(s) {
+    const l = s.life || {}, out = (l.jobHist || []).slice();
+    if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
+    return out.filter((x) => x.t && x.b >= x.a);
+  }
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);
@@ -4116,7 +4150,7 @@ this.BTOD_CONFIG = {
     const live = L.homeOf(state);
     const hs = Object.keys(HS).find((k) => f.includes(k));
     let school = a < 5 ? "아직" : a < 8 ? "유치원" : a < 14 ? "초등학교" : a < 17 || !hs ? "중학교" : l.hs || HS[hs];
-    if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.major}${l.student ? " (재학)" : ""}`;
+    if (l.major) school = `${l.grad ? "대학원" : "대학"} · ${l.uni ? l.uni + " · " : ""}${l.major}${l.student ? " (재학)" : ""}`;
     const job = E.jobNow(state);
     const pp0 = state.people || {}, kidNames = (pp0.kids || []).map((k) => k.name).join(", ");
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed && pp0.spouse ? ` · 배우자 ${pp0.spouse.name}` : L.dating(state) && pp0.partner ? ` · 연인 ${pp0.partner.name}` : "") + (kidNames ? ` · 아이 ${kidNames}` : "");
@@ -4268,6 +4302,8 @@ this.BTOD_CONFIG = {
     $("recCauseNote").textContent = gap === 0 ? "한국 남성 기대수명(약 80세)만큼 살았습니다." : `한국 남성 기대수명(약 80세)보다 ${Math.abs(gap)}년 ${gap > 0 ? "더" : "일찍"} ${gap > 0 ? "살았습니다." : "떠났습니다."}`;
     $("recFacts").replaceChildren(...endFacts().map(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); return d; }));
     const fy = Object.entries(state.focusYears || {}).sort((p, q) => q[1] - p[1]);
+    const cr = E.careerOf(state); $("careerBox").hidden = !cr.length;
+    $("recCareer").textContent = cr.map((x) => `${x.t} (${x.a}~${x.b}살)`).join(" → ");
     $("recTime").textContent = fy.map(([k, n]) => `${FOCUS_WORD[k] || k} ${n}년`).join(" · ") || "-";
     $("recSwatch").style.setProperty("--c", col.rgb);
     $("recColorName").textContent = col.name;

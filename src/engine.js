@@ -103,6 +103,7 @@
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
+    if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
     // 마이스터고 졸업생은 졸업 무렵(19~21살) 학교 추천으로 취업이 거의 다 나갑니다.
@@ -240,7 +241,7 @@
     }
     if (c.sportMove && life.sport) { life.sport = Sports.move(life.sport, c.sportMove); life.pay = Math.round((life.pay || 0) * (Sports.PAY[c.sportMove] || 1)); }
     if (c.life && "job" in c.life) {
-      if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
+      if ((s.life || {}).job) { life.jobHist = (life.jobHist || []).concat({ t: title(s), a: s.life.since == null ? s.age : s.life.since, b: s.age }); life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
@@ -469,12 +470,22 @@
     if (has(s, "caregiver")) out.push("나이 드신 부모님을 곁에서 돌봤습니다.");
     if (has(s, "scholarship")) out.push("고향에 장학금을 만들었습니다.");
     if (has(s, "maker")) out.push("추억을 게임으로 만들었습니다.");
-    out.push(`남긴 재산 ${wealth(Life.netWorth(s))}.`);
+    const nw = Life.netWorth(s), kidNames = ((s.people || {}).kids || []).map((k) => k.name).join(", ");
+    if (l.will === "kids" && nw > 0) out.push(`재산 ${wealth(nw)}을 ${kidNames ? kidNames + "에게" : "아이들에게"} 남겼습니다.`);
+    else if (l.will === "half" && nw > 0) out.push(`유언으로 재산의 절반인 ${wealth(Math.round(nw / 2))}을 기부했습니다.`);
+    else if (l.will === "all" && nw > 0) out.push(`유언으로 재산 ${wealth(nw)} 전부를 기부했습니다.`);
+    out.push(`남긴 재산 ${wealth(nw)}.`);
     out.push(`${s.age}세에 ${josa(causeOf(s), "으로", "로")} 세상을 떠났습니다.`);
     return out;
   }
 
-  const api = { KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
+  // 살아생전의 일: 거쳐 온 직업을 순서대로 {t, a, b}로 돌려줍니다(현재 직업 포함).
+  function careerOf(s) {
+    const l = s.life || {}, out = (l.jobHist || []).slice();
+    if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
+    return out.filter((x) => x.t && x.b >= x.a);
+  }
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

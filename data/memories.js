@@ -79,7 +79,8 @@
   // 마이스터고를 졸업하면 3년 동안 대학에 갈 수 없습니다 (19살 졸업 → 22살부터).
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
-  const major = (...m) => (s) => m.includes(L(s).major);
+  const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
+const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
 
   // 직업마다 오를 수 있는 자리와 첫 연봉(만 원). 분야는 직업 분야 표를 따릅니다.
@@ -539,6 +540,12 @@
       c("다음에 하기로 한다", { bond: -5 }, "다음이라는 말이 길어졌다."),
       c("단체방에 사진 한 장을 올린다", { bond: 5, happiness: 4 }, "답장이 밤새 이어졌다."),
     ]),
+    e("testament", 70, "남길 것을 정리할 때가 왔다. 유언장에 무엇을 적을까?", [
+      c("재산을 아이들에게 물려준다", { bond: 4, happiness: 3 }, "아이들이 유언장 앞에서 말없이 손을 잡았다.", { when: (s) => (L(s).kids || 0) > 0, life: { will: "kids" } }),
+      c("재산의 절반을 기부한다", { happiness: 6 }, "남은 절반은 가족에게, 절반은 필요한 곳으로 가기로 했다.", { life: { will: "half" } }),
+      c("재산 전부를 기부한다", { happiness: 8, bond: 2 }, "이름 없는 장학재단이 내 이름으로 문을 열기로 했다.", { life: { will: "all" } }),
+      c("따로 정하지 않는다", { happiness: -1 }, "서랍 속 빈 봉투만 남겼다.", { life: { will: "none" } }),
+    ]),
     e("blind", 55, "눈은 바깥만 보았다. 이제 나를 들여다볼 시간이 생겼다.", [
       c("회고록을 쓴다", { knowledge: 6, happiness: 6 }, "추억 속에서 몰랐던 내가 보였다."),
       c("계속 앞만 본다", { happiness: -2, money: 1000 }, "하루는 여전히 빠르게 지나갔다."),
@@ -989,6 +996,18 @@
       c("인문·교육 계열", {}, "", { then: "m_hum" }),
       c("사회·상경 계열", {}, "", { then: "m_soc" }),
       c("예술·체육·서비스 계열", {}, "", { then: "m_art" }),
+    ], { chained: true }),
+    // ── 대학 선택: 계열·과를 고르면 이어서 대학(과 지역)을 고릅니다. 높은 곳일수록 실력이 필요하고, 취업에 가산점이 붙습니다.
+    r("uni_pick", 0, 120, "어느 대학에 갈까?", [
+      c("서울대학교 (월드클래스 · 서울)", { knowledge: 6, bond: -2 }, "관악산 중턱의 캠퍼스에서 서울살이가 시작됐다.", { need: { knowledge: 70 }, life: UNI("서울대학교", 3, "서울") }),
+      c("연세대학교 (월드클래스 · 서울)", { knowledge: 6 }, "신촌 거리에서 새내기 생활이 시작됐다.", { need: { knowledge: 70 }, life: UNI("연세대학교", 3, "서울") }),
+      c("고려대학교 (월드클래스 · 서울)", { knowledge: 6 }, "안암 잔디밭에서 막걸리 잔이 돌았다.", { need: { knowledge: 70 }, life: UNI("고려대학교", 3, "서울") }),
+      c("KAIST (월드클래스 · 대전)", { knowledge: 7, happiness: -2 }, "밤새 불 켜진 연구동이 집 같았다.", { need: { knowledge: 72 }, life: UNI("KAIST", 3, "대전") }),
+      c("UNIST (월드클래스 · 울산)", { knowledge: 6 }, "울산 캠퍼스의 호수가 눈에 들어왔다.", { need: { knowledge: 70 }, life: UNI("UNIST", 3, "울산") }),
+      c("한양대학교 (탑클래스 · 서울)", { knowledge: 4 }, "왕십리 역에서 캠퍼스까지 걸었다.", { need: { knowledge: 60 }, life: UNI("한양대학교", 2, "서울") }),
+      c("부산대학교 (탑클래스 · 부산)", { knowledge: 4, happiness: 2 }, "금정산 아래 캠퍼스에서 바다 냄새가 났다.", { need: { knowledge: 60 }, life: UNI("부산대학교", 2, "부산") }),
+      c("경상국립대학교 (진주)", { knowledge: 3, happiness: 2 }, "하동에서 가까워 주말마다 집에 갈 수 있었다.", { need: { knowledge: 50 }, life: UNI("경상국립대학교", 1, "진주") }),
+      c("지역 사립대 (진주)", { knowledge: 2, happiness: 3 }, "작은 캠퍼스에서 모두가 서로를 알았다.", { life: UNI("지역 사립대", 0, "진주") }),
     ], { chained: true }),
     r("m_tech", 0, 120, "공학·IT 계열. 어느 과에 갈까?", [
       c("컴퓨터공학", { knowledge: 6 }, "강의실 맨 앞자리에 앉았다.", { life: { student: true, major: "컴퓨터공학" }, need: { knowledge: 40 } }),
@@ -1685,6 +1704,8 @@
       c("친구들과 같이 공부한다", { knowledge: 5, bond: 5 }, "도서관 구석이 우리 자리가 되었다."),
     ]),
   ];
+  // 과를 고르면 이어서 대학을 고릅니다(과 선택 선택지가 모두 같은 흐름을 갖도록 한 번에 붙입니다).
+  events.forEach((ev) => { if (/^m_/.test(ev.id)) ev.choices.forEach((ch) => { if (ch.life && ch.life.major && !ch.then) ch.then = "uni_pick"; }); });
   const ordinary = () => {
     const keep = events.filter((e) => !REAL_IDS.includes(e.id)).map((e) => {
       const r = reword(e);
