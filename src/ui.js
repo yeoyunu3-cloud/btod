@@ -760,7 +760,7 @@
   const nameCover = (name) => { document.title = `${name} · BtoD`; };
 
   function born(name) {
-    state = E.createState(name); if ($("ordinary").checked) state.flags = state.flags.concat("ordinary"); syncMode(); result = null; speed = 0; nameCover(state.name); save();
+    state = E.createState(name); syncMode(); result = null; speed = 0; nameCover(state.name); save();
     $("birthName").textContent = state.name;
     $("birthLine").textContent = `${P.birthPlace}에서 태어났습니다. 곁에는 ${familyNow(0).join(", ")}가 있습니다.`;
     show("birth"); paint();
