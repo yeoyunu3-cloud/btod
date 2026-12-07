@@ -119,7 +119,7 @@
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && st.age >= 19; } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
     { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];

@@ -1681,13 +1681,15 @@ const major = (...m) => (s) => m.includes(L(s).major);
       .concat(sw0.choices.slice(0, -1), [c("지금 자리에 남는다", { knowledge: 1 }, "익숙한 자리가 편했다.")]) });
 
   // ── 회사에 원서 넣기: 도전하기에서 언제든 이력서를 낼 수 있습니다(합격 여부는 실력과 운). ──
-  events.push({ id: "act_apply", min: 19, max: 64, text: "이력서를 쓴다. 어디에 원서를 낼까?", chained: true, choices: [
-    c("대기업에 원서를 넣는다", { knowledge: 2 }, "자기소개서를 열두 번 고쳐 썼다. 서류를 통과했다.", { need: { knowledge: 60 }, when: (s) => !L(s).job, life: hire("office", { pay: 4800 }) }),
-    c("은행에 원서를 넣는다", { knowledge: 2 }, "필기 시험장에 수험표를 들고 들어갔다. 합격 메일이 왔다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("banker") }),
-    c("IT 회사에 원서를 넣는다", { knowledge: 2 }, "코딩 테스트를 통과하고 면접을 봤다.", { need: { knowledge: 45 }, when: (s) => !L(s).job && it(s), life: hire("dev") }),
-    c("공기업에 원서를 넣는다", { knowledge: 2 }, "NCS 문제집을 세 권 풀었다. 최종 합격이었다.", { need: { knowledge: 55 }, when: (s) => !L(s).job, life: hire("public") }),
-    c("9급 공무원 시험을 본다", { knowledge: 3 }, "노량진 독서실에서 한 해를 보냈다. 합격자 명단에 이름이 있었다.", { need: { knowledge: 50 }, when: (s) => !L(s).job, life: hire("civil"), skip: 1 }),
-    c("중소기업에 원서를 넣는다", { knowledge: 1 }, "면접관이 내일부터 나올 수 있냐고 물었다.", { need: { knowledge: 25 }, when: (s) => !L(s).job, life: hire("office", { pay: 3000 }) }),
+  // 성인이거나, 마이스터고 학생(졸업 전 현장실습·조기 취업)이면 원서를 낼 수 있습니다.
+  const canApply = (s) => s.age >= 19 || meister(s);
+  events.push({ id: "act_apply", min: 17, max: 64, text: "이력서를 쓴다. 어디에 원서를 낼까?", chained: true, choices: [
+    c("대기업에 원서를 넣는다", { knowledge: 2 }, "자기소개서를 열두 번 고쳐 썼다. 서류를 통과했다.", { need: { knowledge: 60 }, when: (s) => !L(s).job && canApply(s), life: hire("office", { pay: 4800 }) }),
+    c("은행에 원서를 넣는다", { knowledge: 2 }, "필기 시험장에 수험표를 들고 들어갔다. 합격 메일이 왔다.", { need: { knowledge: 50 }, when: (s) => !L(s).job && canApply(s), life: hire("banker") }),
+    c("IT 회사에 원서를 넣는다", { knowledge: 2 }, "코딩 테스트를 통과하고 면접을 봤다.", { need: { knowledge: 45 }, when: (s) => !L(s).job && canApply(s) && it(s), life: hire("dev") }),
+    c("공기업에 원서를 넣는다", { knowledge: 2 }, "NCS 문제집을 세 권 풀었다. 최종 합격이었다.", { need: { knowledge: 55 }, when: (s) => !L(s).job && canApply(s), life: hire("public") }),
+    c("9급 공무원 시험을 본다", { knowledge: 3 }, "노량진 독서실에서 한 해를 보냈다. 합격자 명단에 이름이 있었다.", { need: { knowledge: 50 }, when: (s) => !L(s).job && canApply(s), life: hire("civil"), skip: 1 }),
+    c("중소기업에 원서를 넣는다", { knowledge: 1 }, "면접관이 내일부터 나올 수 있냐고 물었다.", { need: { knowledge: 25 }, when: (s) => !L(s).job && canApply(s), life: hire("office", { pay: 3000 }) }),
     c("조금 더 준비한다", { knowledge: 3 }, "이력서를 닫고 책을 다시 폈다."),
   ] });
   events.push({ id: "resume", min: 22, max: 45, text: "일을 구해야 할 때다. 이력서를 써 볼까?", weight: 5, repeat: 6, when: (s) => free(s) && s.age >= 22, choices: [

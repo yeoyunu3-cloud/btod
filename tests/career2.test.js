@@ -80,3 +80,10 @@ describe("현실 고증", () => {
     expect(L.homeOf({ name: "가", age: 40, flags: [], life: { job: "farmer" } })).toBe("하동");
   });
 });
+
+test("마이스터고 학생은 청소년이어도 원서를 낼 수 있고, 일반 청소년은 못 낸다", () => {
+  const e = M.events.find((x) => x.id === "act_apply"), mk = (flags) => ({ ...st(18, { job: null }), flags });
+  expect(E.available(mk(["sw"]), e.choices[5])).toBe(true);
+  expect(E.available(mk(["academic"]), e.choices[5])).toBe(false);
+  expect(E.available(mk(["sw", "dropout"]), e.choices[5])).toBe(false);
+});
