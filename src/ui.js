@@ -118,7 +118,8 @@
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }];
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+    { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
     if (state.age < ev.min) return `${ev.min}살부터`;
@@ -132,7 +133,7 @@
     return lack.map((l) => `${NAMES[l.key]} ${l.key === "money" ? E.wealth(l.min) : l.min}`).join(", ") + " 필요";
   }
   function renderActs() {
-    $("acts").replaceChildren(...ACTS.map((a) => {
+    $("acts").replaceChildren(...ACTS.filter((a) => !a.show || a.show(state)).map((a) => {
       const why = actBlock(a), b = button(why ? `${a.label} · ${why}` : a.label, () => { state = { ...state, pending: a.id }; result = null; save(); render(); }, "pill ghost");
       b.disabled = Boolean(why); return b;
     }));
@@ -360,7 +361,7 @@
     const fam = familyNow(a).filter((n) => a < 62 || (n !== "아빠" && n !== "엄마")).join("·") + (l.spouse && !l.widowed && pp0.spouse ? ` · 배우자 ${pp0.spouse.name}` : L.dating(state) && pp0.partner ? ` · 연인 ${pp0.partner.name}` : "") + (kidNames ? ` · 아이 ${kidNames}` : "");
     const top = E.KEYS.slice().sort((x, y) => state.stats[y] - state.stats[x])[0];
     const talent = f.filter((k) => TALENT[k]).map((k) => TALENT[k]);
-    return [["출생", P.birthPlace], ["거주", live], ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
+    return [["출생", P.birthPlace], ["거주", live], ...(l.home === "해외" || l.nation ? [["국적", l.nation || "대한민국"]] : []), ...(l.home === "해외" && l.visa ? [["체류", l.visa]] : []), ["가족", fam], ["학력", school], ["직업", job], ["재산", L.wealth(L.netWorth(state))], ["기질", TEMPER[top]], ["소질", [...new Set(talent)].slice(0, 3).join("·") || "아직 찾는 중"]];
   }
 
   // 한글 이름을 로마자로 (국어의 로마자 표기법을 단순하게 따릅니다).

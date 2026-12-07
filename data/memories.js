@@ -148,13 +148,13 @@
     athlete: J(["스포츠 선수", "국가대표 선수", "감독"], 3000),
     coach: J(["트레이너", "수석 트레이너", "체육관 대표"], 2800),
     // 운동선수는 종목별로 나눕니다(athlete는 예전 저장을 위해 남겨 둡니다).
-    soccer: J(["유소년 선수", "프로 축구 선수", "국가대표 선수", "축구 감독"], 3200),
-    baseball: J(["육성 선수", "프로 야구 선수", "올스타 선수", "야구 감독"], 3600),
-    basketball: J(["신인 선수", "프로 농구 선수", "국가대표 선수", "농구 감독"], 3200),
-    volleyball: J(["신인 선수", "프로 배구 선수", "국가대표 선수", "배구 감독"], 2800),
+    soccer: J(["신인 선수", "주전 선수", "국가대표 선수", "감독"], 3200),
+    baseball: J(["신인 선수", "주전 선수", "올스타 선수", "감독"], 3600),
+    basketball: J(["신인 선수", "주전 선수", "국가대표 선수", "감독"], 3200),
+    volleyball: J(["신인 선수", "주전 선수", "국가대표 선수", "감독"], 2800),
     golf: J(["투어 프로", "프로 골퍼", "메이저 대회 우승자", "골프 아카데미 대표"], 3000),
-    swimmer: J(["수영 선수", "국가대표 수영 선수", "올림픽 메달리스트", "수영 감독"], 2200),
-    trackfield: J(["육상 선수", "국가대표 육상 선수", "육상 감독"], 2200),
+    swimmer: J(["실업팀 수영 선수", "국가대표 수영 선수", "올림픽 메달리스트", "수영 감독"], 2200),
+    trackfield: J(["실업팀 육상 선수", "국가대표 육상 선수", "육상 감독"], 2200),
     fighter: J(["격투기 선수", "프로 파이터", "챔피언", "체육관 관장"], 2400),
     progamer: J(["프로게이머 연습생", "프로게이머", "프로팀 감독"], 2000),
     // 생산·교통·농림어업
@@ -273,6 +273,19 @@
     courier: J(["택배 기사","택배 대리점장"], 3400),
   };
   Object.keys(JOBS).forEach((k) => { JOBS[k].job = k; });
+  const COUNTRIES = ["미국", "캐나다", "영국", "일본", "호주", "독일", "프랑스", "뉴질랜드"];
+  const TEMP = ["유학 비자", "취업 비자", "워킹홀리데이", "배우자 비자"];
+  const abroadNow = (s) => L(s).home === "해외";
+  const yrsAbroad = (s) => s.age - (L(s).abroadSince || s.age);
+  const teamAthlete = (s) => Boolean((s.life || {}).sport);
+  const SP = (s) => (s.life || {}).sport || {};
+  const TRANSFER = [
+    c("한 단계 높은 리그 구단의 제안을 받아들인다", { happiness: 4, bond: -2 }, "새 유니폼을 입고 낯선 라커룸에 들어섰다.", { sportMove: "up", need: { health: 72 }, when: (s) => s.age <= 34 && SP(s).tier > 0 }),
+    c("같은 리그의 다른 구단으로 이적한다", { happiness: 1, bond: -3 }, "이적료는 내가 아니라 구단 사이에서 오갔다.", { sportMove: "side" }),
+    c("해외 리그에 도전한다", { happiness: 5, bond: -5, health: -1 }, "공항에서 가족과 인사하고 비행기에 올랐다.", { sportMove: "abroad", need: { health: 78 }, when: (s) => !SP(s).abroad && SP(s).tier <= 1 && s.age <= 34 }),
+    c("국내 리그로 돌아온다", { happiness: 3, bond: 4 }, "익숙한 응원가가 다시 들렸다.", { sportMove: "home", when: (s) => Boolean(SP(s).abroad) }),
+    c("하위 리그로 내려가 출전 기회를 찾는다", { happiness: -1, health: 2 }, "벤치보다 하위 리그의 주전이 낫다고 생각했다.", { sportMove: "down", when: (s) => SP(s).tier < (SP(s).abroad || SP(s).kind !== "soccer" ? 2 : 3) }),
+  ];
   const hire = (key, extra) => ({ ...JOBS[key], student: false, retired: false, ...extra });
 
   const events = [
@@ -807,11 +820,27 @@
       c("앞 목록으로", {}, "", { then: "f_art" }),
       c("다시 생각한다", {}, "다른 분야도 둘러보기로 했다."),
     ], { chained: true }),
+    // ── 선수의 이적·시즌·은퇴 (팀 스포츠: 축구·야구·농구·배구) ──────────
+    r("sp_offer", 22, 38, "시즌이 끝났다. 이적 시장이 열렸고 에이전트에게서 전화가 왔다.", TRANSFER.concat([
+      c("재계약하고 남는다", { bond: 3 }, "팬들이 내 이름을 외쳤다."),
+    ]), { weight: 5, repeat: 2, when: teamAthlete }),
+    r("act_transfer", 20, 45, "이적 시장을 알아본다. 어느 길을 고를까?", TRANSFER.concat([
+      c("이적하지 않는다", {}, "지금 구단에 남기로 했다."),
+    ]), { chained: true, when: teamAthlete }),
+    r("sp_season", 22, 36, "새 시즌이 시작됐다. 감독이 나를 어떻게 쓸지 알 수 없다.", [
+      c("훈련에 전부를 건다", { health: -2, happiness: 2 }, "주전 명단에 내 이름이 올랐다.", { need: { health: 70 }, add: { rank: 1 } }),
+      c("벤치에서 때를 기다린다", { happiness: -2 }, "교체 투입 몇 분이 전부였다."),
+    ], { weight: 4, repeat: 3, when: (s) => teamAthlete(s) && (L(s).rank || 0) < 2 }),
+    r("sp_retire", 34, 44, "몸이 예전 같지 않다. 선수 생활을 계속할까?", [
+      c("코치로 전향한다", { happiness: 3, knowledge: 2 }, "라커룸에서 후배들에게 전술판을 펼쳤다.", { life: hire("coach") }),
+      c("선수 생활을 이어 간다", { health: -3, happiness: 1 }, "한 시즌만 더, 하고 다시 신발끈을 맸다."),
+      c("은퇴하고 다른 일을 찾는다", { happiness: -2 }, "은퇴 경기에서 팬들이 일어서서 박수를 쳤다.", { life: { job: null, pay: 0 } }),
+    ], { weight: 6, repeat: 2, when: (s) => teamAthlete(s) && s.age >= 34 }),
     r("f_athlete", 0, 120, "프로 선수로 뛰어 보기로 했다. 어느 종목일까?", [
-      c("축구 선수", { health: 5, happiness: 4 }, "운동장 가득한 응원가가 귀를 울렸다.", { need: { health: 80 }, life: hire("soccer") }),
-      c("야구 선수", { health: 4, happiness: 4 }, "9회 말, 타석에 들어서며 숨을 골랐다.", { need: { health: 78 }, life: hire("baseball") }),
-      c("농구 선수", { health: 5, happiness: 4 }, "체육관 마룻바닥에 운동화 소리가 울렸다.", { need: { health: 82 }, life: hire("basketball") }),
-      c("배구 선수", { health: 4, happiness: 4 }, "마지막 세트, 코트 위에서 서로의 이름을 불렀다.", { need: { health: 80 }, life: hire("volleyball") }),
+      c("축구 선수", { health: 5, happiness: 4 }, "운동장 가득한 응원가가 귀를 울렸다.", { need: { health: 80 }, life: hire("soccer", { sport: { kind: "soccer", tier: 2, abroad: false, clubNo: 0 } }) }),
+      c("야구 선수", { health: 4, happiness: 4 }, "9회 말, 타석에 들어서며 숨을 골랐다.", { need: { health: 78 }, life: hire("baseball", { sport: { kind: "baseball", tier: 2, abroad: false, clubNo: 0 } }) }),
+      c("농구 선수", { health: 5, happiness: 4 }, "체육관 마룻바닥에 운동화 소리가 울렸다.", { need: { health: 82 }, life: hire("basketball", { sport: { kind: "basketball", tier: 2, abroad: false, clubNo: 0 } }) }),
+      c("배구 선수", { health: 4, happiness: 4 }, "마지막 세트, 코트 위에서 서로의 이름을 불렀다.", { need: { health: 80 }, life: hire("volleyball", { sport: { kind: "volleyball", tier: 2, abroad: false, clubNo: 0 } }) }),
       c("골프 선수", { health: 3, happiness: 4 }, "새벽 안개 낀 필드에서 첫 티샷을 쳤다.", { need: { health: 70, knowledge: 35 }, life: hire("golf") }),
       c("수영 선수", { health: 5, happiness: 3 }, "물속에서 듣는 건 내 숨소리뿐이었다.", { need: { health: 85 }, life: hire("swimmer") }),
       c("육상 선수", { health: 5, happiness: 3 }, "출발 총성이 울리고 0.01초를 다퉜다.", { need: { health: 85 }, life: hire("trackfield") }),
@@ -1204,8 +1233,33 @@
       c("서울로 올라간다", { knowledge: 3, happiness: 2 }, "지하철 노선도를 외웠다.", { life: { home: "서울", cost: 600 } }),
       c("부산에 자리 잡는다", { happiness: 3 }, "광안리 바다가 가까웠다.", { life: { home: "부산", cost: 300 } }),
       c("하동 근처에 산다", { bond: 5, happiness: 2 }, "주말마다 부모님 얼굴을 봤다.", { life: { home: "하동", cost: 100 } }),
-      c("해외로 떠난다", { knowledge: 6, bond: -6 }, "낯선 언어의 간판들이 반짝였다.", { need: { knowledge: 65, money: 2000 }, life: { home: "해외", abroad: "미국", cost: 800 } }),
+      c("해외로 떠난다 (나라와 비자 고르기)", { knowledge: 2 }, "낯선 나라의 지도를 펼쳤다.", { need: { knowledge: 65, money: 2000 }, then: "act_emigrate" }),
     ], { weight: 2, when: (s) => !L(s).home && !L(s).student }),
+    // ── 해외 이민·영주권·귀화 ───────────────────────────────
+    r("act_emigrate", 19, 100, "다른 나라에서 살아 보기로 했다. 어느 나라일까?", COUNTRIES.map((n) =>
+      c(n, { knowledge: 1 }, `${n}행 지도를 펼쳤다.`, { life: { dest: n }, then: "mv_route" })).concat([c("가지 않는다", {}, "지금 있는 곳에서 살기로 했다.")]),
+      { chained: true, when: (s) => !abroadNow(s) }),
+    r("mv_route", 0, 120, "그 나라에서 어떤 자격으로 살아 볼까?", [
+      c("유학·어학연수로 간다", { knowledge: 5, happiness: 3, money: -800 }, "{나라}의 강의실 맨 앞자리에 앉았다.", { need: { knowledge: 50, money: 800 }, when: (s) => s.age <= 40, emigrate: "유학 비자" }),
+      c("취업 비자로 일하러 간다", { knowledge: 3, happiness: 2, money: -300 }, "{나라} 회사의 출입증을 받았다.", { need: { knowledge: 60 }, emigrate: "취업 비자" }),
+      c("워킹홀리데이로 간다", { happiness: 5, bond: -3, money: -400 }, "{나라}의 농장에서 첫 주급을 받았다.", { need: { money: 400 }, when: (s) => s.age <= 30, emigrate: "워킹홀리데이" }),
+      c("배우자·연인과 함께 간다", { happiness: 4, bond: -2, money: -300 }, "{나라} 이민국에서 가족 서류를 냈다.", { when: (s) => Boolean(L(s).spouse || L(s).partner), emigrate: "배우자 비자" }),
+      c("투자 이민으로 간다", { happiness: 3, bond: -4, money: -15000 }, "{나라}에서 영주권 카드를 받았다.", { need: { money: 20000 }, emigrate: "영주권" }),
+      c("가지 않는다", {}, "마음을 접고 짐을 풀었다.", { life: { dest: null } }),
+    ], { chained: true, when: (s) => Boolean(L(s).dest) }),
+    r("act_status", 21, 100, "체류 자격을 정리할 때가 됐다.", [
+      c("체류를 연장한다", { money: -100 }, "{나라} 이민국 창구에서 도장을 받았다.", { when: (s) => TEMP.includes(L(s).visa) }),
+      c("영주권을 신청한다", { knowledge: 1, money: -200 }, "{나라}의 영주권 카드를 받았다.", { need: { knowledge: 50, money: 500 }, admit: true, when: (s) => TEMP.includes(L(s).visa) && yrsAbroad(s) >= 2, visa: "영주권", fails: ["심사가 보류됐다. 서류를 더 내라는 편지가 왔다.", "영주권 신청이 반려됐다. 몇 해 뒤에 다시 해야 한다."], failFx: { money: -200, happiness: -4 } }),
+      c("귀화를 신청한다 (시민권)", { happiness: 5, bond: -4 }, "선서를 하고 {나라} 시민권을 받았다. 대한민국 국적을 내려놓았다.", { need: { knowledge: 55 }, admit: true, when: (s) => L(s).visa === "영주권" && yrsAbroad(s) >= 5, naturalize: true, fails: ["귀화 시험에서 떨어졌다. 다음 기회를 기다려야 한다.", "귀화 심사가 길어졌다. 서류를 다시 냈다."], failFx: { money: -150, happiness: -3 } }),
+      c("영주권을 유지한 채 산다", { bond: 1 }, "국적은 그대로, 그곳의 이웃이 되었다.", { when: (s) => L(s).visa === "영주권" }),
+      c("귀국한다", { bond: 5, happiness: 2 }, "인천공항에 내리자 한국어 안내 방송이 들렸다.", { returnHome: "서울" }),
+      c("지금처럼 산다", {}, "서류 폴더를 서랍에 넣었다."),
+    ], { weight: 3, repeat: 3, when: abroadNow }),
+    r("act_return", 19, 120, "고향으로 돌아갈까?", [
+      c("고향 하동으로 돌아간다", { happiness: 8, bond: 6 }, "섬진강을 따라 아침 산책을 했다.", { returnHome: "하동" }),
+      c("서울로 돌아온다", { happiness: 3, bond: 4 }, "익숙한 지하철 소리가 반가웠다.", { returnHome: "서울" }),
+      c("더 머문다", {}, "이곳에서 조금 더 살아 보기로 했다."),
+    ], { chained: true, when: abroadNow }),
     r("house", 30, 60, "내 집 마련을 고민한다.", [
       c("대출을 끼고 집을 산다 (집값의 30%가 있어야 함)", {}, "현관문 비밀번호를 내 생일로 바꿨다.", { when: (s) => s.money >= Math.round(H(s) * 0.3), buy: "house" }),
       c("전세로 산다", { happiness: 2, money: -3000 }, "2년마다 이삿짐을 쌌다.", { need: { money: 3000 } }),
@@ -1213,7 +1267,7 @@
       c("지금 그대로 산다", {}, "월세 날짜를 달력에 적었다."),
     ], { when: (s) => !L(s).owner && s.money > 0 }),
     r("gohome", 50, 75, "도시 생활이 지친다. 하동이 그립다.", [
-      c("하동으로 돌아간다", { happiness: 8, bond: 5 }, "섬진강을 따라 아침 산책을 했다.", { life: { home: "하동", cost: 100, abroad: null } }),
+      c("하동으로 돌아간다", { happiness: 8, bond: 5 }, "섬진강을 따라 아침 산책을 했다.", { returnHome: "하동", life: { cost: 100 } }),
       c("지금 사는 곳에 머문다", { bond: 2 }, "이곳도 어느새 고향이 되었다."),
     ], { when: away }),
 

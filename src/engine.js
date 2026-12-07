@@ -3,6 +3,7 @@
 // 정해진 추억(age)과 무작위 사건(min~max)에서 결정을 내립니다.
 (function (root) {
   const Life = typeof module !== "undefined" ? require("./life") : root.Life;
+  const Sports = typeof module !== "undefined" ? require("./sports") : root.Sports;
   const SelfNow = typeof module !== "undefined" ? require("./selfnow") : root.SelfNow;
   const KEYS = ["health", "happiness", "knowledge", "bond"];
   const clamp = (n) => Math.max(0, Math.min(100, n));
@@ -219,6 +220,17 @@
     KEYS.forEach((k) => { stats[k] = Life.gain(stats[k], fx[k] || 0); });
     const life = { ...(s.life || {}), ...(c.life || {}) };
     Object.entries(c.add || {}).forEach(([k, v]) => { life[k] = (life[k] || 0) + v; });
+    // 선수 생활: 다른 직업으로 옮기면 리그 기록을 지우고, 이적하면 구단·리그가 바뀌며 연봉도 달라집니다.
+    if (c.life && "job" in c.life && !("sport" in c.life)) life.sport = null;
+    // 해외 이주: 목적지(dest)를 정하고, 비자 종류에 따라 시작합니다. 돌아오면 머문 햇수를 쌓습니다.
+    if (c.emigrate) { life.home = "해외"; life.abroad = life.dest; life.visa = c.emigrate; life.abroadSince = s.age; life.dest = null; life.cost = Math.max(life.cost || 0, 800); }
+    if (c.visa) life.visa = c.visa;
+    if (c.naturalize) { life.nation = life.abroad; life.visa = "시민권"; }
+    if (c.returnHome) {
+      life.abroadYears = (life.abroadYears || 0) + (s.age - (life.abroadSince || s.age)); life.abroadLast = life.abroad;
+      life.home = c.returnHome; life.abroad = null; life.visa = null; life.abroadSince = null; life.cost = 300;
+    }
+    if (c.sportMove && life.sport) { life.sport = Sports.move(life.sport, c.sportMove); life.pay = Math.round((life.pay || 0) * (Sports.PAY[c.sportMove] || 1)); }
     if (c.life && "job" in c.life) {
       if ((s.life || {}).job) { life.lastTitle = title(s); life.lastJob = s.life.job; life.worked = (life.worked || 0) + s.age - (s.life.since || s.age); }
       if (c.life.job) { life.since = s.age; life.rank = c.life.rank || 0; }
@@ -271,7 +283,7 @@
       dead: s.dead || Boolean(c.ends),
       cause: c.ends || s.cause,
       tally: SelfNow.addTally(s.tally, c.effects),
-      log: s.log.concat({ id: event.id, age: s.age, place: event.place || sceneFor(next), text: event.text, choice: c.text, result: c.result, failed, whatIf: Boolean(event.whatIf) || (Boolean(event.real) && !c.real) }),
+      log: s.log.concat({ id: event.id, age: s.age, place: event.place || sceneFor(next), text: event.text, choice: c.text, result: String(c.result || "").replace(/\{나라\}/g, life.abroad || life.abroadLast || "그 나라"), failed, whatIf: Boolean(event.whatIf) || (Boolean(event.real) && !c.real) }),
     };
   }
 
@@ -294,6 +306,11 @@
     const l = s.life || {};
     if (!l.job) return null;
     const ranks = l.ranks || [l.job];
+    if (l.sport && Sports.has(l.sport.kind)) {
+      // 뛰는 동안에는 감독이 될 수 없고, 국가대표는 1·2부 선수에게만 어울립니다.
+      let i = Math.min(l.rank || 0, 2); if (i === 2 && l.sport.tier > 1) i = 1;
+      return `${Sports.label(l.sport, s.name)} ${ranks[i]}`;
+    }
     return ranks[Math.min(l.rank || 0, ranks.length - 1)];
   };
 
@@ -394,7 +411,11 @@
     if (l.job) out.push(`${years}년을 일했고, 마지막엔 ${josa(title(s), "이었습니다.", "였습니다.")}`);
     else if (l.lastTitle && (l.retired || s.age >= 65)) out.push(`${years}년을 일했고, ${josa(l.lastTitle, "으로", "로")} 일하다 은퇴했습니다.`);
     else if (l.lastTitle) out.push(`${years}년을 일했고, 마지막 일은 ${josa(l.lastTitle, "이었습니다.", "였습니다.")}`);
-    if (l.abroad) out.push(`${l.abroad}에서 살았습니다.`);
+    const abroadYears = (l.abroadYears || 0) + (l.abroad ? s.age - (l.abroadSince || s.age) : 0), where = l.abroad || l.abroadLast;
+    if (where && abroadYears) out.push(`${where}에서 ${abroadYears}년을 살았습니다.`);
+    else if (where) out.push(`${where}에서 살았습니다.`);
+    if (l.nation) out.push(`${l.nation} 시민권을 얻어 국적을 바꿨습니다.`);
+    else if (l.visa === "영주권") out.push("영주권을 받고 그곳에 터를 잡았습니다.");
     const sp = (s.people || {}).spouse, who = sp ? `배우자 ${sp.name}` : "배우자";
     if (l.spouse) out.push(l.widowed ? `${josa(who, "과", "와")} ${l.widowed - l.marriedAt}년을 함께하다 먼저 떠나보냈습니다.` : `${josa(who, "과", "와")} ${s.age - l.marriedAt}년을 함께 살았습니다.`);
     else if (l.divorced) out.push("결혼했다가 헤어졌습니다.");
