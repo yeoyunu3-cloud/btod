@@ -577,6 +577,14 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       <button id="colorClose" type="button" class="pill">닫기</button>
     </div>
   </div>
+  <div id="kidName" class="overlay" hidden>
+    <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="아이 이름 짓기">
+      <h3>아이 이름을 지어 주세요</h3>
+      <p id="kidNameInfo" class="cardhint"></p>
+      <form id="kidNameForm" class="namefix"><input id="kidNameIn" maxlength="6" autocomplete="off" aria-label="아이 이름"><button class="pill" type="submit">정하기</button></form>
+      <button id="kidNameSkip" type="button" class="pill ghost">추천 이름 그대로 두기</button>
+    </div>
+  </div>
   <div id="jobDex" class="overlay" hidden>
     <div class="dialog colorbox" role="dialog" aria-modal="true" aria-label="직업 도감">
       <h3>직업 도감</h3>
@@ -2005,7 +2013,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding", date: true, fails: PROPOSE_FAILS, failFx: { happiness: -6 } }),
       c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
       c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
-    ], { weight: 2, repeat: 2, when: (s) => dating(s) && (s.age >= 24 || s.flags.includes("early")) }),
+    ], { weight: 2, repeat: 12, when: (s) => dating(s) && s.age >= 22 && (L(s).dateSince == null || s.age - L(s).dateSince >= 2 || s.flags.includes("early")) }),
     r("ourwedding", 0, 120, "결혼식을 어떻게 할까?", [
       c("고향 하동에서 가족끼리 작은 결혼식", { bond: 6, happiness: 5, money: -1000 }, "섬진강이 보이는 마당에서 식을 올렸다.", { life: { spouse: "배우자" } }),
       c("예식장에서 크게 한다", { bond: 8, happiness: 6, money: -3500 }, "하객이 너무 많아 얼굴을 다 못 봤다.", { life: { spouse: "배우자" } }),
@@ -2455,7 +2463,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"testament":91.3,"blind":99.8,"old":91.3,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":88.4,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.6,"parttime":17.3,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.2,"burnout":16.3,"club":1.9,"grades":2.2,"exchange":2.1,"graduate":26.9,"phd":6.9,"latearmy":1.6,"retake":11.3,"jobhunt":59.3,"f_biz":10.9,"f_tech":10.2,"f_care":13.3,"f_public":12.2,"f_art":11.1,"f_service":12.4,"f_make":11.9,"f_state":11.6,"f_biz2":4.1,"f_tech2":3.5,"f_care2":3.4,"f_public2":2.1,"f_art2":2.5,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":0.9,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.1,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.6,"f_make2":1.3,"major":28.8,"uni_pick":24.3,"m_tech":6.6,"m_med":6.3,"m_soc":6.7,"m_sci":5.9,"m_hum":7,"m_art":6.2,"college":8.5,"progamer":3.8,"switch":55.5,"viral":8.4,"stars":0.7,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":47.6,"overtime":30.6,"sideproject":20.1,"layoff":13,"invest":14.7,"exit":3.1,"fail":17.1,"retire":61.8,"closeshop":13.9,"loner-work":30.9,"loner-friend":73.4,"mixer-work":22.3,"mixer-help":46.9,"meet":69.9,"earlyblind":36.3,"act_blind":0,"echo-coder":34.5,"echo-music":12.1,"echo-athlete":30.8,"echo-smoker":5.4,"echo-gamer":19.7,"echo-leader":2.2,"echo-kept":30.4,"echo-scholar":8.6,"bondlow":0,"coworker":0,"fight":19.7,"propose":38.5,"ourwedding":13.3,"newlywed":2.4,"spouseJob":6.7,"anniversary":9.4,"baby":5.7,"babynews":2.7,"kidschool":2,"crisis":4.5,"loss":5.6,"grandkid":2.4,"wedding":45.9,"sisjob":46.4,"homecall":46.7,"parents":89.4,"trip":84.4,"move":62.2,"act_emigrate":2.7,"mv_route":2.6,"act_status":1.8,"act_return":0,"house":64.2,"gohome":42.6,"checkup":90.1,"ill":77.9,"chronic":77.4,"quit":4.8,"hobby":94.1,"kidhobby":51.8,"market":80.6,"crash":26.8,"windfall":54.1,"passover":33.2,"credit":29,"fired":13.7,"bankrupt":8.7,"gapyear":11.8,"secondcall":10.1,"mentor":8.9,"scout":3.4,"station":6.6,"obituary":78.4,"knee":62.2,"scam":30.6,"classmates":66.8,"grandsit":1.2,"lonely":54.9,"will":47.1,"kid_college":1.3,"kid_admit":1.2,"kid_tuition":1.7,"friendcall":91.2,"give":74.9,"volunteer":69.5,"act_switch":0,"act_retake":0,"act_apply":27.9,"resume":44.8};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.5,"testament":91.4,"blind":99.9,"old":91.4,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.5,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.6,"parttime":17.3,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.2,"burnout":16.3,"club":1.9,"grades":2.1,"exchange":2.2,"graduate":26.8,"phd":7,"latearmy":1.4,"retake":11.3,"jobhunt":60.4,"f_biz":11.6,"f_tech":10.6,"f_care":13,"f_public":12.7,"f_art":10.8,"f_service":12.5,"f_make":12,"f_state":10.8,"f_biz2":4.5,"f_tech2":3.4,"f_care2":3,"f_public2":2.5,"f_art2":2.5,"sp_offer":1.5,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":0.7,"aw_soccer":0.3,"aw_baseball":0.5,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.1,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":28.8,"uni_pick":24.2,"m_tech":6.5,"m_med":6.3,"m_soc":6.8,"m_sci":5.8,"m_hum":7.1,"m_art":6.2,"college":8.2,"progamer":3.8,"switch":54.4,"viral":8.1,"stars":0.8,"election":1.5,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.3,"promote":47,"overtime":30,"sideproject":18.2,"layoff":12.8,"invest":14.1,"exit":3.3,"fail":16,"retire":60.7,"closeshop":14.6,"loner-work":29.2,"loner-friend":73.7,"mixer-work":21.3,"mixer-help":47.1,"meet":70.7,"earlyblind":37.2,"act_blind":0,"echo-coder":33.1,"echo-music":12.2,"echo-athlete":30.3,"echo-smoker":5.7,"echo-gamer":19.6,"echo-leader":2.3,"echo-kept":30,"echo-scholar":8.2,"bondlow":0,"coworker":0,"fight":12.3,"propose":53.7,"ourwedding":20.7,"newlywed":2.8,"spouseJob":11.7,"anniversary":15,"baby":12,"babynews":5.3,"kidschool":4.8,"crisis":7.3,"loss":7.4,"grandkid":5.5,"wedding":46.6,"sisjob":46.2,"homecall":45.3,"parents":88.7,"trip":84,"move":61.9,"act_emigrate":2.4,"mv_route":2.3,"act_status":1.5,"act_return":0,"house":60.5,"gohome":42.2,"checkup":90.1,"ill":78.1,"chronic":76.4,"quit":4.8,"hobby":92.7,"kidhobby":51.8,"market":79.7,"crash":26.4,"windfall":53.5,"passover":31.8,"credit":28.3,"fired":13.3,"bankrupt":8.1,"gapyear":11.6,"secondcall":9.6,"mentor":8.5,"scout":3.1,"station":6.5,"obituary":79.6,"knee":62.6,"scam":28,"classmates":65.2,"grandsit":2.9,"lonely":51.3,"will":46.9,"kid_college":2,"kid_admit":1.7,"kid_tuition":3.3,"friendcall":90.2,"give":75.2,"volunteer":69.7,"act_switch":0,"act_retake":0,"act_apply":28.7,"resume":46.3};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -3156,6 +3164,9 @@ this.BTOD_CONFIG = {
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
     if (c.life && c.life.spouse) { life.marriedAt = s.age; life.partner = null; }
+    // 연애를 시작한 해를 적어 두면, 두 해쯤 지난 뒤 청혼 이야기가 나옵니다.
+    if (c.life && "partner" in c.life && c.life.partner && !(s.life || {}).partner) life.dateSince = s.age;
+    if (!life.partner) life.dateSince = null;
     if (c.widow) life.widowed = s.age;
     const yearly = { ...(s.yearly || {}) };
     Object.entries(c.yearly || {}).forEach(([k, v]) => { yearly[k] = (yearly[k] || 0) + v; });
@@ -3333,6 +3344,15 @@ this.BTOD_CONFIG = {
         let r = rng() * pool.reduce((t, e) => t + w(e), 0);
         const pick = pool.find((e) => (r -= w(e)) < 0) || pool[pool.length - 1];
         next = { ...next, pending: pick.id };
+      }
+      // 연애한 지 두 해(그 뒤로는 두 해마다)가 지나면 청혼 이야기가 꼭 나옵니다.
+      const l = next.life || {};
+      if (l.partner && !l.spouse) {
+        if (l.dateSince == null) next = { ...next, life: { ...l, dateSince: age } };
+        else {
+          const yrs = age - l.dateSince, pe = events.find((e) => e.id === "propose");
+          if (yrs >= 2 && yrs % 2 === 0 && pe && eligible(next, pe)) next = { ...next, pending: "propose" };
+        }
       }
     }
     return next;
@@ -4009,10 +4029,11 @@ this.BTOD_CONFIG = {
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_retake", label: "재수하기(수능 다시)", gap: 2, show: (st) => st.age >= 19 && st.age <= 35 && (!(st.flags || []).includes("sw") || st.age >= 22) }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_retake", label: "재수하기(수능 다시)", gap: 2, block: (st) => (st.age > 35 ? "35살까지" : (st.flags || []).includes("sw") && st.age < 22 ? "마이스터고 졸업 3년 뒤(22살)부터" : null) }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
     { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
+    if (a.block) { const why = a.block(state); if (why) return why; }
     if (state.age < ev.min) return `${ev.min}살부터`;
     if (last !== undefined && state.age - last < a.gap) return `${last + a.gap}살에 다시`;
     const open = E.nextEvent({ ...state, pending: a.id }, M.events);
@@ -4170,6 +4191,20 @@ this.BTOD_CONFIG = {
     const last = state.log[state.log.length - 1];
     if (event.choices[i].then && !last.failed) { undo.push(before); result = null; } else { undo = []; result = last; }
     save(); render();
+    const nk = ((state.people || {}).kids || []).length;
+    if (nk > ((before.people || {}).kids || []).length && !auto) askKidName(nk - 1);
+  }
+  // 아이가 태어나면 이름을 직접 지을 수 있게 묻습니다(그대로 두면 추천 이름).
+  function askKidName(i) {
+    const kid = ((state.people || {}).kids || [])[i]; if (!kid) return;
+    $("kidNameInfo").textContent = `추천 이름은 '${kid.name}'이에요. 성을 포함해 바꿀 수 있어요.`;
+    $("kidNameIn").value = kid.name; $("kidName").hidden = false; $("kidNameIn").focus(); $("kidNameIn").select();
+    const done = (name) => {
+      $("kidName").hidden = true;
+      if (name && name !== kid.name) { const kids = state.people.kids.map((k, j) => (j === i ? { ...k, key: k.key || k.name, name } : k)); state = { ...state, people: { ...state.people, kids } }; save(); renderFamily(); renderSide(); }
+    };
+    $("kidNameForm").onsubmit = (e) => { e.preventDefault(); const name = $("kidNameIn").value.trim().slice(0, 6); if (name) done(name); };
+    $("kidNameSkip").onclick = () => done(null);
   }
   function goBack() { if (!undo.length) return; state = undo.pop(); result = null; save(); render(); }
 

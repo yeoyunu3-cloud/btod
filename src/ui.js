@@ -119,10 +119,11 @@
   const QUICK = ["deposit", "stock", "coin"];
 
   // ── 도전 ── 기다리지 않고 직접 여는 사건. gap은 다시 할 수 있을 때까지의 햇수(선거는 4년마다).
-  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_retake", label: "재수하기(수능 다시)", gap: 2, show: (st) => st.age >= 19 && st.age <= 35 && (!(st.flags || []).includes("sw") || st.age >= 22) }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
+  const ACTS = [{ id: "act_startup", label: "창업하기", gap: 3 }, { id: "act_assembly", label: "국회의원 출마", gap: 4 }, { id: "act_blind", label: "소개팅하기", gap: 1 }, { id: "act_switch", label: "이직하기", gap: 2 }, { id: "act_retake", label: "재수하기(수능 다시)", gap: 2, block: (st) => (st.age > 35 ? "35살까지" : (st.flags || []).includes("sw") && st.age < 22 ? "마이스터고 졸업 3년 뒤(22살)부터" : null) }, { id: "act_apply", label: "회사에 원서 넣기", gap: 1, show: (st) => { const l = st.life || {}; return !l.job && !l.student && !l.retired && (st.age >= 19 || ((st.flags || []).includes("sw") && !(st.flags || []).includes("dropout") && st.age >= 17)); } }, { id: "act_transfer", label: "이적하기", gap: 1, show: (st) => Boolean((st.life || {}).sport) },
     { id: "act_emigrate", label: "해외 이민", gap: 2, show: (st) => (st.life || {}).home !== "해외" }, { id: "act_status", label: "영주권·귀화", gap: 1, show: (st) => (st.life || {}).home === "해외" }, { id: "act_return", label: "귀국하기", gap: 1, show: (st) => (st.life || {}).home === "해외" }];
   function actBlock(a) {
     const ev = M.events.find((e) => e.id === a.id), last = (state.seen || {})[a.id];
+    if (a.block) { const why = a.block(state); if (why) return why; }
     if (state.age < ev.min) return `${ev.min}살부터`;
     if (last !== undefined && state.age - last < a.gap) return `${last + a.gap}살에 다시`;
     const open = E.nextEvent({ ...state, pending: a.id }, M.events);
@@ -280,6 +281,20 @@
     const last = state.log[state.log.length - 1];
     if (event.choices[i].then && !last.failed) { undo.push(before); result = null; } else { undo = []; result = last; }
     save(); render();
+    const nk = ((state.people || {}).kids || []).length;
+    if (nk > ((before.people || {}).kids || []).length && !auto) askKidName(nk - 1);
+  }
+  // 아이가 태어나면 이름을 직접 지을 수 있게 묻습니다(그대로 두면 추천 이름).
+  function askKidName(i) {
+    const kid = ((state.people || {}).kids || [])[i]; if (!kid) return;
+    $("kidNameInfo").textContent = `추천 이름은 '${kid.name}'이에요. 성을 포함해 바꿀 수 있어요.`;
+    $("kidNameIn").value = kid.name; $("kidName").hidden = false; $("kidNameIn").focus(); $("kidNameIn").select();
+    const done = (name) => {
+      $("kidName").hidden = true;
+      if (name && name !== kid.name) { const kids = state.people.kids.map((k, j) => (j === i ? { ...k, key: k.key || k.name, name } : k)); state = { ...state, people: { ...state.people, kids } }; save(); renderFamily(); renderSide(); }
+    };
+    $("kidNameForm").onsubmit = (e) => { e.preventDefault(); const name = $("kidNameIn").value.trim().slice(0, 6); if (name) done(name); };
+    $("kidNameSkip").onclick = () => done(null);
   }
   function goBack() { if (!undo.length) return; state = undo.pop(); result = null; save(); render(); }
 

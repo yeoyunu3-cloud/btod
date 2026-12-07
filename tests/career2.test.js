@@ -149,3 +149,26 @@ describe("나이 제약이 있는 일은 정해진 나이에 은퇴한다", () =
     expect(E.odds(mk(18), c)).toBeGreaterThan(E.odds(mk(26), c));
   });
 });
+
+describe("연애 2년 뒤 청혼, 아이 이름", () => {
+  test("연애를 시작한 해가 기록되고 헤어지면 지워진다", () => {
+    const e = { id: "x", choices: [{ text: "소개팅", effects: {}, result: "", life: { partner: "그 사람" } }, { text: "이별", effects: {}, result: "", life: { partner: null } }] };
+    let s = E.choose(st(26, { partner: null }), e, 0);
+    expect(s.life.dateSince).toBe(26);
+    s = E.choose({ ...s, age: 28 }, e, 1);
+    expect(s.life.dateSince).toBeNull();
+  });
+  test("연애 2년째 해가 되면 청혼 사건이 열린다", () => {
+    const base = st(27, { partner: "그 사람", dateSince: 26 });
+    const s = E.advance({ ...base, age: 27 }, () => 0.999, M.events, M.moments);
+    expect(s.age).toBe(28);
+    expect(s.pending).toBe("propose");
+    const early = E.advance({ ...base, age: 26, life: { partner: "그 사람", dateSince: 26 } }, () => 0.999, M.events, M.moments);
+    expect(early.pending).not.toBe("propose");
+  });
+  test("청혼은 연애 2년이 지나야 열린다(24살 미만 제한 없음)", () => {
+    const pe = M.events.find((e) => e.id === "propose");
+    expect(pe.when(st(23, { partner: "그 사람", dateSince: 22 }))).toBe(false);
+    expect(pe.when(st(24, { partner: "그 사람", dateSince: 22 }))).toBe(true);
+  });
+});

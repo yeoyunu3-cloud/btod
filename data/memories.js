@@ -1326,7 +1326,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("청혼한다", { happiness: 8, bond: 4 }, "떨리는 손으로 반지를 내밀었다. 대답은 '응'이었다.", { then: "ourwedding", date: true, fails: PROPOSE_FAILS, failFx: { happiness: -6 } }),
       c("조금 더 연애한다", { happiness: 2 }, "아직은 지금이 좋았다."),
       c("서로 다른 길을 간다", { happiness: -6 }, "좋은 사람이었다.", { life: { partner: null } }),
-    ], { weight: 2, repeat: 2, when: (s) => dating(s) && (s.age >= 24 || s.flags.includes("early")) }),
+    ], { weight: 2, repeat: 12, when: (s) => dating(s) && s.age >= 22 && (L(s).dateSince == null || s.age - L(s).dateSince >= 2 || s.flags.includes("early")) }),
     r("ourwedding", 0, 120, "결혼식을 어떻게 할까?", [
       c("고향 하동에서 가족끼리 작은 결혼식", { bond: 6, happiness: 5, money: -1000 }, "섬진강이 보이는 마당에서 식을 올렸다.", { life: { spouse: "배우자" } }),
       c("예식장에서 크게 한다", { bond: 8, happiness: 6, money: -3500 }, "하객이 너무 많아 얼굴을 다 못 봤다.", { life: { spouse: "배우자" } }),

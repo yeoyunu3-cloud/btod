@@ -250,6 +250,9 @@
     }
     // 결혼하면 연인 표시를 지웁니다. 남아 있으면 이혼 뒤에도 연인이 있는 것처럼 보입니다.
     if (c.life && c.life.spouse) { life.marriedAt = s.age; life.partner = null; }
+    // 연애를 시작한 해를 적어 두면, 두 해쯤 지난 뒤 청혼 이야기가 나옵니다.
+    if (c.life && "partner" in c.life && c.life.partner && !(s.life || {}).partner) life.dateSince = s.age;
+    if (!life.partner) life.dateSince = null;
     if (c.widow) life.widowed = s.age;
     const yearly = { ...(s.yearly || {}) };
     Object.entries(c.yearly || {}).forEach(([k, v]) => { yearly[k] = (yearly[k] || 0) + v; });
@@ -427,6 +430,15 @@
         let r = rng() * pool.reduce((t, e) => t + w(e), 0);
         const pick = pool.find((e) => (r -= w(e)) < 0) || pool[pool.length - 1];
         next = { ...next, pending: pick.id };
+      }
+      // 연애한 지 두 해(그 뒤로는 두 해마다)가 지나면 청혼 이야기가 꼭 나옵니다.
+      const l = next.life || {};
+      if (l.partner && !l.spouse) {
+        if (l.dateSince == null) next = { ...next, life: { ...l, dateSince: age } };
+        else {
+          const yrs = age - l.dateSince, pe = events.find((e) => e.id === "propose");
+          if (yrs >= 2 && yrs % 2 === 0 && pe && eligible(next, pe)) next = { ...next, pending: "propose" };
+        }
       }
     }
     return next;
