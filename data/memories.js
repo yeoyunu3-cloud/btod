@@ -79,7 +79,8 @@
   // 마이스터고를 졸업하면 3년 동안 대학에 갈 수 없습니다 (19살 졸업 → 22살부터).
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
-  const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
+  const kidAged = (lo, hi) => (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt >= lo && s.age - k.bornAt <= hi);
+const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
 const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
 
@@ -90,7 +91,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
     consultant: J(["경영 컨설턴트", "선임 컨설턴트", "파트너"], 4800),
     accountant: J(["회계사", "시니어 회계사", "회계 법인 파트너"], 4600),
     tax: J(["세무사", "세무 법인 대표"], 4200),
-    banker: J(["은행원", "대리", "지점장"], 4000),
+    banker: J(["행원", "대리", "과장", "차장", "부지점장", "지점장", "본부장", "임원"], 4000),
     fund: J(["펀드매니저", "수석 펀드매니저", "운용 본부장"], 5200),
     actuary: J(["보험계리사", "수석 계리사"], 4800),
     marketer: J(["마케팅 담당자", "마케팅 팀장", "마케팅 이사"], 3400),
@@ -1590,6 +1591,21 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("고향에 장학금을 만든다", { happiness: 6, bond: 3, money: -5000 }, "하동의 아이 한 명이 내 이름의 장학금을 받았다.", { need: { money: 5000 }, sets: ["scholarship"] }),
       c("아이들에게 미리 나눠 준다", { bond: 8, money: -3000 }, "아이들이 고맙다며 울었다.", { need: { money: 3000 }, when: (s) => (L(s).kids || 0) > 0 }),
     ]),
+
+    // ── 자녀 교육: 교육비를 대 주면 입시 합격률이 오르고, 등록금을 도와주면 사이가 가까워집니다 ──
+    r("kid_college", 36, 62, "아이가 대학 입시를 앞두고 있다.", [
+      c("학원과 과외를 크게 지원한다", { bond: 3, money: -2000 }, "아이 책상 위에 새 문제집이 쌓였다.", { need: { money: 2000 }, sets: ["kidBoost"], then: "kid_admit" }),
+      c("믿고 응원만 한다", { bond: 2 }, "야식으로 아이가 좋아하는 걸 끓였다.", { then: "kid_admit" }),
+    ], { when: kidAged(17, 19), repeat: 3, weight: 3 }),
+    r("kid_admit", 0, 120, "합격자 발표 날이 되었다.", [
+      c("아이가 명문대에 지원했다", { happiness: 7, bond: 3 }, "합격 문자를 아이보다 내가 먼저 열어 봤다.", { admit: true, kid: true, ladder: true, need: { knowledge: 70 }, failFx: { happiness: -3, bond: 1 }, fails: ["아쉽게 떨어졌다. 아이 어깨를 말없이 두드렸다.", "예비 번호까지 갔지만 연락은 오지 않았다."], failClears: ["kidBoost"], clears: ["kidBoost"] }),
+      c("아이가 갈 수 있는 대학에 지원했다", { happiness: 4, bond: 2 }, "아이가 교복을 벗고 캠퍼스 지도를 펼쳤다.", { admit: true, kid: true, ladder: true, need: { knowledge: 40 }, failFx: { happiness: -2 }, fails: ["아이가 한 해 더 해 보겠다고 했다."], failClears: ["kidBoost"], clears: ["kidBoost"] }),
+    ], { chained: true }),
+    r("kid_tuition", 40, 64, "아이 대학 등록금 고지서가 날아왔다.", [
+      c("전액 내 준다", { bond: 8, money: -1500 }, "아이가 고지서를 들고 한참을 말없이 서 있었다.", { need: { money: 1500 } }),
+      c("절반만 도와준다", { bond: 4, money: -750 }, "나머지는 아이가 아르바이트로 채웠다.", { need: { money: 750 } }),
+      c("스스로 벌게 한다", { bond: -4, happiness: -1 }, "아이는 학자금 대출을 알아보기 시작했다."),
+    ], { when: kidAged(19, 23), repeat: 3, weight: 3 }),
 
     r("friendcall", 25, 80, "킁킁이에게서 오랜만에 연락이 왔다.", [
       c("바로 만나러 간다", { bond: 8, happiness: 6 }, "중학교 때 얘기로 밤을 새웠다."),

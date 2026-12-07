@@ -109,9 +109,9 @@
     if (state.house) rows.push(["집", L.wealth(state.house)]);
     if ((state.estate || []).length) rows.push([`건물 ${state.estate.length}채`, L.wealth(L.estateValue(state))]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
-    // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
+    // 연봉(세전)과 세금·보험을 뺀 월 수입을 함께 보여 줍니다.
     rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
-    if (l.pay) rows.push(["월 수입", L.wealth(Math.round(l.pay / 12))]);
+    if (l.pay) { rows.push(["세금·보험", "-" + L.wealth(L.taxOf(l.pay)) + " /년"]); rows.push(["월 수입(세후)", L.wealth(Math.round(L.netPay(l.pay) / 12))]); }
     info($("moneyInfo"), rows);
     // 예금·주식·코인은 해마다 사고팔게 되니 창을 열지 않아도 돈 칸에서 바로 할 수 있게 둡니다.
     $("quickInvest").replaceChildren(...QUICK.filter((k) => state.age >= L.ASSETS[k].from).map((k) => investRow(k)));
@@ -176,8 +176,8 @@
       if (house && state.house) acts.push(act("팔기", null, (s) => L.sellHouse(s)));
       return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), acts);
     }).concat([
-      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 해마다 월세 4% · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
-      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04))}`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
+      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 연 4% 월세(매달 받음) · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
+      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04 / 12))} (매달)`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
     ]));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }

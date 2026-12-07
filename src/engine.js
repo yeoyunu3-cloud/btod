@@ -103,6 +103,7 @@
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
+    if (c.kid && f.includes("kidBoost")) p += 0.2;
     if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
@@ -339,6 +340,22 @@
     return l.coachAbroad ? `해외 구단 ${r}` : r;
   };
 
+  // 직급 승진: 한 직장에서 일한 햇수만큼 한 단계씩 오릅니다(직급이 많을수록 간격이 짧습니다).
+  // 선수·정치·군·고위 공직·창업은 자기 방식(성적·선거·시험)으로 오르니 건드리지 않습니다.
+  const NO_PROMO = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
+  function promote(s) {
+    const l = s.life || {}, ranks = l.ranks || [];
+    if (!l.job || NO_PROMO.includes(l.job) || ranks.length < 2) return s;
+    const rank = l.rank || 0, top = ranks.length - 1;
+    if (rank >= top) return s;
+    const step = Math.max(3, Math.round(28 / top)), last = l.promoAt == null ? (l.since == null ? s.age : l.since) : l.promoAt;
+    if (s.age - last < step) return s;
+    // 맨 위 자리는 실력(지식 60)이 있어야 합니다. 오르지 못해도 다음 해에 다시 따져 봅니다.
+    if (rank === top - 1 && top >= 3 && s.stats.knowledge < 60) return s;
+    const nl = { ...l, rank: rank + 1, promoAt: s.age, pay: Math.round((l.pay || 0) * 1.08) };
+    const ns = { ...s, life: nl };
+    return { ...ns, moments: (s.moments || []).concat({ age: s.age, text: `${title(ns)}(으)로 한 단계 올랐다.`, good: true }) };
+  }
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
   function advance(s, rng, events, moments) {
     if (isOver(s)) return s;
@@ -364,7 +381,7 @@
     small.forEach((m) => { stats = Life.bump(stats, m.effects); });
     const life = s.life || {};
     const yearMoney = Life.yearMoney(s, rng);
-    const income = (life.pay || 0) * SAVE_RATE + (boost.money || 0) - (life.cost || 0);
+    const income = Life.netPay(life.pay) * SAVE_RATE * 1.12 + (boost.money || 0) - (life.cost || 0);
     // 반려동물은 열네 해쯤 함께합니다.
     const pets = (s.pets || []).map((p) => (!p.gone && age - p.since >= 14 ? { ...p, gone: age } : p));
     const farewells = pets.filter((p, i) => p.gone === age && !(s.pets[i] || {}).gone).map((p) => ({ age, text: `${p.name}(${p.kind})가 무지개다리를 건넜다.`, good: false }));
@@ -377,6 +394,7 @@
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
     if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
+    next = promote(next);
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -485,7 +503,7 @@
     if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
     return out.filter((x) => x.t && x.b >= x.a);
   }
-  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);

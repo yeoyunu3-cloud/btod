@@ -748,7 +748,8 @@ button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   // 마이스터고를 졸업하면 3년 동안 대학에 갈 수 없습니다 (19살 졸업 → 22살부터).
   const meister = (s) => s.flags.includes("sw") && !s.flags.includes("dropout");
   const MEISTER_LOCK = "마이스터고 졸업 후 3년 동안은 대학에 갈 수 없다";
-  const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
+  const kidAged = (lo, hi) => (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt >= lo && s.age - k.bornAt <= hi);
+const UNI = (n, t, reg) => ({ uni: n, uniTier: t, uniRegion: reg });
 const major = (...m) => (s) => m.includes(L(s).major);
   const it = (s) => meister(s) || L(s).major === "컴퓨터공학";
 
@@ -759,7 +760,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
     consultant: J(["경영 컨설턴트", "선임 컨설턴트", "파트너"], 4800),
     accountant: J(["회계사", "시니어 회계사", "회계 법인 파트너"], 4600),
     tax: J(["세무사", "세무 법인 대표"], 4200),
-    banker: J(["은행원", "대리", "지점장"], 4000),
+    banker: J(["행원", "대리", "과장", "차장", "부지점장", "지점장", "본부장", "임원"], 4000),
     fund: J(["펀드매니저", "수석 펀드매니저", "운용 본부장"], 5200),
     actuary: J(["보험계리사", "수석 계리사"], 4800),
     marketer: J(["마케팅 담당자", "마케팅 팀장", "마케팅 이사"], 3400),
@@ -2260,6 +2261,21 @@ const major = (...m) => (s) => m.includes(L(s).major);
       c("아이들에게 미리 나눠 준다", { bond: 8, money: -3000 }, "아이들이 고맙다며 울었다.", { need: { money: 3000 }, when: (s) => (L(s).kids || 0) > 0 }),
     ]),
 
+    // ── 자녀 교육: 교육비를 대 주면 입시 합격률이 오르고, 등록금을 도와주면 사이가 가까워집니다 ──
+    r("kid_college", 36, 62, "아이가 대학 입시를 앞두고 있다.", [
+      c("학원과 과외를 크게 지원한다", { bond: 3, money: -2000 }, "아이 책상 위에 새 문제집이 쌓였다.", { need: { money: 2000 }, sets: ["kidBoost"], then: "kid_admit" }),
+      c("믿고 응원만 한다", { bond: 2 }, "야식으로 아이가 좋아하는 걸 끓였다.", { then: "kid_admit" }),
+    ], { when: kidAged(17, 19), repeat: 3, weight: 3 }),
+    r("kid_admit", 0, 120, "합격자 발표 날이 되었다.", [
+      c("아이가 명문대에 지원했다", { happiness: 7, bond: 3 }, "합격 문자를 아이보다 내가 먼저 열어 봤다.", { admit: true, kid: true, ladder: true, need: { knowledge: 70 }, failFx: { happiness: -3, bond: 1 }, fails: ["아쉽게 떨어졌다. 아이 어깨를 말없이 두드렸다.", "예비 번호까지 갔지만 연락은 오지 않았다."], failClears: ["kidBoost"], clears: ["kidBoost"] }),
+      c("아이가 갈 수 있는 대학에 지원했다", { happiness: 4, bond: 2 }, "아이가 교복을 벗고 캠퍼스 지도를 펼쳤다.", { admit: true, kid: true, ladder: true, need: { knowledge: 40 }, failFx: { happiness: -2 }, fails: ["아이가 한 해 더 해 보겠다고 했다."], failClears: ["kidBoost"], clears: ["kidBoost"] }),
+    ], { chained: true }),
+    r("kid_tuition", 40, 64, "아이 대학 등록금 고지서가 날아왔다.", [
+      c("전액 내 준다", { bond: 8, money: -1500 }, "아이가 고지서를 들고 한참을 말없이 서 있었다.", { need: { money: 1500 } }),
+      c("절반만 도와준다", { bond: 4, money: -750 }, "나머지는 아이가 아르바이트로 채웠다.", { need: { money: 750 } }),
+      c("스스로 벌게 한다", { bond: -4, happiness: -1 }, "아이는 학자금 대출을 알아보기 시작했다."),
+    ], { when: kidAged(19, 23), repeat: 3, weight: 3 }),
+
     r("friendcall", 25, 80, "킁킁이에게서 오랜만에 연락이 왔다.", [
       c("바로 만나러 간다", { bond: 8, happiness: 6 }, "중학교 때 얘기로 밤을 새웠다."),
       c("통화로 안부를 묻는다", { bond: 4 }, "목소리는 그대로였다."),
@@ -2399,7 +2415,7 @@ const major = (...m) => (s) => m.includes(L(s).major);
 <script>
 // npm run stats 로 만든 파일입니다. 사건마다 이 일을 겪는 삶의 비율(%, 무작위 시뮬레이션 2000번).
 (function (root) {
-  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":92.2,"blind":99.8,"old":92.2,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.8,"phd":6.3,"latearmy":2.5,"retake":10.5,"jobhunt":66.7,"f_biz":14.6,"f_tech":12.7,"f_care":16.3,"f_public":14.9,"f_art":13.8,"f_service":15.6,"f_make":14.2,"f_state":15.3,"f_biz2":6.2,"f_tech2":4.5,"f_care2":3.9,"f_public2":2.5,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":29.1,"uni_pick":24.5,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":48.1,"viral":4.6,"stars":1.3,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.7,"indicted":0.2,"promote":57.3,"overtime":43.9,"sideproject":23.4,"layoff":19.8,"invest":15.6,"exit":3,"fail":17.6,"retire":54.9,"closeshop":13.3,"loner-work":33.8,"loner-friend":72.4,"mixer-work":26.3,"mixer-help":47.4,"meet":70,"earlyblind":38.6,"act_blind":0,"echo-coder":33.4,"echo-music":12.2,"echo-athlete":29.3,"echo-smoker":5,"echo-gamer":20.3,"echo-leader":3.3,"echo-kept":29.8,"echo-scholar":8.6,"bondlow":0,"coworker":0,"fight":20.7,"propose":38.2,"ourwedding":14.6,"newlywed":1.8,"spouseJob":7.1,"anniversary":10.1,"baby":6.5,"babynews":2.9,"kidschool":2.2,"crisis":4,"loss":6.8,"grandkid":3.1,"wedding":47,"sisjob":47.2,"homecall":46,"parents":87.2,"trip":84.7,"move":63.5,"act_emigrate":2.8,"mv_route":2.7,"act_status":1.5,"act_return":0,"house":58.2,"gohome":41.9,"checkup":88.7,"ill":76.5,"chronic":75.7,"quit":5.1,"hobby":92.7,"kidhobby":51.8,"market":79,"crash":23.9,"windfall":52.8,"passover":50.2,"credit":39.6,"fired":24,"bankrupt":14.3,"gapyear":12.8,"secondcall":12.3,"mentor":10.8,"scout":5.1,"station":6.2,"obituary":78.6,"knee":61.7,"scam":29.8,"classmates":67.7,"grandsit":1.4,"lonely":57,"will":49.6,"friendcall":90.3,"give":74.6,"volunteer":70.2,"act_switch":0};
+  const stats = {"birth":100,"sister":100,"tall":100,"bike":100,"smallschool":100,"bigschool":100,"twowheel":100,"bestfriend":100,"entry":100,"friends":100,"self":100,"dad":100,"february":100,"highschool":100,"hs_general":13.2,"hs_special":13.3,"hs_elite":15.6,"hs_voc":15.2,"hs_alt":13.4,"contest":15,"endure":15,"study":65.5,"craft":19.6,"memoir":100,"after":100,"military":100,"reunion":95.6,"testament":92.7,"blind":99.8,"old":92.7,"toy":17.4,"sibfight":29.5,"swim":34.5,"academy":15.9,"library":21.5,"cold":21.1,"pet":25.6,"pet2":87.1,"allnight":22,"president":18.5,"bully":23.1,"phone":16.4,"workout":26.1,"smoke":22.5,"parttime":17.4,"pcbang":26.5,"drink":12.9,"gamble":12.8,"nightcode":2.6,"crush":21.1,"burnout":16.3,"club":2.3,"grades":2.4,"exchange":2.2,"graduate":27.8,"phd":6.3,"latearmy":2.5,"retake":10.5,"jobhunt":66.6,"f_biz":14.4,"f_tech":12.7,"f_care":16.2,"f_public":14.9,"f_art":13.7,"f_service":15.6,"f_make":14.2,"f_state":15.3,"f_biz2":6,"f_tech2":4.5,"f_care2":3.9,"f_public2":2.5,"f_art2":2.6,"sp_offer":1.4,"sp_abroad":0.3,"coach_abroad":0.2,"act_transfer":0,"sp_season":1.5,"sp_retire":1.4,"aw_soccer":0.3,"aw_baseball":0.4,"aw_basketball":0.4,"aw_volleyball":0.5,"aw_golf":0.3,"aw_swimmer":0.2,"aw_trackfield":0.3,"aw_fighter":0.4,"f_athlete":5.8,"f_service2":1.5,"f_make2":1.3,"major":29.1,"uni_pick":24.5,"m_tech":5.5,"m_med":5.4,"m_soc":6,"m_sci":4.9,"m_hum":6.4,"m_art":5.7,"college":8.6,"progamer":3.7,"switch":48.7,"viral":4.6,"stars":1.2,"election":1.6,"act_assembly":0,"act_startup":0,"term":0,"scandal":0.6,"indicted":0.1,"promote":56,"overtime":43.6,"sideproject":23.5,"layoff":19.7,"invest":15.7,"exit":3,"fail":17.7,"retire":55.2,"closeshop":13.8,"loner-work":33.9,"loner-friend":72.5,"mixer-work":26.2,"mixer-help":47.7,"meet":70,"earlyblind":38.6,"act_blind":0,"echo-coder":33.3,"echo-music":12.3,"echo-athlete":29.2,"echo-smoker":5.1,"echo-gamer":20.1,"echo-leader":3.3,"echo-kept":29.8,"echo-scholar":8.6,"bondlow":0,"coworker":0,"fight":20.6,"propose":38.2,"ourwedding":14.5,"newlywed":1.9,"spouseJob":7.1,"anniversary":10,"baby":6.5,"babynews":3,"kidschool":2.2,"crisis":4.1,"loss":6.9,"grandkid":3,"wedding":46.6,"sisjob":47.3,"homecall":45.9,"parents":88,"trip":85.4,"move":63.6,"act_emigrate":2.7,"mv_route":2.5,"act_status":1.4,"act_return":0,"house":57.7,"gohome":41.5,"checkup":88.1,"ill":76.6,"chronic":75.6,"quit":5,"hobby":92.6,"kidhobby":51.8,"market":78.6,"crash":23.7,"windfall":52.4,"passover":49.9,"credit":39.6,"fired":23.8,"bankrupt":14.8,"gapyear":12.9,"secondcall":12.3,"mentor":9.8,"scout":5.2,"station":6.2,"obituary":77.7,"knee":62.1,"scam":29.7,"classmates":67.8,"grandsit":1.5,"lonely":57.7,"will":49.8,"kid_college":1.3,"kid_admit":1.1,"kid_tuition":1.8,"friendcall":90.8,"give":75.4,"volunteer":70.4,"act_switch":0};
   if (typeof module !== "undefined") module.exports = stats;
   else root.Stats = stats;
 })(this);
@@ -2502,7 +2518,18 @@ this.BTOD_CONFIG = {
     trip: { label: "여행 다녀오기", cost: 300, fx: { happiness: 6, health: 1 }, from: 15 },
     allowance: { label: "부모님 용돈", cost: 100, fx: { bond: 5 }, from: 20, when: parentsAlive },
     donate: { label: "기부하기", cost: 100, fx: { happiness: 3, bond: 2 }, from: 20 },
+    kidEdu: { label: "자녀 교육비 지원", cost: 300, fx: { bond: 3 }, from: 28, flag: "kidBoost", when: (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt <= 22) },
   };
+  // 세금: 소득세는 누진(만 원 기준 구간별), 4대 보험은 연봉의 약 9%(월 소득 상한까지). 연봉은 세전입니다.
+  const BRACKETS = [[1400, 0.06], [5000, 0.15], [8800, 0.24], [15000, 0.35], [30000, 0.38], [50000, 0.4], [100000, 0.42], [Infinity, 0.45]];
+  function incomeTax(pay) {
+    let rest = Math.max(0, pay || 0), from = 0, tax = 0;
+    for (const [to, r] of BRACKETS) { const part = Math.min(rest, to - from); if (part > 0) tax += part * r; rest -= part; from = to; if (rest <= 0) break; }
+    return Math.round(tax);
+  }
+  const insurance = (pay) => Math.round(Math.min(Math.max(0, pay || 0), 7000) * 0.09);
+  const taxOf = (pay) => incomeTax(pay) + insurance(pay);
+  const netPay = (pay) => Math.max(0, Math.round((pay || 0) - taxOf(pay)));
   const GOODS = {
     bike: { label: "자전거", cost: 30, fx: { health: 2 }, from: 7 },
     phone: { label: "스마트폰", cost: 100, fx: { happiness: 2, bond: 1 }, from: 10 },
@@ -2594,6 +2621,7 @@ this.BTOD_CONFIG = {
     const x = SPEND[key];
     return {
       ...s, money: s.money - x.cost, stats: bump(s.stats, x.fx), spent: { ...(s.spent || {}), [key]: s.age },
+      flags: x.flag && !s.flags.includes(x.flag) ? s.flags.concat(x.flag) : s.flags,
       hobbies: x.hobby ? (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + x.hobby) })) : s.hobbies,
       moments: (s.moments || []).concat({ age: s.age, text: `${x.label}에 ${wealth(x.cost)}을 썼다.`, good: true }),
     };
@@ -2702,7 +2730,7 @@ this.BTOD_CONFIG = {
     return "가족과 오랜 친구들";
   }
 
-  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
+  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, taxOf, incomeTax, insurance, netPay, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);
@@ -2932,6 +2960,7 @@ this.BTOD_CONFIG = {
     if (fits((s.life || {}).major, life.job)) p += 0.12;
     // 어릴 때 혼자 지낸 사람은 면접에서 조금 불리하고, 사람들 사이에서 큰 사람은 유리합니다.
     if (life.job && f.includes("loner")) p -= 0.05;
+    if (c.kid && f.includes("kidBoost")) p += 0.2;
     if (life.job && (s.life || {}).uniTier) p += (s.life.uniTier || 0) * 0.03;
     if (life.job && f.includes("mixer") && !f.includes("loner")) p += 0.03;
     if (s.age > 35 && !c.vote && !c.ladder) p -= 0.1;
@@ -3168,6 +3197,22 @@ this.BTOD_CONFIG = {
     return l.coachAbroad ? `해외 구단 ${r}` : r;
   };
 
+  // 직급 승진: 한 직장에서 일한 햇수만큼 한 단계씩 오릅니다(직급이 많을수록 간격이 짧습니다).
+  // 선수·정치·군·고위 공직·창업은 자기 방식(성적·선거·시험)으로 오르니 건드리지 않습니다.
+  const NO_PROMO = G("soccer baseball basketball volleyball golf swimmer trackfield fighter athlete progamer politician founder officer senior staffer spy creator");
+  function promote(s) {
+    const l = s.life || {}, ranks = l.ranks || [];
+    if (!l.job || NO_PROMO.includes(l.job) || ranks.length < 2) return s;
+    const rank = l.rank || 0, top = ranks.length - 1;
+    if (rank >= top) return s;
+    const step = Math.max(3, Math.round(28 / top)), last = l.promoAt == null ? (l.since == null ? s.age : l.since) : l.promoAt;
+    if (s.age - last < step) return s;
+    // 맨 위 자리는 실력(지식 60)이 있어야 합니다. 오르지 못해도 다음 해에 다시 따져 봅니다.
+    if (rank === top - 1 && top >= 3 && s.stats.knowledge < 60) return s;
+    const nl = { ...l, rank: rank + 1, promoAt: s.age, pay: Math.round((l.pay || 0) * 1.08) };
+    const ns = { ...s, life: nl };
+    return { ...ns, moments: (s.moments || []).concat({ age: s.age, text: `${title(ns)}(으)로 한 단계 올랐다.`, good: true }) };
+  }
   // 한 해가 지납니다. rng를 주지 않으면 무작위 사건과 우연한 죽음은 없습니다.
   function advance(s, rng, events, moments) {
     if (isOver(s)) return s;
@@ -3193,7 +3238,7 @@ this.BTOD_CONFIG = {
     small.forEach((m) => { stats = Life.bump(stats, m.effects); });
     const life = s.life || {};
     const yearMoney = Life.yearMoney(s, rng);
-    const income = (life.pay || 0) * SAVE_RATE + (boost.money || 0) - (life.cost || 0);
+    const income = Life.netPay(life.pay) * SAVE_RATE * 1.12 + (boost.money || 0) - (life.cost || 0);
     // 반려동물은 열네 해쯤 함께합니다.
     const pets = (s.pets || []).map((p) => (!p.gone && age - p.since >= 14 ? { ...p, gone: age } : p));
     const farewells = pets.filter((p, i) => p.gone === age && !(s.pets[i] || {}).gone).map((p) => ({ age, text: `${p.name}(${p.kind})가 무지개다리를 건넜다.`, good: false }));
@@ -3206,6 +3251,7 @@ this.BTOD_CONFIG = {
     };
     next = { ...next, streak, lastFocus: on ? s.focus : s.lastFocus };
     if ((next.life || {}).job && next.life.pay && age - (next.life.since || age) >= 1) next = { ...next, life: { ...next.life, pay: Math.max(600, Math.round(next.life.pay * (1 + yearlyRaise(next, rng)))) } };
+    next = promote(next);
     const perk = on && (PERKS[s.focus] || []).find((x) => x.at === streak);
     if (perk) next = applyPerk(next, perk);
     if (rng && rng() < risk(next)) return { ...next, dead: true };
@@ -3314,7 +3360,7 @@ this.BTOD_CONFIG = {
     if (l.job) out.push({ t: title(s), a: l.since == null ? s.age : l.since, b: s.age });
     return out.filter((x) => x.t && x.b >= x.a);
   }
-  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, wealth, story, honorsOf, yearlyRaise };
+  const api = { careerOf, KEYS, FOCUS, PERKS, nextPerk, odds, fits, setFocus, pauseDue, reflect, sceneFor, createState, maxAge, isOver, nextEvent, choose, advance, shown, lacks, blocked, available, title, jobNow, causeOf, promote, wealth, story, honorsOf, yearlyRaise };
   if (typeof module !== "undefined") module.exports = api;
   else root.Engine = api;
 })(this);
@@ -3889,9 +3935,9 @@ this.BTOD_CONFIG = {
     if (state.house) rows.push(["집", L.wealth(state.house)]);
     if ((state.estate || []).length) rows.push([`건물 ${state.estate.length}채`, L.wealth(L.estateValue(state))]);
     if (state.loan) rows.push(["대출", "-" + L.wealth(state.loan)]);
-    // 연봉과 그걸 열두 달로 나눈 월 수입(세전)을 함께 보여 줍니다.
+    // 연봉(세전)과 세금·보험을 뺀 월 수입을 함께 보여 줍니다.
     rows.push(["연봉", l.pay ? L.wealth(l.pay) : "없음"]);
-    if (l.pay) rows.push(["월 수입", L.wealth(Math.round(l.pay / 12))]);
+    if (l.pay) { rows.push(["세금·보험", "-" + L.wealth(L.taxOf(l.pay)) + " /년"]); rows.push(["월 수입(세후)", L.wealth(Math.round(L.netPay(l.pay) / 12))]); }
     info($("moneyInfo"), rows);
     // 예금·주식·코인은 해마다 사고팔게 되니 창을 열지 않아도 돈 칸에서 바로 할 수 있게 둡니다.
     $("quickInvest").replaceChildren(...QUICK.filter((k) => state.age >= L.ASSETS[k].from).map((k) => investRow(k)));
@@ -3956,8 +4002,8 @@ this.BTOD_CONFIG = {
       if (house && state.house) acts.push(act("팔기", null, (s) => L.sellHouse(s)));
       return shopRow(x.label, note, fxTags(house ? { happiness: 6 } : x.fx), acts);
     }).concat([
-      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 해마다 월세 4% · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
-      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04))}`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
+      shopRow("건물 (월세 받기)", `${L.wealth(L.buildingPrice(state))} · 계약금 ${L.wealth(Math.round(L.buildingPrice(state) * L.DOWN))}, 연 4% 월세(매달 받음) · ${(state.estate || []).length}/5채`, fxTags({ happiness: 3 }), [act("사기", L.buildingBlock(state), (s) => L.buyBuilding(s))]),
+      ...(state.estate || []).map((e, i) => shopRow(`건물 ${i + 1}`, `현재 ${L.wealth(e.price)} · 월세 ${L.wealth(Math.round(e.price * 0.04 / 12))} (매달)`, [], [act("팔기", null, (s) => L.sellBuilding(s, i))])),
     ]));
   }
   function openShop() { shopOpen = true; clearTimeout(timer); $("shop").hidden = false; renderShop(); $("closeShop").focus(); }

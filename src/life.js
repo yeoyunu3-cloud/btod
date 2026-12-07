@@ -84,7 +84,18 @@
     trip: { label: "여행 다녀오기", cost: 300, fx: { happiness: 6, health: 1 }, from: 15 },
     allowance: { label: "부모님 용돈", cost: 100, fx: { bond: 5 }, from: 20, when: parentsAlive },
     donate: { label: "기부하기", cost: 100, fx: { happiness: 3, bond: 2 }, from: 20 },
+    kidEdu: { label: "자녀 교육비 지원", cost: 300, fx: { bond: 3 }, from: 28, flag: "kidBoost", when: (s) => ((s.people || {}).kids || []).some((k) => s.age - k.bornAt <= 22) },
   };
+  // 세금: 소득세는 누진(만 원 기준 구간별), 4대 보험은 연봉의 약 9%(월 소득 상한까지). 연봉은 세전입니다.
+  const BRACKETS = [[1400, 0.06], [5000, 0.15], [8800, 0.24], [15000, 0.35], [30000, 0.38], [50000, 0.4], [100000, 0.42], [Infinity, 0.45]];
+  function incomeTax(pay) {
+    let rest = Math.max(0, pay || 0), from = 0, tax = 0;
+    for (const [to, r] of BRACKETS) { const part = Math.min(rest, to - from); if (part > 0) tax += part * r; rest -= part; from = to; if (rest <= 0) break; }
+    return Math.round(tax);
+  }
+  const insurance = (pay) => Math.round(Math.min(Math.max(0, pay || 0), 7000) * 0.09);
+  const taxOf = (pay) => incomeTax(pay) + insurance(pay);
+  const netPay = (pay) => Math.max(0, Math.round((pay || 0) - taxOf(pay)));
   const GOODS = {
     bike: { label: "자전거", cost: 30, fx: { health: 2 }, from: 7 },
     phone: { label: "스마트폰", cost: 100, fx: { happiness: 2, bond: 1 }, from: 10 },
@@ -176,6 +187,7 @@
     const x = SPEND[key];
     return {
       ...s, money: s.money - x.cost, stats: bump(s.stats, x.fx), spent: { ...(s.spent || {}), [key]: s.age },
+      flags: x.flag && !s.flags.includes(x.flag) ? s.flags.concat(x.flag) : s.flags,
       hobbies: x.hobby ? (s.hobbies || []).map((h) => ({ ...h, lv: Math.min(99, h.lv + x.hobby) })) : s.hobbies,
       moments: (s.moments || []).concat({ age: s.age, text: `${x.label}에 ${wealth(x.cost)}을 썼다.`, good: true }),
     };
@@ -284,7 +296,7 @@
     return "가족과 오랜 친구들";
   }
 
-  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
+  const api = { placesLived, companion, dating, hash, personName, targets, drift, moments, SPEND, GOODS, ASSETS, housePrice, DOWN, taxOf, incomeTax, insurance, netPay, buildingPrice, buildingBlock, buyBuilding, sellBuilding, sellHouse, estateValue, invested, netWorth, spendBlock, buyBlock, investBlock, spend, buy, invest, yearMoney, meet, marry, baby, kidNow, closeness, wealth, bump, gain, homeOf };
   if (typeof module !== "undefined") module.exports = api;
   else root.Life = api;
 })(this);

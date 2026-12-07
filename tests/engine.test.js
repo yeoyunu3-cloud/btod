@@ -236,7 +236,7 @@ test("jobs pay every year, promote, and retire into the life story", () => {
   let s = E.choose({ ...E.setFocus(E.createState(), "play"), age: 25 }, job, 0);
   expect(E.title(s)).toBe("주니어");
   s = E.advance(E.advance(s));
-  expect(s.money).toBe(2040); // 둘째 해부터 개발자 연봉이 4% 오른다
+  expect(s.money).toBe(1807); // 세금·보험을 뗀 실수령의 28%만 남고, 둘째 해부터 개발자 연봉이 4% 오른다
   s = E.choose(s, up, 0);
   expect(E.title(s)).toBe("시니어");
   s = E.choose({ ...s, age: 30 }, out, 0);
